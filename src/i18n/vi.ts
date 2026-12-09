@@ -35,6 +35,7 @@ import * as world from './dict/world';
 import * as ordercalc from './dict/ordercalc';
 import * as practice from './dict/practice';
 import * as tdcont from './dict/tdcont';
+import * as todaytrend from './dict/todaytrend';
 import * as benchmark from './dict/benchmark';
 import * as domestic from './dict/domestic';
 import * as chain from './dict/chain';
@@ -124,6 +125,7 @@ export const vi = {
   ...ordercalc.vi,
   ...practice.vi,
   ...tdcont.vi,
+  ...todaytrend.vi,
   ...instrument.vi,
   ...checklist.vi,
   ...paperstats.vi,

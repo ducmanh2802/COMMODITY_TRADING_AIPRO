@@ -22,6 +22,9 @@ import { TodayWeekCard } from '../program/TodayWeekCard';
 // Lazy: pulls the curriculum index (~20 kB) which must not grow the Today/main chunk.
 const ContinueLearningCard = lazy(() => import('./ContinueLearningCard').then((m) => ({ default: m.ContinueLearningCard })));
 
+// Lazy + LazySection + idle fetch: the trend board request must not compete with Today's first paint.
+const TodayTrendCard = lazy(() => import('./TodayTrendCard').then((m) => ({ default: m.TodayTrendCard })));
+
 const FLAT = 0.002; // |change| below 0.2% counts as "flat"
 
 function pctText(v: number): string {
@@ -389,6 +392,11 @@ export function TodayPanel() {
         <ContinueLearningCard />
       </Suspense>
       <TodayWeekCard />
+      <LazySection minHeight={160}>
+        <Suspense fallback={<Skeleton className="h-40" />}>
+          <TodayTrendCard />
+        </Suspense>
+      </LazySection>
       {body}
       <details className="group rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-[var(--text-strong)] [&::-webkit-details-marker]:hidden">

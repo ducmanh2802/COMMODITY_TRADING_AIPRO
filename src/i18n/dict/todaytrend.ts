@@ -1,0 +1,33 @@
+// Section dictionary: Today "Xu hướng hôm nay" card (tdt.). `en` is typed against `vi`.
+export const vi = {
+  'tdt.title': 'Xu hướng hôm nay',
+  'tdt.loading': 'Đang tải xu hướng',
+  'tdt.up': 'Tăng',
+  'tdt.down': 'Giảm',
+  'tdt.side': 'Đi ngang',
+  'tdt.counts': '{up} tăng, {down} giảm, {side} đi ngang',
+  'tdt.top': 'Rõ nhất hôm nay',
+  'tdt.score': 'Điểm {score}',
+  'tdt.watch': 'Mã bạn theo dõi',
+  'tdt.honest': 'Xu hướng mô tả trạng thái hiện tại, không phải dự báo; xem tỷ lệ lịch sử trong Bảng xu hướng.',
+  'tdt.open': 'Mở Bảng xu hướng',
+  'tdt.openSym': 'Mở phân tích kỹ thuật của {symbol}',
+  'tdt.empty': 'Chưa có dữ liệu xu hướng để hiển thị.',
+  'tdt.err': 'Chưa tải được xu hướng. Bạn vẫn có thể mở Bảng xu hướng.',
+};
+export const en: typeof vi = {
+  'tdt.title': 'Today\'s trends',
+  'tdt.loading': 'Loading trends',
+  'tdt.up': 'Up',
+  'tdt.down': 'Down',
+  'tdt.side': 'Sideways',
+  'tdt.counts': '{up} up, {down} down, {side} sideways',
+  'tdt.top': 'Clearest today',
+  'tdt.score': 'Score {score}',
+  'tdt.watch': 'Your watchlist',
+  'tdt.honest': 'A trend describes the current state, not a forecast; see the historical rates in the Trend board.',
+  'tdt.open': 'Open Trend board',
+  'tdt.openSym': 'Open technical analysis for {symbol}',
+  'tdt.empty': 'No trend data to show yet.',
+  'tdt.err': 'Could not load trends. You can still open the Trend board.',
+};
