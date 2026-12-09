@@ -21,6 +21,7 @@ import { fmtPrice } from '../common/quoteFormat';
 import { fmtNum, hasKey, useT } from '../../i18n';
 import { CotHealthSection } from './cot/CotHealthSection';
 import { SystemStatusPanel } from './SystemStatusPanel';
+import { ProviderHealthSection } from './dataHealth/ProviderHealthSection';
 
 interface ApiSecretSpec {
   provider: string;
@@ -173,6 +174,7 @@ export function DataHealthView() {
 
   return (
     <div className="space-y-6">
+      <ProviderHealthSection />
       <SystemStatusPanel />
       {/* Header & Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
