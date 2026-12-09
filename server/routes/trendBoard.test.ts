@@ -14,3 +14,38 @@ test('buildTrendRow does not leak paths or keys from loader errors', async () =>
   assert.ok(!row.reason?.includes('Bob'));
   assert.ok(!row.reason?.includes('SECRET123'));
 });
+
+test('refresh=1 is throttled inside min interval and flagged', async () => {
+  const express = (await import('express')).default;
+  const { registerTrendBoardRoutes } = await import('./trendBoard.ts');
+  let calls = 0;
+  let clock = 1_000_000;
+  const app = express();
+  registerTrendBoardRoutes(app, {
+    listInstruments: async () => {
+      calls += 1;
+      return [];
+    },
+    loadCandles: async () => ({ candles: [] }) as never,
+    now: () => clock,
+    minRefreshMs: 60_000,
+  });
+  const server = app.listen(0);
+  try {
+    const port = (server.address() as { port: number }).port;
+    const get = async () => (await fetch(`http://127.0.0.1:${port}/api/analysis/trend-board?timeframe=D1&refresh=1`)).json() as Promise<Record<string, unknown>>;
+    const a = await get();
+    assert.equal(a.refreshThrottled, undefined);
+    assert.equal(calls, 1);
+    clock += 10_000;
+    const b = await get();
+    assert.equal(b.refreshThrottled, true);
+    assert.equal(calls, 1);
+    clock += 60_000;
+    const c = await get();
+    assert.equal(c.refreshThrottled, undefined);
+    assert.equal(calls, 2);
+  } finally {
+    server.close();
+  }
+});

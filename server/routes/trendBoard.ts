@@ -14,12 +14,23 @@ import { sanitizeMessage } from '../lib/sanitizeMessage.ts';
 
 export const TREND_BOARD_TTL_MS = 5 * 60_000;
 const CONCURRENCY = 4;
+export const DEFAULT_TREND_BOARD_MIN_REFRESH_MS = 60_000;
+
+/** Min ms between forced (`refresh=1`) recomputes per timeframe; env TREND_BOARD_MIN_REFRESH_MS, 0 disables. */
+export function trendBoardMinRefreshMs(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.TREND_BOARD_MIN_REFRESH_MS;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_TREND_BOARD_MIN_REFRESH_MS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_TREND_BOARD_MIN_REFRESH_MS;
+}
 
 export interface TrendBoardDeps {
   listInstruments: () => Promise<InstrumentDefinition[]>;
   loadCandles: (instrument: InstrumentDefinition, tf: Timeframe) => Promise<EngineCandleResult>;
   limiter?: RequestHandler;
   now?: () => number;
+  /** Override of the forced-refresh minimum interval (ms). Default: env TREND_BOARD_MIN_REFRESH_MS or 60s. */
+  minRefreshMs?: number;
 }
 
 const edge = (cond: number | null | undefined, base: number | null | undefined): number | null =>
@@ -130,6 +141,8 @@ export function registerTrendBoardRoutes(app: Express, deps: TrendBoardDeps): vo
     }
     return c;
   };
+  const lastForced = new Map<Timeframe, number>();
+  const clock = deps.now ?? Date.now;
   const query = z.object({
     timeframe: z.enum(['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']).default('D1'),
     refresh: z.enum(['0', '1']).optional(),
@@ -144,13 +157,24 @@ export function registerTrendBoardRoutes(app: Express, deps: TrendBoardDeps): vo
           return;
         }
         const cache = cacheFor(parsed.data.timeframe);
-        if (parsed.data.refresh === '1') await cache.refresh();
+        let refreshThrottled = false;
+        if (parsed.data.refresh === '1') {
+          const minMs = deps.minRefreshMs ?? trendBoardMinRefreshMs();
+          const last = lastForced.get(parsed.data.timeframe);
+          const t = clock();
+          if (last !== undefined && t - last < minMs) {
+            refreshThrottled = true;
+          } else {
+            lastForced.set(parsed.data.timeframe, t);
+            await cache.refresh();
+          }
+        }
         const snap = await cache.get();
         if (!snap) {
           res.status(503).json({ error: 'TREND_BOARD_UNAVAILABLE', message: 'Trend board could not be computed.' });
           return;
         }
-        res.json({ ...snap.value, asOf: snap.asOf, stale: snap.stale });
+        res.json({ ...snap.value, asOf: snap.asOf, stale: snap.stale, ...(refreshThrottled ? { refreshThrottled: true } : {}) });
       } catch (err) {
         next(err);
       }

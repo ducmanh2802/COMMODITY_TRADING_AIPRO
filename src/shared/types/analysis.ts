@@ -316,5 +316,7 @@ export interface TrendBoardResponse {
   timeframe: Timeframe;
   asOf: string;
   stale: boolean;
+  /** true when `refresh=1` was ignored because the previous forced refresh was too recent (cached rows served). */
+  refreshThrottled?: boolean;
   rows: TrendBoardRow[];
 }

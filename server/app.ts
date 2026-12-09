@@ -83,6 +83,7 @@ import {
   buildFundamentalDomainsStatus,
   fundamentalStore,
 } from './services/fundamentalService.ts';
+import { classifyEngineError, withEngineErrorCode } from '../src/shared/utils/engineError.ts';
 import { withRollCheck } from './services/rollCheck.ts';
 import { loadEngineCandles, type EngineCandleResult } from './services/engineCandles.ts';
 import { buildFullDataHealthReport } from './services/dataHealthService.ts';
@@ -1408,7 +1409,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     }
     const pv = validateStrategyParams(parsed.data.strategyId, parsed.data.params);
     if (!pv.ok) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid strategy parameters.', details: pv.errors });
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid strategy parameters.', errorCode: 'INVALID_PARAMS', details: pv.errors });
       return null;
     }
     const instrument = await instrumentRepository.findBySymbol(parsed.data.symbol);
@@ -1443,7 +1444,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     try {
       const prep = await prepareLabRequest(req.body, BacktestRequestSchema, res);
       if (!prep) return;
-      res.json(runHistoricalBacktest(prep.candles, prep.config));
+      res.json(withEngineErrorCode(runHistoricalBacktest(prep.candles, prep.config)));
     } catch (err) {
       next(err);
     }
@@ -1460,12 +1461,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
       if (!prep) return;
       const d = prep.data as z.infer<typeof WalkForwardRequestSchema>;
       res.json(
-        await runWalkForward(prep.candles, prep.config, {
-          folds: d.folds,
-          mode: d.mode,
-          isOosRatio: d.isOosRatio,
-          grid: d.grid,
-        })
+        withEngineErrorCode(
+          await runWalkForward(prep.candles, prep.config, {
+            folds: d.folds,
+            mode: d.mode,
+            isOosRatio: d.isOosRatio,
+            grid: d.grid,
+          })
+        )
       );
     } catch (err) {
       next(err);
@@ -1486,14 +1489,16 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
       const d = prep.data as z.infer<typeof MonteCarloRequestSchema>;
       const bt = runHistoricalBacktest(prep.candles, prep.config);
       if (!bt.valid) {
-        res.json({ valid: false, error: bt.error });
+        res.json({ valid: false, error: bt.error, errorCode: classifyEngineError(bt.error) });
         return;
       }
       res.json(
-        runMonteCarlo(
-          bt.trades.map((t) => t.netPnl),
-          d.initialEquity,
-          { runs: d.runs, seed: d.seed, drawdownThresholdPct: d.drawdownThresholdPct }
+        withEngineErrorCode(
+          runMonteCarlo(
+            bt.trades.map((t) => t.netPnl),
+            d.initialEquity,
+            { runs: d.runs, seed: d.seed, drawdownThresholdPct: d.drawdownThresholdPct }
+          )
         )
       );
     } catch (err) {
