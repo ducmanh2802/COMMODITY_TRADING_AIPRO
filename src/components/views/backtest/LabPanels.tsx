@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { FlaskConical, Shuffle } from 'lucide-react';
 import { fmtFixed, fmtNum, useT } from '../../../i18n';
 import type { TKey } from '../../../i18n/vi';
-import { engineErrorKey } from '../../../shared/utils/engineError';
+import { engineErrorKey, type EngineErrorCode } from '../../../shared/utils/engineError';
 import { EquityChart } from '../../ui/viz/EquityChart';
 import { BandChart } from '../../ui/viz/BandChart';
 import { Histogram } from '../../ui/viz/Histogram';
@@ -12,10 +12,10 @@ import { ChartLegend } from '../../ui/viz/ChartLegend';
 import { buildGrid, countCombos, MAX_GRID_COMBOS, type ParamDef } from './labGrid';
 
 const inputCls =
-  'w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]';
+  'w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]';
 const cardCls = 'bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 space-y-4 min-w-0';
 const btnCls =
-  'inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white text-xs font-medium rounded-md disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-10 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white text-xs font-medium rounded-md disabled:opacity-50';
 
 async function postLab<T>(url: string, payload: Record<string, unknown>, fallbackMsg: string): Promise<T> {
   const res = await fetch(url, {
@@ -81,7 +81,7 @@ export function StrategyParamsPanel({
           );
         })}
       </div>
-      <button type="button" onClick={onReset} className="mt-3 text-[11px] text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)]">
+      <button type="button" onClick={onReset} className="mt-3 inline-flex items-center min-h-10 px-2 text-[11px] text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)]">
         {t('lab.params.reset')}
       </button>
     </fieldset>
@@ -102,6 +102,7 @@ interface FoldMetrics {
 interface WalkForwardResponse {
   valid: boolean;
   error?: string;
+  errorCode?: EngineErrorCode;
   mode: 'ROLLING' | 'ANCHORED';
   oosBars: number;
   isBars: number;
@@ -228,8 +229,8 @@ export function WalkForwardSection({
         <legend className="text-xs text-[var(--text)]/65 mb-1.5">{t('lab.wf.optimize')}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
           {schema.map((d) => (
-            <label key={d.key} className="inline-flex items-center gap-1.5 text-xs text-[var(--text)]">
-              <input type="checkbox" checked={scan.includes(d.key)} onChange={() => toggle(d.key)} className="accent-[var(--accent)]" />
+            <label key={d.key} className="inline-flex items-center gap-1.5 min-h-10 text-xs text-[var(--text)]">
+              <input type="checkbox" checked={scan.includes(d.key)} onChange={() => toggle(d.key)} className="accent-[var(--accent)] w-5 h-5" />
               <span>{d.label}</span>
             </label>
           ))}
@@ -241,7 +242,7 @@ export function WalkForwardSection({
 
       {error && <ErrorNote error={error} className="text-xs text-[var(--warning)] break-words" />}
 
-      {res && !res.valid && <p role="alert" className="text-xs text-[var(--warning)]">{t(engineErrorKey(res.error) as TKey)}</p>}
+      {res && !res.valid && <p role="alert" className="text-xs text-[var(--warning)]">{t(engineErrorKey(res.error, res.errorCode) as TKey)}</p>}
 
       {res && res.valid && of && (
         <div className="space-y-4">
@@ -286,8 +287,8 @@ export function WalkForwardSection({
           {res.benchmarks && (
             <div data-testid="wf-benchmarks">
               <h3 className="text-xs font-semibold text-[var(--text-strong)]">{t('tvb.wf.title')}</h3>
-              <div className="mt-2 overflow-x-auto rounded-md border border-[var(--border)]">
-                <table className="w-full text-left border-collapse min-w-[520px]">
+              <div role="region" tabIndex={0} aria-label={t('tvb.wf.title')} className="mt-2 overflow-x-auto rounded-md border border-[var(--border)]">
+                <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/50 text-xs text-[var(--text)]/65">
                       <th scope="col" className="py-2 px-3">{t('tvb.wf.col.name')}</th>
@@ -320,7 +321,7 @@ export function WalkForwardSection({
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-md border border-[var(--border)]">
+          <div role="region" tabIndex={0} aria-labelledby="lab-wf-title" className="overflow-x-auto rounded-md border border-[var(--border)]">
             <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/50 text-xs text-[var(--text)]/65">
@@ -377,6 +378,7 @@ interface Band {
 interface MonteCarloResponse {
   valid: boolean;
   error?: string;
+  errorCode?: EngineErrorCode;
   runs: number;
   seed: number;
   tradeCount: number;
@@ -485,7 +487,7 @@ export function MonteCarloSection({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-md border border-[var(--border)]">
+          <div role="region" tabIndex={0} aria-labelledby="lab-mc-title" className="overflow-x-auto rounded-md border border-[var(--border)]">
             <table className="w-full text-left border-collapse min-w-[420px]">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/50 text-xs text-[var(--text)]/65">

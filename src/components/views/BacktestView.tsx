@@ -13,7 +13,7 @@ import { defaultsOf, type ParamDef } from './backtest/labGrid';
 import { ErrorNote } from '../common/ErrorNote';
 import { InsightBox, ToolPurposeBanner } from '../common/ToolGuideAndInsight';
 import { interpretBacktestMetrics } from '../../shared/utils/advancedInsights';
-import { engineErrorKey } from '../../shared/utils/engineError';
+import { engineErrorKey, type EngineErrorCode } from '../../shared/utils/engineError';
 
 type StrategyWithParams = StrategyDefinition & { params?: ParamDef[] };
 type RollMode = 'NONE' | 'CALENDAR' | 'INTERVAL';
@@ -21,6 +21,7 @@ type RollMode = 'NONE' | 'CALENDAR' | 'INTERVAL';
 interface BacktestResponse {
   valid: boolean;
   error?: string;
+  errorCode?: EngineErrorCode;
   instrumentId: string;
   strategyId: StrategyId;
   timeframe: Timeframe;
@@ -211,7 +212,7 @@ export function BacktestView() {
             id="bt-symbol"
             value={selectedSymbol}
             onChange={(e) => setSelectedSymbol(e.target.value)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           >
             {instruments.map((inst) => (
               <option key={inst.id} value={inst.exchangeSymbol}>
@@ -229,7 +230,7 @@ export function BacktestView() {
             id="bt-strategy"
             value={strategyId}
             onChange={(e) => setStrategyId(e.target.value as StrategyId)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           >
             {(strategies.length > 0
               ? strategies
@@ -250,7 +251,7 @@ export function BacktestView() {
             id="bt-tf"
             value={timeframe}
             onChange={(e) => setTimeframe(e.target.value as Timeframe)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           >
             {(['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'] as Timeframe[]).map((tf) => (
               <option key={tf} value={tf}>
@@ -270,7 +271,7 @@ export function BacktestView() {
             min="100"
             value={initialEquity}
             onChange={(e) => setInitialEquity(e.target.value)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           />
         </div>
 
@@ -284,7 +285,7 @@ export function BacktestView() {
             min="1"
             value={contractsPerTrade}
             onChange={(e) => setContractsPerTrade(e.target.value)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           />
         </div>
 
@@ -299,7 +300,7 @@ export function BacktestView() {
             min="0"
             value={commission}
             onChange={(e) => setCommission(e.target.value)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           />
         </div>
 
@@ -313,7 +314,7 @@ export function BacktestView() {
             min="0"
             value={slippageTicks}
             onChange={(e) => setSlippageTicks(e.target.value)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           />
         </div>
 
@@ -325,7 +326,7 @@ export function BacktestView() {
             id="bt-rollmode"
             value={rollMode}
             onChange={(e) => setRollMode(e.target.value as RollMode)}
-            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]"
+            className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]"
           >
             <option value="NONE">{t('lab.roll.none')}</option>
             <option value="CALENDAR">{t('lab.roll.calendar')}</option>
@@ -338,7 +339,7 @@ export function BacktestView() {
             <label htmlFor="bt-rolldays" className="block text-xs text-[var(--text)]/65 mb-1">
               {t('lab.roll.days')}
             </label>
-            <input id="bt-rolldays" type="number" min="0" max="30" value={rollDays} onChange={(e) => setRollDays(e.target.value)} className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]" />
+            <input id="bt-rolldays" type="number" min="0" max="30" value={rollDays} onChange={(e) => setRollDays(e.target.value)} className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]" />
           </div>
         )}
         {rollMode === 'INTERVAL' && (
@@ -346,7 +347,7 @@ export function BacktestView() {
             <label htmlFor="bt-rollbars" className="block text-xs text-[var(--text)]/65 mb-1">
               {t('lab.roll.bars')}
             </label>
-            <input id="bt-rollbars" type="number" min="5" value={rollBars} onChange={(e) => setRollBars(e.target.value)} className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]" />
+            <input id="bt-rollbars" type="number" min="5" value={rollBars} onChange={(e) => setRollBars(e.target.value)} className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]" />
           </div>
         )}
         {rollMode !== 'NONE' && (
@@ -354,7 +355,7 @@ export function BacktestView() {
             <label htmlFor="bt-rollcost" className="block text-xs text-[var(--text)]/65 mb-1">
               {t('lab.roll.cost')}
             </label>
-            <input id="bt-rollcost" type="number" min="0" step="0.5" value={rollCost} onChange={(e) => setRollCost(e.target.value)} className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 text-xs font-mono text-[var(--text-strong)]" />
+            <input id="bt-rollcost" type="number" min="0" step="0.5" value={rollCost} onChange={(e) => setRollCost(e.target.value)} className="w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-2.5 py-2 min-h-10 text-xs font-mono text-[var(--text-strong)]" />
           </div>
         )}
 
@@ -376,7 +377,7 @@ export function BacktestView() {
       </form>
 
       <details className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-3 text-xs text-[var(--text)]/80" data-testid="bt-trend-explainer">
-        <summary className="cursor-pointer font-medium text-[var(--text-strong)]">{t('trf2.summary')}</summary>
+        <summary className="cursor-pointer font-medium text-[var(--text-strong)] min-h-10 flex items-center">{t('trf2.summary')}</summary>
         <div className="mt-2 space-y-2 leading-relaxed">
           <p>{t('trf2.intro')}</p>
           {(['ema', 'tsmom', 'donchian'] as const).map((k) => (
@@ -413,7 +414,7 @@ export function BacktestView() {
         <div className="bg-[var(--surface)] border border-[var(--warning)]/40 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-mono font-semibold text-[var(--warning)]">{t('bt.unavailable')}</p>
-            <p className="text-xs text-[var(--text)]/80">{t(engineErrorKey(result.error) as TKey)}</p>
+            <p className="text-xs text-[var(--text)]/80">{t(engineErrorKey(result.error, result.errorCode) as TKey)}</p>
           </div>
           <button
             type="button"
