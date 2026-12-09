@@ -14,6 +14,7 @@ import type { MarketCandle } from '../../../shared/types/market';
 import { fetchJsonWithRetry } from '../../../shared/utils/http';
 import { CyclePhaseBadge } from '../../common/CyclePhaseBadge';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
+import { DataFlagLines } from '../../common/DataFlagExplain';
 import { SessionHistoryTable } from '../../common/SessionHistoryTable';
 import { SourceChip } from '../../common/SourceChip';
 import { WatchButton } from '../../watchlist/WatchButton';
@@ -535,6 +536,7 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
               sourceQuality={hasQuote ? quote.sourceQuality : undefined}
               delayMinutes={hasQuote ? quote.delayMinutes : undefined}
               kind={isBenchmark ? 'BENCHMARK' : undefined}
+              consistencyFlag={hasQuote ? quote.consistencyFlag : undefined}
             />
           </div>
           <p className="mt-1 text-xs text-[var(--muted)]">
@@ -542,6 +544,15 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
             {!hasQuote && stats ? ` · ${t('ins.priceFromCandle')}` : ''}
             {hasQuote && quote.contractMonth ? ` · ${t('ins.contractViewed', { m: lang === 'en' ? (quote.contractLabel ?? quote.contractMonth) : `${Number(quote.contractMonth.slice(5, 7))}/${quote.contractMonth.slice(0, 4)}` })}` : ''}
           </p>
+          <details className="mt-1 text-xs text-[var(--text)]/75 sm:text-left" data-testid="instrument-flag-details">
+            <summary className="cursor-pointer select-none min-h-10 inline-flex items-center text-[var(--accent-text)]">{t('dfx.details')}</summary>
+            <div className="mt-1 max-w-md">
+              <DataFlagLines
+                flags={{ status: priceStatus, sourceQuality: hasQuote ? quote.sourceQuality : undefined, delayMinutes: hasQuote ? quote.delayMinutes : undefined, kind: isBenchmark ? 'BENCHMARK' : undefined, consistencyFlag: hasQuote ? quote.consistencyFlag : undefined }}
+                testId="instrument-flag-lines"
+              />
+            </div>
+          </details>
           {eventDays !== null && nextEvent && (
             <p className="mt-1.5 sm:flex sm:justify-end" data-testid="instrument-event-chip">
               <span

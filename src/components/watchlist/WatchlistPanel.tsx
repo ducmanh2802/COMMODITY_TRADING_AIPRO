@@ -132,7 +132,7 @@ export function WatchlistPanel() {
                     <TrendDirectionIcon trend={trend} size="sm" />
                     {price !== null ? fmtPrice(price) : <span className="text-[var(--muted)]">{t('wl.row.noPrice')}</span>}
                   </span>
-                  {q && <DataStatusBadge status={q.status} compact sourceQuality={q.sourceQuality} delayMinutes={q.delayMinutes} kind={q.kind} />}
+                  {q && <DataStatusBadge status={q.status} compact sourceQuality={q.sourceQuality} delayMinutes={q.delayMinutes} kind={q.kind} consistencyFlag={q.consistencyFlag} />}
                   <span className="ml-auto flex gap-1">
                     <button type="button" onClick={() => setEditing(editing === it.instrumentId ? null : it.instrumentId)} aria-label={t('wl.row.edit')} title={t('wl.row.edit')} className="w-9 h-9 grid place-items-center rounded-lg border border-[var(--border)] text-[var(--text)]">
                       <Pencil className="w-3.5 h-3.5" aria-hidden="true" />

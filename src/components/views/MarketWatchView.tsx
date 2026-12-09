@@ -18,6 +18,7 @@ import {
   type TrendFilter,
 } from '../../shared/utils/trendDirection';
 import { DataStatusBadge } from '../common/DataStatusBadge';
+import { DataFlagLegend } from '../common/DataFlagExplain';
 import { TrendDirectionIcon } from '../common/TrendDirectionIcon';
 import { TrendDirectionFilter } from '../common/TrendDirectionFilter';
 import { fmtNum, useT } from '../../i18n';
@@ -336,6 +337,7 @@ export function MarketWatchView() {
                             sourceQuality={quote?.sourceQuality}
                             delayMinutes={quote?.delayMinutes}
                             kind={quote?.kind}
+                            consistencyFlag={quote?.consistencyFlag}
                           />
                         </div>
                       </td>
@@ -365,6 +367,7 @@ export function MarketWatchView() {
           </table>
         </div>
       </Card>
+      <DataFlagLegend />
     </div>
   );
 }

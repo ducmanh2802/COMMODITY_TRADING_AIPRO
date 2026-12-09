@@ -7,6 +7,7 @@ import type { TKey } from '../../../i18n/vi';
 import { toUserError, type UserError } from '../../common/friendlyError';
 import { ErrorNote } from '../../common/ErrorNote';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
+import { DataFlagLines } from '../../common/DataFlagExplain';
 import { useTerminal } from '../../../contexts/TerminalContext';
 
 type Load =
@@ -156,7 +157,7 @@ function Row({ row, open, onToggle }: { row: TrendBoardRow; open: boolean; onTog
       </button>
 
       <div className="px-3 pb-2 flex flex-wrap items-center gap-2">
-        <DataStatusBadge status={row.status} sourceQuality={row.sourceQuality ?? undefined} />
+        <DataStatusBadge status={row.status} sourceQuality={row.sourceQuality ?? undefined} rollUnadjusted={row.rollUnadjusted} />
       </div>
 
       {open && explanation && (
@@ -168,6 +169,7 @@ function Row({ row, open, onToggle }: { row: TrendBoardRow; open: boolean; onTog
             </p>
           ))}
           <p className="text-[11px] text-[var(--muted)]">{t('tbd.explain.rule')}</p>
+          <DataFlagLines flags={{ status: row.status, sourceQuality: row.sourceQuality, rollUnadjusted: row.rollUnadjusted }} testId={`tbd-flags-${row.symbol}`} />
           <button
             type="button"
             onClick={() => openInstrumentIn(row.symbol, 'technical')}

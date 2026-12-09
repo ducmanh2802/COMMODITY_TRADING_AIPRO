@@ -380,7 +380,7 @@ export function TodayPanel() {
             title={healthLabel}
             className="inline-flex items-center rounded-full hover:opacity-85 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
-            <DataStatusBadge status={overallDataStatus} />
+            <DataStatusBadge status={overallDataStatus} explain={false} />
             <span className="sr-only">{healthLabel}</span>
           </button>
         }

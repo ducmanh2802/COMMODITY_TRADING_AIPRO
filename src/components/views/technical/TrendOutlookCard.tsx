@@ -14,6 +14,7 @@ import type { TKey } from '../../../i18n/vi';
 import { toUserError, type UserError } from '../../common/friendlyError';
 import { ErrorNote } from '../../common/ErrorNote';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
+import { DataFlagLines } from '../../common/DataFlagExplain';
 import { sendAcademyIntent } from '../../common/palette/paletteBridge';
 import { LESSON_TITLES } from '../learn/curriculum/meta';
 import { useTerminal } from '../../../contexts/TerminalContext';
@@ -471,6 +472,10 @@ export function TrendOutlookCard({ symbol, timeframe, candles, reloadKey = 0 }: 
           )}
         </div>
       </div>
+
+      <Explain testId="tro-explain-flags">
+        <DataFlagLines flags={{ status: outlook?.status ?? 'UNAVAILABLE', sourceQuality: state.kind === 'ok' && /yahoo/i.test(state.data.source ?? '') ? 'UNOFFICIAL' : null }} testId="tro-flag-lines" />
+      </Explain>
 
       {state.kind === 'loading' && (
         <p role="status" className="text-xs font-mono text-[var(--text)]/60 py-4 text-center" data-testid="tro-loading">

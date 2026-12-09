@@ -11,6 +11,7 @@ import { providerOf } from '../pulse/provider';
 import { Delta, Fold } from '../pulse/tileBits';
 import { Sparkline } from '../../ui/viz/Sparkline';
 import { FeedHeader } from './FeedHeader';
+import { isMonthStamp } from '../../../shared/utils/dataFlagExplain';
 import { RecordForm } from './RecordForm';
 import { useFundamentalNews } from './useFundamentalNews';
 
@@ -41,7 +42,7 @@ function DatapointTile({ d }: { d: MacroDatapoint }) {
     <div className="p-3 space-y-1.5 text-xs min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <span className="font-semibold text-[var(--text-strong)] min-w-0">{itemLabel(d)}</span>
-        {has && <DataStatusBadge status={d.status} sourceQuality={d.sourceQuality} />}
+        {has && <DataStatusBadge status={d.status} sourceQuality={d.sourceQuality} monthly={d.status === 'HISTORICAL' && isMonthStamp(d.asOf)} />}
       </div>
       {has ? (
         <div className="flex items-end justify-between gap-3">

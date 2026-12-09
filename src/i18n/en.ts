@@ -11,6 +11,7 @@ import * as notebook from './dict/notebook';
 import * as ai from './dict/ai';
 import * as macro from './dict/macro';
 import * as friendly from './dict/friendly';
+import * as dataflag from './dict/dataflag';
 import * as brief from './dict/brief';
 import * as scorecard from './dict/scorecard';
 import * as scorecard2 from './dict/scorecard2';
@@ -100,6 +101,7 @@ export const en: Record<TKey, string> = {
   ...ai.en,
   ...macro.en,
   ...friendly.en,
+  ...dataflag.en,
   ...brief.en,
   ...scorecard.en,
   ...scorecard2.en,

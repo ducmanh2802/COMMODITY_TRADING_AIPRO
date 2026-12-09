@@ -132,7 +132,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             title={lastHealthUpdatedAt ? new Date(lastHealthUpdatedAt).toLocaleTimeString() : undefined}
             className="inline-flex items-center hover:opacity-85 transition-opacity"
           >
-            <DataStatusBadge status={overallDataStatus} />
+            <DataStatusBadge status={overallDataStatus} explain={false} />
           </button>
           <span className="text-[var(--border)]" aria-hidden="true">
             |
