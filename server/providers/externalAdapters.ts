@@ -23,6 +23,23 @@ import { isYahooEnabled, type YahooFinanceAdapter, type YahooHistoryRange } from
 
 export type FetchLike = typeof fetch;
 
+/**
+ * Alpha Vantage commodity functions that accept interval=daily (official docs). Every other commodity function
+ * (COPPER, WHEAT, CORN, COTTON, SUGAR, COFFEE...) is monthly/quarterly/annual only, so it must never be
+ * requested as daily nor stored as D1 candles (that would present monthly averages as daily closes).
+ */
+export const ALPHA_VANTAGE_DAILY_FUNCTIONS: ReadonlySet<string> = new Set(['WTI', 'BRENT', 'NATURAL_GAS']);
+
+/** Parses a JSON body; returns null when the provider answers with plain text/HTML (e.g. FMP 402 "Premium endpoint"). */
+async function readJsonSafe(res: Response): Promise<{ json: unknown; text: string }> {
+  const text = await res.text();
+  try {
+    return { json: JSON.parse(text) as unknown, text };
+  } catch {
+    return { json: null, text };
+  }
+}
+
 function envPresent(name: string): boolean {
   const val = process.env[name];
   return typeof val === 'string' && val.trim().length > 0;
@@ -195,6 +212,7 @@ export class TwelveDataAdapter implements MarketDataProvider {
         currency,
         unit,
         source: `TWELVE_DATA:${tdSymbol}`,
+        sourceQuality: 'LICENSED_VENDOR',
         timestamp: rawTs,
         retrievedAt: new Date().toISOString(),
         status: freshness, // merge fix: was relabelling UNAVAILABLE/INVALID freshness as DELAYED
@@ -463,13 +481,14 @@ export class FmpCommoditiesAdapter implements MarketDataProvider {
         fmpSymbol
       )}&apikey=${encodeURIComponent(apiKey)}`;
       const res = await this.fetchFn(url, { signal: AbortSignal.timeout(10_000) });
-      const payload = (await res.json()) as unknown;
+      const { json: payload, text: rawText } = await readJsonSafe(res);
 
       if (!res.ok || !Array.isArray(payload) || payload.length === 0) {
+        const errMsg = (payload as Record<string, unknown> | null)?.['Error Message'];
         const msg =
-          typeof (payload as Record<string, unknown>)?.['Error Message'] === 'string'
-            ? String((payload as Record<string, unknown>)['Error Message'])
-            : `HTTP ${res.status} / empty FMP quote response`;
+          typeof errMsg === 'string'
+            ? errMsg
+            : `HTTP ${res.status} / empty FMP quote response${payload === null && rawText ? `: ${rawText.slice(0, 120)}` : ''}`;
         this.lastError = sanitizeExternalText(msg);
         return createUnavailableQuote({
           symbol: inst.exchangeSymbol,
@@ -514,6 +533,7 @@ export class FmpCommoditiesAdapter implements MarketDataProvider {
         currency,
         unit,
         source: `FMP:${fmpSymbol}`,
+        sourceQuality: 'LICENSED_VENDOR',
         timestamp: ts,
         retrievedAt: new Date().toISOString(),
         status: freshness, // merge fix: was relabelling UNAVAILABLE/INVALID freshness as DELAYED
@@ -558,7 +578,7 @@ export class FmpCommoditiesAdapter implements MarketDataProvider {
         fmpSymbol
       )}&apikey=${encodeURIComponent(apiKey)}`;
       const res = await this.fetchFn(url, { signal: AbortSignal.timeout(10_000) });
-      const payload = (await res.json()) as unknown;
+      const { json: payload, text: rawText } = await readJsonSafe(res);
       const rows = Array.isArray(payload)
         ? (payload as Array<Record<string, unknown>>)
         : Array.isArray((payload as { historical?: unknown[] })?.historical)
@@ -566,7 +586,9 @@ export class FmpCommoditiesAdapter implements MarketDataProvider {
           : null;
 
       if (!res.ok || !rows) {
-        this.lastError = `FMP EOD request failed (HTTP ${res.status})`;
+        this.lastError = sanitizeExternalText(
+          `FMP EOD request failed (HTTP ${res.status})${payload === null && rawText ? `: ${rawText.slice(0, 120)}` : ''}`
+        );
         return { candles: [], status: 'UNAVAILABLE', reason: this.lastError };
       }
 
@@ -876,7 +898,7 @@ export class AlphaVantageAdapter implements MarketDataProvider {
   async getInstruments(): Promise<string[]> {
     const all = await instrumentRepository.list();
     return all
-      .filter((i) => Boolean(i.providerMappings?.alphaVantageFunction))
+      .filter((i) => ALPHA_VANTAGE_DAILY_FUNCTIONS.has(i.providerMappings?.alphaVantageFunction ?? ''))
       .map((i) => i.exchangeSymbol);
   }
 
@@ -909,6 +931,7 @@ export class AlphaVantageAdapter implements MarketDataProvider {
       currency,
       unit,
       source: last.source,
+      sourceQuality: 'LICENSED_VENDOR',
       timestamp: last.timestamp,
       retrievedAt: last.retrievedAt,
       status: 'HISTORICAL',
@@ -935,6 +958,13 @@ export class AlphaVantageAdapter implements MarketDataProvider {
         candles: [],
         status: 'UNAVAILABLE',
         reason: `No Alpha Vantage commodity function mapped for ${symbol}.`,
+      };
+    }
+    if (!ALPHA_VANTAGE_DAILY_FUNCTIONS.has(fn)) {
+      return {
+        candles: [],
+        status: 'UNAVAILABLE',
+        reason: `Alpha Vantage ${fn} is monthly-only (no daily interval); not stored as daily candles. Use the FRED/IMF monthly benchmark instead.`,
       };
     }
 
@@ -1230,7 +1260,7 @@ export class EiaEnergyAdapter implements MarketDataProvider {
 
       const ngUrl = `https://api.eia.gov/v2/natural-gas/stor/wkly/data/?api_key=${encodeURIComponent(
         apiKey
-      )}&frequency=weekly&data[0]=value&facets[process][]=SWO&sort[0][column]=period&sort[0][direction]=desc&length=4`;
+      )}&frequency=weekly&data[0]=value&facets[process][]=SWO&facets[duoarea][]=R48&sort[0][column]=period&sort[0][direction]=desc&length=4`;
       const ngRes = await this.fetchFn(ngUrl, { signal: AbortSignal.timeout(10_000) });
       const ngJson = (await ngRes.json()) as {
         response?: { data?: Array<{ period?: string; value?: number | string }> };
@@ -1305,6 +1335,61 @@ export class EiaEnergyAdapter implements MarketDataProvider {
   }
 }
 
+/** Headline national production series per commodity (NASS short_desc). Used only to pick ONE series, never to invent values. */
+const USDA_PREFERRED_SHORT_DESC: Record<string, string> = {
+  CORN: 'CORN, GRAIN - PRODUCTION, MEASURED IN BU',
+  SOYBEANS: 'SOYBEANS - PRODUCTION, MEASURED IN BU',
+  WHEAT: 'WHEAT - PRODUCTION, MEASURED IN BU',
+  COTTON: 'COTTON - PRODUCTION, MEASURED IN 480 LB BALES',
+  RICE: 'RICE - PRODUCTION, MEASURED IN CWT',
+};
+
+export interface UsdaProductionRow {
+  year: number;
+  val: number;
+  unit: string;
+  desc: string;
+  loadDate: string | null;
+}
+
+/**
+ * QuickStats returns many rows per year (classes, practices, units). Keep exactly one series (a single
+ * short_desc) so "latest" and "previous" are comparable, one row per year, newest first.
+ * NASS Value strings carry thousands separators and suppression codes such as "(D)"/"(NA)" (skipped).
+ */
+export function selectUsdaProductionSeries(
+  data: Array<{ year?: string; Value?: string; unit_desc?: string; short_desc?: string; load_time?: string }>,
+  commodity: string
+): UsdaProductionRow[] {
+  const rows = data
+    .map((r) => ({
+      year: Number(r.year),
+      val: Number(String(r.Value ?? '').replace(/,/g, '')),
+      unit: r.unit_desc ?? 'UNITS',
+      desc: r.short_desc ?? `${commodity} PRODUCTION`,
+      // NASS load_time, e.g. "2026-01-12 12:00:00.000" (no timezone): keep the date only.
+      loadDate: /^\d{4}-\d{2}-\d{2}/.exec(r.load_time ?? '')?.[0] ?? null,
+    }))
+    .filter((r) => Number.isInteger(r.year) && Number.isFinite(r.val) && r.val > 0);
+  if (rows.length === 0) return [];
+  const preferred = USDA_PREFERRED_SHORT_DESC[commodity];
+  let chosen = preferred && rows.some((r) => r.desc === preferred) ? preferred : null;
+  if (!chosen) {
+    const newest = Math.max(...rows.map((r) => r.year));
+    chosen = rows
+      .filter((r) => r.year === newest)
+      .map((r) => r.desc)
+      .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
+  }
+  const byYear = new Map<number, UsdaProductionRow>();
+  for (const r of rows) {
+    if (r.desc !== chosen) continue;
+    const prior = byYear.get(r.year);
+    if (!prior || (r.loadDate ?? '') > (prior.loadDate ?? '')) byYear.set(r.year, r);
+  }
+  return [...byYear.values()].sort((a, b) => b.year - a.year);
+}
+
 /**
  * 6. USDA NASS QuickStats Agricultural Macro Adapter (USDA_API_KEY)
  */
@@ -1359,7 +1444,7 @@ export class UsdaQuickStatsAdapter implements MarketDataProvider {
         apiKey
       )}&commodity_desc=${encodeURIComponent(
         commodity
-      )}&statisticcat_desc=PRODUCTION&agg_level_desc=NATIONAL&year__GE=${yearMin}&format=JSON`;
+      )}&statisticcat_desc=PRODUCTION&agg_level_desc=NATIONAL&source_desc=SURVEY&freq_desc=ANNUAL&reference_period_desc=YEAR&domain_desc=TOTAL&year__GE=${yearMin}&format=JSON`;
       const res = await this.fetchFn(url, { signal: AbortSignal.timeout(10_000) });
       const json = (await res.json()) as {
         data?: Array<{ year?: string; Value?: string; unit_desc?: string; short_desc?: string; load_time?: string }>;
@@ -1370,17 +1455,7 @@ export class UsdaQuickStatsAdapter implements MarketDataProvider {
         return 0;
       }
 
-      const validRows = json.data
-        .map((r) => ({
-          year: Number(r.year),
-          val: Number(String(r.Value ?? '').replace(/,/g, '')),
-          unit: r.unit_desc ?? 'UNITS',
-          desc: r.short_desc ?? `${commodity} PRODUCTION`,
-          // NASS load_time, e.g. "2026-01-12 12:00:00.000" (no timezone): keep the date only.
-          loadDate: /^\d{4}-\d{2}-\d{2}/.exec(r.load_time ?? '')?.[0] ?? null,
-        }))
-        .filter((r) => Number.isFinite(r.year) && Number.isFinite(r.val) && r.val > 0)
-        .sort((a, b) => b.year - a.year);
+      const validRows = selectUsdaProductionSeries(json.data, commodity);
 
       if (validRows.length === 0) return 0;
       const latest = validRows[0];
@@ -2172,7 +2247,9 @@ export async function syncConfiguredProviders(options: {
 
   // 3. Alpha Vantage D1 Benchmark sync
   if (envPresent('ALPHAVANTAGE_API_KEY')) {
-    const targets = instruments.filter((i) => Boolean(i.providerMappings?.alphaVantageFunction)).slice(0, 2);
+    const targets = instruments
+      .filter((i) => ALPHA_VANTAGE_DAILY_FUNCTIONS.has(i.providerMappings?.alphaVantageFunction ?? ''))
+      .slice(0, 2);
     const updated: string[] = [];
     let lastErr: string | undefined;
     for (const inst of targets) {

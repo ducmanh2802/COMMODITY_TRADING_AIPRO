@@ -199,7 +199,7 @@ test('AlphaVantageAdapter skips missing "." entries, flags rate-limit Note, and 
     };
 
     const adapter = new AlphaVantageAdapter(mockFetch);
-    const res = await adapter.getCandles('RC');
+    const res = await adapter.getCandles('CL');
     assert.equal(res.candles.length, 2);
     assert.equal(res.candles[1].close, 4750.25);
 

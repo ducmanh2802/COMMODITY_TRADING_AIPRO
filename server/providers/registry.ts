@@ -153,6 +153,12 @@ export class ProviderRegistry {
   private readonly exchangeRouting: Map<string, MarketDataProvider>;
   private readonly liveQuoteCache = new Map<string, { quote: MarketQuote; expiresAtMs: number }>();
   private readonly quoteTtlMs = 60_000;
+  /**
+   * Negative cache per (provider, symbol): free plans are tiny (Twelve Data 8 credits/min + 800/day, FMP 250/day,
+   * Alpha Vantage 25/day). A failing/unsupported/rate-limited call is not retried on every page load.
+   */
+  private readonly liveFailUntil = new Map<string, number>();
+  private readonly liveFailCooldownMs = 5 * 60_000;
   private readonly candleRepository: ICandleRepository | null;
   private readonly persistCandles: PersistProviderCandles | undefined;
   private readonly yahooQuoteWaitMs: number;
@@ -284,29 +290,35 @@ export class ProviderRegistry {
     const mxvRest = this.restFeeds.get('MXV_OFFICIAL');
     const thirdPartyRest = this.restFeeds.get('THIRD_PARTY_FEED');
     const external = this.providersById.has('TWELVE_DATA');
-    const candidates: Array<{ enabled: boolean; fn: () => Promise<MarketQuote>; unofficial?: boolean }> = [
+    const candidates: Array<{ name: string; enabled: boolean; fn: () => Promise<MarketQuote>; unofficial?: boolean }> = [
       {
+        name: 'MXV',
         enabled: Boolean(mxvRest) && instrument.isMvxListed && hasEnv('MXV_API_URL') && hasEnv('MXV_API_KEY'),
         fn: () => mxvRest!.getQuote(instrument.exchangeSymbol),
       },
       {
+        name: 'TWELVE_DATA',
         enabled: external && hasEnv('TWELVEDATA_API_KEY') && Boolean(instrument.providerMappings?.twelveDataSymbol),
         fn: () => this.twelveData.getQuote(instrument.exchangeSymbol),
       },
       {
+        name: 'FMP',
         enabled: external && hasEnv('FMP_API_KEY') && Boolean(instrument.providerMappings?.fmpSymbol),
         fn: () => this.fmp.getQuote(instrument.exchangeSymbol),
       },
       {
+        name: 'COMMODITIES_API',
         enabled:
           external && hasEnv('COMMODITIES_API_KEY') && Boolean(instrument.providerMappings?.commoditiesApiSymbol),
         fn: () => this.commoditiesApi.getQuote(instrument.exchangeSymbol),
       },
       {
+        name: 'THIRD_PARTY',
         enabled: Boolean(thirdPartyRest) && hasEnv('MARKET_DATA_PROVIDER_URL') && hasEnv('MARKET_DATA_PROVIDER_KEY'),
         fn: () => thirdPartyRest!.getQuote(instrument.exchangeSymbol),
       },
       {
+        name: 'YAHOO',
         // T30: lowest priority, UNOFFICIAL delayed quotes; opt-in via YAHOO_ENABLED=true.
         enabled: this.providersById.has('YAHOO_UNOFFICIAL') && isYahooEnabled() && this.yahoo.supports(instrument),
         // Stale-while-revalidate: never blocks a page load on the 1 req/s Yahoo queue.
@@ -318,6 +330,8 @@ export class ProviderRegistry {
     let staleFallback: MarketQuote | null = null;
     for (const candidate of candidates) {
       if (!candidate.enabled) continue;
+      const failKey = `${candidate.name}|${instrument.exchangeSymbol}`;
+      if (!candidate.unofficial && (this.liveFailUntil.get(failKey) ?? 0) > Date.now()) continue;
       const q = await candidate.fn();
       if (q.price !== null && (q.status === 'CURRENT' || q.status === 'DELAYED')) {
         // Yahoo has its own cache that re-evaluates freshness from the market timestamp on every read;
@@ -329,6 +343,7 @@ export class ProviderRegistry {
         });
         return { quote: q, staleFallback: null };
       }
+      if (!candidate.unofficial) this.liveFailUntil.set(failKey, Date.now() + this.liveFailCooldownMs);
       if (candidate.unofficial && q.price !== null && q.status === 'STALE' && q.timestamp) {
         staleFallback = q;
       }
@@ -515,6 +530,7 @@ export class ProviderRegistry {
     includePublicMacro?: boolean;
   }) {
     this.liveQuoteCache.clear();
+    this.liveFailUntil.clear(); // manual Sync Feeds = explicit retry
     const fallbackRest = (id: ProviderId, name: string, urlEnv: string, keyEnv: string) =>
       new ConfigurableRestFeedAdapter({
         providerId: id,
