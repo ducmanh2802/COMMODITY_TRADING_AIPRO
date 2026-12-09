@@ -79,6 +79,7 @@ import * as badges2 from './dict/badges2';
 import * as newlesson from './dict/newlesson';
 import * as tradeperf from './dict/tradeperf';
 import * as advanced from './dict/advanced';
+import * as trendoutlook from './dict/trendoutlook';
 
 /** Vietnamese dictionary (default language). Source of truth for translation keys. */
 export const vi = {
@@ -163,6 +164,7 @@ export const vi = {
   ...carry.vi,
   ...tradeperf.vi,
   ...advanced.vi,
+  ...trendoutlook.vi,
 };
 
 export type TKey = keyof typeof vi;

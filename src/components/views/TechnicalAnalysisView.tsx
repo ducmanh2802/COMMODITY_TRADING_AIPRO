@@ -12,6 +12,7 @@ import { fmtFixed, tr, useI18n } from '../../i18n';
 import { ErrorNote } from '../common/ErrorNote';
 import { InsightBox, ToolPurposeBanner } from '../common/ToolGuideAndInsight';
 import { interpretTechnicalSnapshot } from '../../shared/utils/advancedInsights';
+import { TrendOutlookCard } from './technical/TrendOutlookCard';
 
 interface TechnicalSnapshotPayload {
   symbol: string;
@@ -158,6 +159,8 @@ export function TechnicalAnalysisView() {
         </div>
       )}
 
+      <TrendOutlookCard symbol={selectedSymbol} timeframe={timeframe} candles={candles} reloadKey={datasets.length} />
+
       {loading ? (
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-8 text-center text-xs font-mono text-[var(--text)]/60">
           {t('ta.computing')}
@@ -227,6 +230,12 @@ export function TechnicalAnalysisView() {
             </div>
           </section>
 
+          <details className="group bg-[var(--surface)] border border-[var(--border)] rounded-lg" data-testid="ta-indicator-details">
+            <summary className="cursor-pointer select-none min-h-10 px-4 py-2 flex flex-col justify-center">
+              <span className="text-sm font-semibold text-[var(--text-strong)]">{t('tro.ind.title')}</span>
+              <span className="text-xs text-[var(--text)]/60">{t('tro.ind.hint')}</span>
+            </summary>
+            <div className="p-4 pt-2 space-y-6">
           {/* Moving Averages + Momentum/Volatility */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 space-y-3">
@@ -345,6 +354,9 @@ export function TechnicalAnalysisView() {
               </div>
             </section>
           </div>
+
+            </div>
+          </details>
 
           {candles.length > 0 && (
             <SessionHistoryTable
