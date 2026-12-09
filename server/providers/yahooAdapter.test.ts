@@ -238,7 +238,7 @@ test('unsupported instruments (RC, BRN, TIO, CT) are refused with a reason and n
       assert.equal(adapter.supports(inst), false);
     }
     assert.match(YahooFinanceAdapter.unsupportedReason('RC'), /404/);
-    assert.match(YahooFinanceAdapter.unsupportedReason('JRU'), /Rubber/);
+    assert.match(YahooFinanceAdapter.unsupportedReason('TRU'), /Rubber/);
     assert.equal(h.calls.length, 0);
   });
 });

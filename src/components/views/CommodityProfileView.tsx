@@ -351,7 +351,7 @@ export function CommodityProfileView() {
                     <span className="block text-[11px] text-[var(--warning)]/90 leading-snug">
                       {instrument.exchangeSymbol === 'RC' ||
                       instrument.exchangeSymbol === 'BRN' ||
-                      instrument.exchangeSymbol === 'JRU' ||
+                      instrument.exchangeSymbol === 'TRU' ||
                       instrument.exchangeSymbol === 'TIO' ||
                       instrument.exchangeSymbol === 'CT'
                         ? t('hc.cp.noFeedFree')

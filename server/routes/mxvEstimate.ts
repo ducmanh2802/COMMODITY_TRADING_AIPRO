@@ -1,3 +1,4 @@
+import { canonicalSymbol } from '../../src/shared/utils/symbolAliases.ts';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { InstrumentDefinition } from '../../src/shared/types/instrument.ts';
@@ -136,7 +137,7 @@ function createMxvEstimateRouter(options: MxvEstimateRoutesOptions): express.Rou
       }
       const query = parseQuery(req, res);
       if (!query) return;
-      const symbol = params.data.mxvSymbol.toUpperCase();
+      const symbol = canonicalSymbol(params.data.mxvSymbol).toUpperCase(); // legacy JRU -> TRU
       const inst = (await listMxvInstruments()).find((i) => i.mxvMapping!.mxvSymbol!.toUpperCase() === symbol);
       if (!inst) {
         res.status(404).json({ error: 'MXV_SYMBOL_NOT_FOUND', message: `No MXV-listed instrument with MXV code ${symbol}.` });

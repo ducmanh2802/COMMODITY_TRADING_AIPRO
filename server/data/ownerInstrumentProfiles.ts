@@ -696,7 +696,7 @@ export const OWNER_ADDED_INSTRUMENTS: InstrumentDefinition[] = [
     "productName": "Rubber RSS3",
     "category": "SOFT_COMMODITIES",
     "exchange": "MXV",
-    "exchangeSymbol": "JRU",
+    "exchangeSymbol": "TRU",
     "contractMonth": null,
     "contractYear": null,
     "isMvxListed": true,
@@ -710,19 +710,19 @@ export const OWNER_ADDED_INSTRUMENTS: InstrumentDefinition[] = [
       "expirationDate": null,
       "firstNoticeDate": null,
       "tradingHoursTimezone": "Asia/Ho_Chi_Minh",
-      "tradingHoursSummary": "MXV page (timezone not stated on page, assumed Vietnam time): Mon-Fri session 1 07:00-13:45, session 2 15:00-17:00",
+      "tradingHoursSummary": "Theo trang MXV: Mon-Fri 07:00-13:45 and 15:00-17:00 (timezone not stated on page; UNVERIFIED, needs check)",
       "marginRequirement": null,
       "marginCurrency": null,
       "settlementMethod": "PHYSICAL",
-      "dataSource": "https://en.mxv.com.vn/product/softs-and-other-raw-material/rss3-rubber.html (retrieved 2026-11-23; size/tick/currency/hours/series/LTD confirmed; MXV code on that page is TRU, not JRU; tickValue = 5000 kg x 0.1 JPY/kg = 500 JPY, in JPY not USD)",
+      "dataSource": "https://en.mxv.com.vn/product/softs-and-other-raw-material/rss3-rubber.html (retrieved 2026-11-23; size/tick/currency/hours/series/LTD confirmed; MXV code on that page is TRU (OSE RSS3 Rubber); tickValue = 5000 kg x 0.1 JPY/kg = 500 JPY, in JPY not USD)",
       "verificationStatus": "UNVERIFIED"
     },
     "mxvMapping": {
-      "mxvSymbol": "JRU",
-      "internationalSymbol": "JRU",
+      "mxvSymbol": "TRU",
+      "internationalSymbol": "TRU",
       "internationalExchange": "MXV",
       "mappingStatus": "UNVERIFIED",
-      "notes": "MXV official page lists OSE RSS3 Rubber under commodity code TRU (e.g. TRUZ26), not JRU; symbol JRU unconfirmed (checked 2026-11-23). Cao su RSS3 liên thông OSE (Nhật Bản) qua MXV niêm yết bằng JPY/kg. Risk Engine yêu cầu xác minh quy tắc quy đổi lô & tỷ giá JPY/VND trước khi tính khối lượng tự động."
+      "notes": "Mã MXV là TRU (OSE RSS3 Rubber, ví dụ TRUZ26) theo trang MXV chính thức https://en.mxv.com.vn/product/softs-and-other-raw-material/rss3-rubber.html (đọc 2026-12-09). JRU là mã RIC của Refinitiv, không phải mã MXV; JRU vẫn được chấp nhận làm bí danh cũ (id nội bộ giữ MXV:JRU). Giờ giao dịch và múi giờ chưa xác minh; ngày giao dịch cuối cùng trên trang MXV có mâu thuẫn (xác nhận với MXV). Cao su RSS3 liên thông OSE (Nhật Bản) qua MXV niêm yết bằng JPY/kg. Risk Engine yêu cầu xác minh quy tắc quy đổi lô & tỷ giá JPY/VND trước khi tính khối lượng tự động."
     },
     "commodityProfile": {
       "vietnameseName": "Cao su RSS3",
@@ -740,9 +740,9 @@ export const OWNER_ADDED_INSTRUMENTS: InstrumentDefinition[] = [
         "X",
         "Z"
       ],
-      "contractCycleSummary": "12 tháng gần nhất (theo trang MXV OSE RSS3 Rubber, 2026-11-23)",
+      "contractCycleSummary": "12 tháng liên tiếp (theo trang MXV OSE RSS3 Rubber, 2026-12-09)",
       "deliveryGrade": "Ribbed Smoked Sheet No. 3 (RSS3) tiêu chuẩn quốc tế",
-      "vietnamTradingSessionsIct": "Phiên Á 07:00–13:15 ICT · Phiên đêm 14:30–03:30 ICT",
+      "vietnamTradingSessionsIct": "Theo trang MXV: Thứ 2–Thứ 6 07:00–13:45 và 15:00–17:00 (trang không ghi múi giờ; CHƯA XÁC MINH)",
       "vietnamMarketRelevance": "Việt Nam thuộc top 3 nước xuất khẩu cao su thiên nhiên lớn nhất thế giới (Bình Phước, Tây Ninh, Bình Dương, Gia Lai). Công cụ phòng hộ giá trực tiếp cho doanh nghiệp chế biến và xuất khẩu cao su Việt Nam.",
       "correlationGroup": "VIETNAM_KEY_EXPORTS",
       "fundamentalDrivers": [
@@ -756,7 +756,7 @@ export const OWNER_ADDED_INSTRUMENTS: InstrumentDefinition[] = [
       "riskNotes": "Chú ý rủi ro tỷ giá JPY/VND và thanh khoản thấp ở các kỳ hạn quá gần ngày đáo hạn."
     },
     "providerMappings": {
-      "mxvCode": "JRU"
+      "mxvCode": "TRU"
     },
     "enabled": true
   }

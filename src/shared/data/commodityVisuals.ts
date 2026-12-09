@@ -157,7 +157,7 @@ export const COMMODITY_VISUALS: Record<string, CommodityVisualAsset> = {
     imageUrl: webp('commodity_rubber_jru_1795004598580'),
     imageAlt: 'Rừng cao su cạo mủ buổi sáng tại Việt Nam',
     accentHex: '#14B8A6',
-    originTag: 'Đông Nam Bộ VN · Thái Lan · MXV JRU',
+    originTag: 'Đông Nam Bộ VN · Thái Lan · MXV TRU',
   },
   'NYMEX:CL': {
     symbol: 'NYMEX:CL',

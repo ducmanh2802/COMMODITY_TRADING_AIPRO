@@ -62,7 +62,7 @@ export const FRED_BENCHMARK_DEFS: FredBenchmarkDef[] = [
   {
     seriesId: 'PRUBBUSDM',
     dataset: 'IMF_FRED_RUBBER_BENCHMARK',
-    symbols: ['JRU'],
+    symbols: ['TRU'], // MXV code of OSE RSS3 Rubber; legacy JRU resolves via symbolAliases.ts
     periodicity: 'MONTHLY',
     nativeUnit: 'cents/lb',
     nativeCurrency: 'USD',

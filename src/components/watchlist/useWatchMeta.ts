@@ -3,6 +3,7 @@ import { useTerminal } from '../../contexts/TerminalContext';
 import { useT } from '../../i18n';
 import { getCommodityVisual } from '../../shared/data/commodityVisuals';
 import type { WatchZone } from '../../shared/watchlist/watchlist';
+import { canonicalSymbol } from '../../shared/utils/symbolAliases';
 import { describeZone } from '../../shared/watchlist/watchlist';
 
 const fmtN = (n: number): string => (Math.abs(n) >= 1000 ? n.toFixed(0) : n.toFixed(2).replace(/\.?0+$/, ''));
@@ -13,7 +14,7 @@ export function useWatchMeta() {
   const t = useT();
   const nameOf = useCallback(
     (symbol: string): string => {
-      const inst = instruments.find((i) => i.exchangeSymbol === symbol);
+      const inst = instruments.find((i) => i.exchangeSymbol === canonicalSymbol(symbol));
       if (!inst) return symbol;
       return getCommodityVisual(inst.id)?.nameVi ?? inst.commodityProfile?.vietnameseName ?? inst.productName ?? symbol;
     },

@@ -227,7 +227,7 @@ export async function enrichDailyReportWithAi(
         systemInstruction: [
           'Bạn là Trưởng bộ phận Nghiên cứu Hàng hóa tại Việt Nam cho nền tảng COMMODITY TRADING AI PRO.',
           'Không bịa đặt giá cả, tồn kho hay số liệu ngoài JSON đầu vào.',
-          'Nếu dữ liệu giá hiện đang DATA_UNAVAILABLE, nêu rõ trọng tâm theo dõi sự kiện lịch kinh tế giờ Việt Nam (ICT) và các nhóm hàng hóa xuất nhập khẩu chủ lực như Robusta (LRC), Cao su (JRU), Đậu tương/Khô đậu (ZSE/ZME), Dầu thô.',
+          'Nếu dữ liệu giá hiện đang DATA_UNAVAILABLE, nêu rõ trọng tâm theo dõi sự kiện lịch kinh tế giờ Việt Nam (ICT) và các nhóm hàng hóa xuất nhập khẩu chủ lực như Robusta (LRC), Cao su (TRU), Đậu tương/Khô đậu (ZSE/ZME), Dầu thô.',
         ].join(' '),
         responseMimeType: 'application/json',
         responseSchema: {

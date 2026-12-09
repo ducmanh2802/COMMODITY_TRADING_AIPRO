@@ -143,7 +143,7 @@ function tetMxvClosure2027(): MarketHolidayEntry[] {
     mxvImpact: 'MXV_CLOSED',
     impactDescriptionVi:
       'Lịch nghỉ Tết chính thức của cán bộ, công chức: 04/02–10/02/2027 (Thông báo 11483/TB-BNV). MXV chưa công bố lịch nghỉ giao dịch Tết 2027 — ngày nghỉ MXV là DỰ KIẾN, hãy kiểm tra thông báo chính thức của Sở MXV. Ngân hàng nghỉ nên nạp/rút ký quỹ VND gián đoạn.',
-    affectedSymbols: ['RC', 'KC', 'JRU', 'ZS', 'ZC', 'CL', 'SI'],
+    affectedSymbols: ['RC', 'KC', 'TRU', 'ZS', 'ZC', 'CL', 'SI'],
     status: 'PROJECTED',
     sourceUrl: TET_2027_SOURCE,
   }));
@@ -212,7 +212,7 @@ export const MARKET_HOLIDAYS: MarketHolidayEntry[] = [
     mxvImpact: 'MXV_CLOSED',
     impactDescriptionVi:
       'Việt Nam & các sàn quốc tế (MXV, ICE, CBOT, CME, NYMEX) đóng cửa nghỉ Tết Dương lịch.',
-    affectedSymbols: ['RC', 'KC', 'JRU', 'ZS', 'ZC', 'CL', 'BRN', 'SI', 'HG'],
+    affectedSymbols: ['RC', 'KC', 'TRU', 'ZS', 'ZC', 'CL', 'BRN', 'SI', 'HG'],
   },
   {
     id: 'hol-2027-01-18-us',
@@ -223,7 +223,7 @@ export const MARKET_HOLIDAYS: MarketHolidayEntry[] = [
     affectedExchanges: ['CBOT', 'CME', 'COMEX', 'NYMEX', 'ICE'],
     mxvImpact: 'PARTIAL_CLOSE',
     impactDescriptionVi:
-      'Nông sản CBOT & ICE US đóng cửa; Kim loại/Năng lượng CME/NYMEX dừng sớm. Cà phê Robusta (LRC) và Cao su RSS3 (JRU) mở bình thường.',
+      'Nông sản CBOT & ICE US đóng cửa; Kim loại/Năng lượng CME/NYMEX dừng sớm. Cà phê Robusta (LRC) và Cao su RSS3 (TRU) mở bình thường.',
     affectedSymbols: ['ZS', 'ZC', 'ZW', 'KC', 'SB', 'CT', 'CL', 'NG', 'SI'],
   },
   // Tết Nguyên Đán Đinh Mùi 2027 (Mùng 1 = Saturday 2027-02-06).
@@ -279,7 +279,7 @@ export const MARKET_HOLIDAYS: MarketHolidayEntry[] = [
     mxvImpact: 'BANKING_FX_DELAY',
     impactDescriptionVi:
       'Ngày lễ quốc gia Việt Nam; giao dịch liên thông theo thông báo điều chỉnh hàng năm của Sở MXV, thanh toán ngân hàng nội địa tạm nghỉ.',
-    affectedSymbols: ['RC', 'KC', 'JRU', 'ZS', 'CL'],
+    affectedSymbols: ['RC', 'KC', 'TRU', 'ZS', 'CL'],
   },
   {
     id: 'hol-2027-05-01-vn',
@@ -290,7 +290,7 @@ export const MARKET_HOLIDAYS: MarketHolidayEntry[] = [
     affectedExchanges: ['MXV'],
     mxvImpact: 'MXV_CLOSED',
     impactDescriptionVi: 'Ngày Quốc tế Lao động; thị trường tài chính Việt Nam nghỉ lễ.',
-    affectedSymbols: ['RC', 'KC', 'JRU', 'ZS', 'CL'],
+    affectedSymbols: ['RC', 'KC', 'TRU', 'ZS', 'CL'],
   },
   {
     id: 'hol-2027-05-03-uk',
@@ -337,7 +337,7 @@ export const MARKET_HOLIDAYS: MarketHolidayEntry[] = [
     mxvImpact: 'MXV_CLOSED',
     impactDescriptionVi:
       'Nghỉ lễ Quốc khánh CHXHCN Việt Nam (2/9); theo dõi thông báo giao dịch/bù trừ chính thức của Sở Giao dịch Hàng hóa Việt Nam.',
-    affectedSymbols: ['RC', 'KC', 'JRU', 'ZS', 'ZC', 'CL'],
+    affectedSymbols: ['RC', 'KC', 'TRU', 'ZS', 'ZC', 'CL'],
   },
 ];
 
@@ -360,7 +360,7 @@ export function evaluateVietnamTradingSessions(
   const chiDelta = getZoneToIctDeltaMinutes(now, 'America/Chicago'); // CBOT/CME/NYMEX (720 winter, 780 summer)
   const nyDelta = getZoneToIctDeltaMinutes(now, 'America/New_York'); // ICE US
   const lonDelta = getZoneToIctDeltaMinutes(now, 'Europe/London'); // ICE Europe (Robusta LRC)
-  const tokDelta = getZoneToIctDeltaMinutes(now, 'Asia/Tokyo'); // OSE/TOCOM (always -120 min)
+  const tokDelta = getZoneToIctDeltaMinutes(now, 'Asia/Tokyo'); // OSE (always -120 min)
 
   // Check Chicago weekend / session helper (in local exchange clock to handle midnight cleanly)
   const chi = getZonedParts(now, 'America/Chicago');
@@ -437,7 +437,9 @@ export function evaluateVietnamTradingSessions(
     nymexReason = `Nghỉ bảo trì cuối ngày (${nymexCloseIct}–${nymexOpenIct} ICT)`;
   }
 
-  // 5. OSE / TOCOM Rubber RSS3 (JRU): Tokyo 09:00–15:15 & 16:30–19:00 (Day+Evening) Mon-Fri
+  // 5. OSE Rubber RSS3 (MXV code TRU): Tokyo 09:00–15:15 & 16:30–19:00 (Day+Evening) Mon-Fri.
+  // UNVERIFIED: these Tokyo hours need official JPX/OSE confirmation. The MXV page (en.mxv.com.vn rss3-rubber)
+  // lists Mon-Fri 07:00-13:45 and 15:00-17:00 without a timezone, which conflicts with the values derived here.
   const rubDayStart = formatHm(9 * 60 + tokDelta); // 07:00 ICT
   const rubDayEnd = formatHm(15 * 60 + 15 + tokDelta); // 13:15 ICT
   const rubEveStart = formatHm(16 * 60 + 30 + tokDelta); // 14:30 ICT
@@ -518,11 +520,11 @@ export function evaluateVietnamTradingSessions(
       id: 'session-mxv-rubber',
       labelVi: 'Cao su RSS3 (OSE Tokyo / MXV)',
       exchange: 'MXV',
-      mxvProducts: ['JRU (Cao su RSS3)'],
-      symbols: ['JRU'],
+      mxvProducts: ['TRU (Cao su RSS3)'],
+      symbols: ['TRU'],
       category: 'SOFT_COMMODITIES',
       sessionSlot: 'ASIA_VN_DAY',
-      ictHoursLabel: `Sáng ${rubDayStart}–${rubDayEnd} | Chiều ${rubEveStart}–${rubEveEnd} ICT`,
+      ictHoursLabel: `Sáng ${rubDayStart}–${rubDayEnd} | Chiều ${rubEveStart}–${rubEveEnd} ICT (chưa xác minh; theo trang MXV: 07:00–13:45 & 15:00–17:00, trang không ghi múi giờ)`,
       localExchangeTimezone: 'Asia/Tokyo',
       state: rubHol ? 'HOLIDAY_CLOSED' : rubOpen ? 'OPEN' : 'CLOSED',
       stateReason: rubHol
@@ -665,7 +667,7 @@ export function buildVietnamEconomicCalendar(
         ictIsoTimestamp: `${vn.dateIso}T10:00:00+07:00`,
         sourceAgency: 'Tổng cục Hải quan VN / VICOFA',
         impactLevel: 'HIGH',
-        relatedSymbols: ['RC', 'JRU'],
+        relatedSymbols: ['RC', 'TRU'],
         mxvImpactNote:
           'Tác động trực tiếp nguồn cung giao ngay Tây Nguyên và mở cửa phiên Robusta ICE/MXV (LRC) lúc 15:00–16:00 ICT.',
         cadenceLabel: 'Định kỳ 2 lần/tháng (Giờ VN)',

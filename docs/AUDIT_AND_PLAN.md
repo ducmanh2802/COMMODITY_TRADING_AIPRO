@@ -231,7 +231,7 @@ Chặn bởi nguồn trả phí / chưa có nguồn hợp lệ: giá futures cho
 
 - Chưa kiểm thử với dịch vụ thật: sao lưu GCS, email SMTP, Web Push VAPID, đăng nhập Google (sign-in).
 - Safari: popup đăng nhập sau khi `await` import auth có thể bị chặn — chưa test trên trình duyệt Safari thật.
-- Mã hợp đồng JRU vs TRU còn chưa chốt.
+- Mã hợp đồng cao su MXV: đã chốt là TRU (OSE RSS3 Rubber; JRU là mã RIC của Refinitiv, giữ làm bí danh cũ, id nội bộ vẫn MXV:JRU) theo https://en.mxv.com.vn/product/softs-and-other-raw-material/rss3-rubber.html (đọc 2026-12-09). Còn mở: múi giờ giờ giao dịch (trang MXV ghi 07:00-13:45 & 15:00-17:00, không nêu múi giờ) và ngày giao dịch cuối cùng (trang MXV tự mâu thuẫn) — cần xác nhận với MXV.
 - 5 thông số hợp đồng CME/SGX vẫn ở trạng thái UNVERIFIED (chờ nguồn sàn chính thức).
 - Chưa có nguồn dữ liệu trả phí hợp lệ cho RC, CT, BRN, TIO, FEF, JRU (cần MXV_API_URL / ICE_API_KEY / CME_DATAMINE_API_KEY hoặc nhập CSV).
 - Email: vùng giá (zones) cố định lúc đăng ký — muốn đổi phải hủy rồi đăng ký lại.

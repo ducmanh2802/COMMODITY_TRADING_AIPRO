@@ -460,7 +460,7 @@ export function getTailoredSupplyDemandBlueprint(symbol: string): SupplyDemandBl
   }
   if (s === 'CBOT:ZW' || s === 'ZW' || s === 'CBOT:ZR' || s === 'ZR') return WHEAT_RICE_SD;
   if (s === 'ICE:RC' || s === 'RC' || s === 'ICE:KC' || s === 'KC') return COFFEE_SD;
-  if (s === 'ICE:SB' || s === 'SB' || s === 'ICE:CC' || s === 'CC' || s === 'ICE:CT' || s === 'CT' || s === 'MXV:JRU' || s === 'JRU') {
+  if (s === 'ICE:SB' || s === 'SB' || s === 'ICE:CC' || s === 'CC' || s === 'ICE:CT' || s === 'CT' || s === 'MXV:JRU' || s === 'JRU' || s === 'TRU' || s === 'MXV:TRU') {
     return SOFT_INDUSTRIAL_SD;
   }
   if (s === 'NYMEX:CL' || s === 'CL' || s === 'ICE:BRN' || s === 'BRN') return ENERGY_CRUDE_SD;

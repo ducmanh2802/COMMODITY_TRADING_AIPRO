@@ -86,7 +86,7 @@ const YAHOO_UNSUPPORTED: Readonly<Record<string, string>> = {
   RC: 'ICE Europe Robusta is not on Yahoo: RC=F returned HTTP 404 "No data found" (verified 2026-11-17).',
   BRN: 'ICE Europe Brent is not on Yahoo: BZ=F is the NYMEX Brent contract (exchangeName NYM), not ICE BRN.',
   TIO: 'CME Iron Ore (TIO) has no verified Yahoo continuous symbol.',
-  JRU: 'Rubber (JRU / Osaka-TOCOM) has no verified Yahoo continuous symbol.',
+  TRU: 'Rubber (MXV TRU / OSE RSS3, Osaka Exchange) has no verified Yahoo continuous symbol.',
   CT: 'Yahoo CT=F resolved to exchangeName NYM / instrumentType ALTSYMBOL (not ICE US cotton) at verification (2026-11-17); refused until re-verified.',
 };
 

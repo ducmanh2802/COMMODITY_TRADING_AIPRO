@@ -205,6 +205,7 @@ test('GET /api/mxv/estimate/:mxvSymbol computes, refuses and validates', async (
     assert.equal((await fetch(`${base}/api/mxv/estimate/XXX`)).status, 404);
     const jru = await fetch(`${base}/api/mxv/estimate/JRU`); // owner-added, UNVERIFIED mapping
     assert.equal(jru.status, 422);
+    assert.equal((await fetch(`${base}/api/mxv/estimate/TRU`)).status, 422); // current MXV code
     assert.equal((await fetch(`${base}/api/mxv/estimate/ZCE?usdVnd=5`)).status, 400);
     assert.equal((await fetch(`${base}/api/mxv/estimate/Z$E`)).status, 400);
   });
@@ -215,7 +216,7 @@ test('GET /api/mxv/estimate lists every MXV-listed instrument; refuses all when 
     const body = await (await fetch(`${base}/api/mxv/estimate`)).json();
     assert.equal(body.label, MXV_ESTIMATE_LABEL);
     assert.equal(body.count, 16); // 15 verified (incl. SGX FEF) + owner JRU
-    const jru = body.items.find((i: { mxvSymbol: string }) => i.mxvSymbol === 'JRU');
+    const jru = body.items.find((i: { mxvSymbol: string }) => i.mxvSymbol === 'TRU');
     assert.equal(jru.eligible, false);
     const zce = body.items.find((i: { mxvSymbol: string }) => i.mxvSymbol === 'ZCE');
     assert.equal(zce.eligible, true);

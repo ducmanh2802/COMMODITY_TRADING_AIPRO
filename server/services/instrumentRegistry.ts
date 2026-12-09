@@ -2,6 +2,7 @@ import type { InstrumentDefinition } from '../../src/shared/types/instrument.ts'
 import type { IInstrumentRepository, InstrumentFilter } from './repository.ts';
 
 import { INITIAL_INSTRUMENTS } from '../data/instruments.ts';
+import { resolveSymbolAlias } from '../../src/shared/utils/symbolAliases.ts';
 import { OWNER_ADDED_INSTRUMENTS, OWNER_INSTRUMENT_ENRICHMENT } from '../data/ownerInstrumentProfiles.ts';
 
 export { INITIAL_INSTRUMENTS, CONTRACT_CALENDAR_RULES } from '../data/instruments.ts';
@@ -68,7 +69,8 @@ class InMemoryInstrumentRepository implements IInstrumentRepository {
   }
 
   async findBySymbol(symbol: string): Promise<InstrumentDefinition | null> {
-    const normalized = symbol.trim().toUpperCase();
+    // Legacy JRU / MXV:TRU resolve to the rubber contract (TRU, id MXV:JRU); see symbolAliases.ts.
+    const normalized = resolveSymbolAlias(symbol);
     return (
       this.instruments.find(
         (inst) =>

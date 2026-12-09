@@ -3,6 +3,8 @@
  * `instrumentId` holds the exchange symbol (e.g. "RC"), the same key used by TerminalContext.quotesBySymbol.
  * Research aid only: a zone is a reminder, never a buy/sell signal.
  */
+import { canonicalSymbol } from '../utils/symbolAliases';
+
 type WatchDirection = 'up' | 'down';
 export type WatchZone =
   | { kind: 'range'; low: number; high: number }
@@ -99,7 +101,7 @@ export function sanitizeZone(raw: unknown): WatchZone | null {
 function sanitizeItem(raw: unknown): WatchItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const id = typeof r.instrumentId === 'string' ? r.instrumentId.trim() : '';
+  const id = typeof r.instrumentId === 'string' ? canonicalSymbol(r.instrumentId) : ''; // legacy JRU -> TRU
   if (!id) return null;
   return {
     instrumentId: id,

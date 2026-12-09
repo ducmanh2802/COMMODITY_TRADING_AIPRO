@@ -9,6 +9,7 @@ import type {
   ProviderId,
 } from '../../src/shared/types/market.ts';
 import { FRED_BENCHMARK_DEFS, buildBenchmarkQuote, parseFredCsv } from './fredBenchmarks.ts';
+import { resolveSymbolAlias } from '../../src/shared/utils/symbolAliases.ts';
 import { evaluateDataFreshness } from '../../src/shared/utils/time.ts';
 import type { PersistOutcome, PersistProviderCandles } from './syncPersistence.ts';
 import {
@@ -1904,7 +1905,7 @@ export class FredMacroAdapter implements MarketDataProvider {
   }
 
   getBenchmarkQuote(symbol: string): MarketQuote | null {
-    return this.benchmarkQuotes.get(symbol.trim().toUpperCase()) ?? null;
+    return this.benchmarkQuotes.get(resolveSymbolAlias(symbol)) ?? null;
   }
 
   private getApiKey(): string {

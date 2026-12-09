@@ -93,7 +93,7 @@ Giới hạn môi trường: `cmegroup.com` (trang spec, rulebook PDF) bị rese
 | MXV:JRU | trading hours | 07:00-13:15 & 14:30-03:30 ICT | Mon-Fri 07:00-13:45 và 15:00-17:00 (trang không ghi múi giờ) | như trên | 2026-11-23 | UNVERIFIED |
 | MXV:JRU | contract series | 6 tháng liên tiếp | 12 tháng gần nhất | như trên | 2026-11-23 | - |
 | MXV:JRU | last trading day | null | ngày làm việc thứ 4 trước ngày làm việc cuối của tháng hợp đồng; FND "As MXV required" | như trên | 2026-11-23 | chưa đưa vào calendarSpecs |
-| MXV:JRU | symbol | JRU | **Trang MXV ghi mã OSE RSS3 Rubber là `TRU` (TRUZ26...), không có `JRU`** | như trên | 2026-11-23 | mapping UNVERIFIED, cần chủ sở hữu xác nhận |
+| MXV:JRU | symbol | JRU | **Trang MXV ghi mã OSE RSS3 Rubber là `TRU` (TRUZ26...), không có `JRU`** | như trên | 2026-11-23 | đã chốt 2026-12-09: mã MXV là `TRU` (JRU = RIC Refinitiv, giữ làm bí danh cũ; id nội bộ `MXV:JRU`); giờ giao dịch vẫn UNVERIFIED (không có múi giờ) |
 | COMEX:HG | listed months (24 vs 37) | UNVERIFIED | không đọc được trang CME | - | 2026-11-23 | UNVERIFIED (giữ) |
 | CME:TIO | listing horizon | UNVERIFIED | không đọc được | - | 2026-11-23 | UNVERIFIED (giữ) |
 | SGX:FEF | size/hours/months/LTD/settlement | UNVERIFIED | sgx.com render client-side, không đọc được | - | 2026-11-23 | UNVERIFIED (giữ) |

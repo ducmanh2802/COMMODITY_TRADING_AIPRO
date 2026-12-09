@@ -38,7 +38,7 @@ export const EXCHANGE_LICENSING_MATRIX: readonly ExchangeProviderAssessment[] = 
     publicApiAvailable: false,
     supportedFreeSources: ['CSV Historical Upload (POST /api/data/import)', 'Linked International Proxy (ICE/CBOT via FMP/Yahoo)'],
     rateLimitNote: 'Realtime L1/L2 qua CQG/M-System dành riêng cho Thành viên Kinh doanh MXV; không có REST/WS công khai miễn phí.',
-    contractRollPolicy: 'Mỗi kỳ hạn (vd LRCZ26, JRUH26) tách biệt khỏi chuỗi CONTINUOUS; không nối giá thủ công bỏ qua chênh lệch kỳ hạn.',
+    contractRollPolicy: 'Mỗi kỳ hạn (vd LRCZ26, TRUH26) tách biệt khỏi chuỗi CONTINUOUS; không nối giá thủ công bỏ qua chênh lệch kỳ hạn.',
     csvImportTemplateHint: 'Export dữ liệu ngày/H4 từ CQG/TradingView/Sở (Date,Open,High,Low,Close,Volume,Open Interest) chọn timezone Asia/Ho_Chi_Minh.',
     legalAndComplianceNote: 'Cấm crawl trái phép cổng MXV/CQG. Dùng kết nối thành viên hợp lệ hoặc CSV chính thống từ phần mềm giao dịch được cấp phép.',
   },
