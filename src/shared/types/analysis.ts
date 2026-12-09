@@ -13,7 +13,8 @@ export type StrategyId =
   | 'MACD_MOMENTUM'
   | 'ATR_VOLATILITY_BREAKOUT'
   | 'TSMOM_12M'
-  | 'DONCHIAN_BREAKOUT';
+  | 'DONCHIAN_BREAKOUT'
+  | 'TREND_VOTE';
 
 export interface StrategyDefinition {
   id: StrategyId;

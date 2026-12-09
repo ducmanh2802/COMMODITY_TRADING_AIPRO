@@ -235,7 +235,7 @@ export function BacktestView() {
               : ([{ id: 'TREND_FOLLOWING', name: 'Trend Following' }] as StrategyDefinition[])
             ).map((s) => (
               <option key={s.id} value={s.id}>
-                {hasKey(`trf2.label.${s.id}`) ? t(`trf2.label.${s.id}` as TKey) : s.name}
+                {hasKey(`trf2.label.${s.id}`) ? t(`trf2.label.${s.id}` as TKey) : hasKey(`tvb.label.${s.id}`) ? t(`tvb.label.${s.id}` as TKey) : s.name}
               </option>
             ))}
           </select>
@@ -391,6 +391,17 @@ export function BacktestView() {
         </div>
       </details>
 
+      {strategyId === 'TREND_VOTE' && (
+        <details className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-3 text-xs text-[var(--text)]/80" data-testid="bt-tvb-explainer">
+          <summary className="cursor-pointer font-medium text-[var(--text-strong)] min-h-10 flex items-center">{t('tvb.summary')}</summary>
+          <div className="mt-2 space-y-2 leading-relaxed">
+            <p>{t('tvb.body.state')}</p>
+            <p>{t('tvb.body.test')}</p>
+            <p className="rounded-md border border-[var(--warning)]/40 bg-[var(--surface-2)] p-2">{t('tvb.body.honest')}</p>
+          </div>
+        </details>
+      )}
+
       {error && (
         <div className="bg-[var(--surface)] border border-[var(--negative)]/40 rounded-lg p-4 text-xs font-mono text-[var(--negative)]">
           <ErrorNote error={error} />
@@ -430,6 +441,8 @@ export function BacktestView() {
               selectedSymbol,
               hasKey(`trf2.label.${result.strategyId}`)
                 ? t(`trf2.label.${result.strategyId}` as TKey)
+                : hasKey(`tvb.label.${result.strategyId}`)
+                ? t(`tvb.label.${result.strategyId}` as TKey)
                 : strategies.find((s) => s.id === result.strategyId)?.name ?? result.strategyId,
               lang,
             )}

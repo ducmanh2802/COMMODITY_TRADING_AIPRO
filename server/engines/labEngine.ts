@@ -14,6 +14,7 @@ import {
   prepareBacktest,
   simulateRange,
   type BacktestConfig,
+  type BacktestContext,
   type BacktestEquityPoint,
 } from './backtestEngine.ts';
 import { getParamSchema, validateStrategyParams, type StrategyParams } from './strategyParams.ts';
@@ -182,6 +183,14 @@ export interface WalkForwardResult {
   folds: WalkForwardFold[];
   stitchedOosEquity: Array<{ timestamp: string; equity: number }>;
   stitchedOos: { netProfit: number; returnPct: number; maxDrawdownPct: number; tradeCount: number };
+  /**
+   * Reference results over the SAME out-of-sample windows (never optimised): holding one position
+   * through every window (costs and slippage included) and, for other strategies, TSMOM_12M with default parameters.
+   */
+  benchmarks: {
+    buyAndHold: { returnPct: number; maxDrawdownPct: number; tradeCount: number };
+    tsmom12m: { returnPct: number; maxDrawdownPct: number; tradeCount: number } | null;
+  } | null;
   overfit: OverfitAssessment | null;
   disclaimer: string;
 }
@@ -232,6 +241,51 @@ function assessOverfit(folds: WalkForwardFold[]): OverfitAssessment {
   };
 }
 
+interface StitchPart {
+  equityCurve: Array<{ equity: number }>;
+  finalEquity: number;
+  tradeCount: number;
+}
+
+/** Chain per-window results (each started from initialEquity) into one curve; return and max drawdown. */
+function stitchStats(parts: StitchPart[], initialEquity: number): { returnPct: number; maxDrawdownPct: number; tradeCount: number } {
+  let base = initialEquity;
+  let peak = base;
+  let maxDd = 0;
+  let trades = 0;
+  for (const part of parts) {
+    for (const p of part.equityCurve) {
+      const eq = base + (p.equity - initialEquity);
+      if (eq > peak) peak = eq;
+      const dd = peak > 0 ? ((peak - eq) / peak) * 100 : 0;
+      if (dd > maxDd) maxDd = dd;
+    }
+    base += part.finalEquity - initialEquity;
+    trades += part.tradeCount;
+  }
+  return { returnPct: initialEquity > 0 ? ((base - initialEquity) / initialEquity) * 100 : 0, maxDrawdownPct: maxDd, tradeCount: trades };
+}
+
+/** One position per OOS window: enter at the first bar's open, exit at the last bar's close, same costs as the engine. */
+function buyAndHoldWindow(ctx: BacktestContext, startIndex: number, endIndex: number): StitchPart {
+  const { config, candles } = ctx;
+  const qty = config.contractsPerTrade;
+  const pointValue = ctx.tickValue / ctx.tickSize;
+  const slip = Math.max(0, config.slippageTicks) * ctx.tickSize;
+  const comm = Math.max(0, config.commissionPerContract) * qty;
+  const entry = candles[startIndex].open + slip;
+  const curve: Array<{ equity: number }> = [];
+  for (let i = startIndex; i <= endIndex; i++) {
+    curve.push({ equity: config.initialEquity - comm + (candles[i].close - entry) * pointValue * qty });
+  }
+  const exit = candles[endIndex].close - slip;
+  return {
+    equityCurve: curve,
+    finalEquity: config.initialEquity - 2 * comm + (exit - entry) * pointValue * qty,
+    tradeCount: 1,
+  };
+}
+
 export async function runWalkForward(
   rawCandles: MarketCandle[],
   config: BacktestConfig,
@@ -252,6 +306,7 @@ export async function runWalkForward(
     folds: [],
     stitchedOosEquity: [],
     stitchedOos: { netProfit: 0, returnPct: 0, maxDrawdownPct: 0, tradeCount: 0 },
+    benchmarks: null,
     overfit: null,
     disclaimer: WF_DISCLAIMER,
     ...extra,
@@ -277,6 +332,10 @@ export async function runWalkForward(
   const ts = (i: number) => ctx.candles[i].timestamp;
   const folds: WalkForwardFold[] = [];
   const stitched: Array<{ timestamp: string; equity: number }> = [];
+  const holdParts: StitchPart[] = [];
+  const tsmomCtx =
+    config.strategyId === 'TSMOM_12M' ? null : prepareBacktest(candlesIn, { ...config, strategyId: 'TSMOM_12M', params: undefined });
+  const tsmomParts: StitchPart[] = [];
   let base = config.initialEquity;
   let peak = base;
   let stitchedMaxDd = 0;
@@ -315,6 +374,11 @@ export async function runWalkForward(
     }
     base += oosSim.finalEquity - config.initialEquity;
     stitchedTrades += oosSim.trades.length;
+    holdParts.push(buyAndHoldWindow(ctx, f.oosStart, f.oosEnd));
+    if (tsmomCtx && !('error' in tsmomCtx)) {
+      const s = simulateRange(tsmomCtx, tsmomCtx.params, f.oosStart, f.oosEnd);
+      tsmomParts.push({ equityCurve: s.equityCurve, finalEquity: s.finalEquity, tradeCount: s.trades.length });
+    }
   }
 
   const netProfit = base - config.initialEquity;
@@ -334,6 +398,10 @@ export async function runWalkForward(
       returnPct: config.initialEquity > 0 ? (netProfit / config.initialEquity) * 100 : 0,
       maxDrawdownPct: stitchedMaxDd,
       tradeCount: stitchedTrades,
+    },
+    benchmarks: {
+      buyAndHold: stitchStats(holdParts, config.initialEquity),
+      tsmom12m: tsmomParts.length === folds.length && folds.length > 0 ? stitchStats(tsmomParts, config.initialEquity) : null,
     },
     overfit: assessOverfit(folds),
     disclaimer: WF_DISCLAIMER,

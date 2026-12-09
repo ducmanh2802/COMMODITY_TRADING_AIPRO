@@ -101,6 +101,7 @@ const StrategyIdEnum = z.enum([
   'ATR_VOLATILITY_BREAKOUT',
   'TSMOM_12M',
   'DONCHIAN_BREAKOUT',
+  'TREND_VOTE',
 ]);
 
 const InstrumentsQuerySchema = z.object({

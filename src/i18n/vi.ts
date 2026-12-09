@@ -54,6 +54,7 @@ import * as replay from './dict/replay';
 import * as uipolish from './dict/uipolish';
 import * as sweep from './dict/sweep';
 import * as trendrules from './dict/trendrules';
+import * as tvb from './dict/tvb';
 import * as learngoal from './dict/learngoal';
 import * as review from './dict/review';
 import * as exam from './dict/exam';
@@ -140,6 +141,7 @@ export const vi = {
   ...uipolish.vi,
   ...sweep.vi,
   ...trendrules.vi,
+  ...tvb.vi,
   ...learngoal.vi,
   ...review.vi,
   ...exam.vi,

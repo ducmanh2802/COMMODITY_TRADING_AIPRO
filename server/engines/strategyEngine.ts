@@ -4,6 +4,7 @@ import type { DataQualityStatus, MarketCandle } from '../../src/shared/types/mar
 import type { TechnicalSnapshot } from './technicalEngine.ts';
 import { defaultParams, type StrategyParams } from './strategyParams.ts';
 import { donchianSignal, tsmomSignal } from './trendRules.ts';
+import { MIN_RULES_FOR_BUCKET, trendVote } from './trendOutlook.ts';
 
 export interface DeterministicSignal {
   strategyId: StrategyId;
@@ -157,6 +158,19 @@ export const STRATEGY_CATALOG: Array<
     minCandlesRequired: 56,
     minRiskReward: 1.5,
   },
+  {
+    id: 'TREND_VOTE',
+    name: 'Bỏ phiếu 7 quy tắc xu hướng (TREND_VOTE)',
+    applicableTimeframes: ['D1', 'W1'],
+    requiredIndicators: ['EMA 50/200', 'Độ dốc EMA20', 'ADX/DI', 'MACD', 'Kênh Donchian 20', 'TSMOM', 'ATR 14'],
+    entryConditions: 'Nhãn bỏ phiếu 7 quy tắc là TĂNG (LONG) hoặc GIẢM (SHORT) và |điểm| >= ngưỡng; còn lại đứng ngoài. Tính trên nến đã đóng, vào ở nến sau.',
+    exitConditions: 'Chạm cắt lỗ ATR hoặc mục tiêu R.',
+    stopLossLogic: '2.0 x ATR14 từ giá vào.',
+    takeProfitLogic: 'TP1 = 3R.',
+    invalidationConditions: 'Điểm bỏ phiếu rơi dưới ngưỡng hoặc đổi chiều.',
+    minCandlesRequired: 253,
+    minRiskReward: 1.5,
+  },
 ];
 
 /** Bars of history evaluateStrategy needs ending at the signal bar (2 for the classic strategies). */
@@ -164,6 +178,9 @@ export function strategyLookbackBars(strategyId: StrategyId, params?: StrategyPa
   const P = { ...defaultParams(strategyId), ...(params ?? {}) };
   if (strategyId === 'TSMOM_12M') return Math.max(2, Math.trunc(P.lookback) + 1);
   if (strategyId === 'DONCHIAN_BREAKOUT') return Math.max(2, Math.trunc(Math.max(P.entryN, P.exitN)) + 1);
+  // The vote needs EMA200 and the TSMOM lookback; a fixed-length trailing window keeps the signal a pure
+  // function of the last N bars (so appending future bars can never change a past signal).
+  if (strategyId === 'TREND_VOTE') return Math.max(400, Math.trunc(P.lookback) + 150);
   return 2;
 }
 
@@ -427,6 +444,20 @@ export function evaluateStrategy(
           riskReward: tp1,
         };
         breakdown.push(`Đóng cửa ${d.side === 'LONG' ? 'trên đỉnh' : 'dưới đáy'} kênh ${Math.trunc(P.entryN)} phiên`);
+      }
+    }
+  }
+
+  if (strategyId === 'TREND_VOTE') {
+    const bars = candles.filter((c) => c.isComplete);
+    const v = trendVote(bars, bars.length - 1, Math.trunc(P.lookback));
+    const thr = Math.trunc(P.threshold);
+    if (v.availableRules >= MIN_RULES_FOR_BUCKET && Math.abs(v.score) >= thr) {
+      if (v.label === 'UP') direction = 'LONG';
+      else if (v.label === 'DOWN' && P.allowShort >= 0.5) direction = 'SHORT';
+      if (direction !== 'NONE') {
+        score = 70 + Math.min(20, Math.abs(v.score) * 3);
+        breakdown.push(`Phiếu ${v.ups} tăng / ${v.downs} giảm (điểm ${v.score >= 0 ? '+' : ''}${v.score}, ngưỡng ${thr})`);
       }
     }
   }

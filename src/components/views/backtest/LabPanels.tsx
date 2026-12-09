@@ -116,6 +116,10 @@ interface WalkForwardResponse {
   }>;
   stitchedOosEquity: Array<{ timestamp: string; equity: number }>;
   stitchedOos: { netProfit: number; returnPct: number; maxDrawdownPct: number; tradeCount: number };
+  benchmarks?: {
+    buyAndHold: { returnPct: number; maxDrawdownPct: number; tradeCount: number };
+    tsmom12m: { returnPct: number; maxDrawdownPct: number; tradeCount: number } | null;
+  } | null;
   overfit: {
     level: 'LOW' | 'MEDIUM' | 'HIGH' | 'INSUFFICIENT' | 'NO_EDGE';
     isReturnPctPerOosWindow: number;
@@ -276,6 +280,43 @@ export function WalkForwardSection({
             </div>
             {res.barsCapped && <p className="mt-1 text-[11px] text-[var(--muted)]">{t('lab.wf.capped', { n: res.barsUsed })}</p>}
           </div>
+
+          {res.benchmarks && (
+            <div data-testid="wf-benchmarks">
+              <h3 className="text-xs font-semibold text-[var(--text-strong)]">{t('tvb.wf.title')}</h3>
+              <div className="mt-2 overflow-x-auto rounded-md border border-[var(--border)]">
+                <table className="w-full text-left border-collapse min-w-[520px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/50 text-xs text-[var(--text)]/65">
+                      <th scope="col" className="py-2 px-3">{t('tvb.wf.col.name')}</th>
+                      <th scope="col" className="py-2 px-3 text-right">{t('tvb.wf.col.ret')}</th>
+                      <th scope="col" className="py-2 px-3 text-right">{t('tvb.wf.col.dd')}</th>
+                      <th scope="col" className="py-2 px-3 text-right">{t('tvb.wf.col.trades')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]/70 text-xs font-mono tabular-nums">
+                    {(
+                      [
+                        ['strategy', res.stitchedOos],
+                        ['hold', res.benchmarks.buyAndHold],
+                        ['tsmom', res.benchmarks.tsmom12m],
+                      ] as const
+                    ).map(([k, row]) =>
+                      row ? (
+                        <tr key={k} data-testid={`wf-bench-${k}`}>
+                          <td className="py-2 px-3 font-sans text-[var(--text)]/80">{t(`tvb.wf.row.${k}` as never)}</td>
+                          <td className={`py-2 px-3 text-right ${row.returnPct >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]'}`}>{fmtFixed(row.returnPct, 2)}%</td>
+                          <td className="py-2 px-3 text-right text-[var(--text-strong)]">{fmtFixed(row.maxDrawdownPct, 2)}%</td>
+                          <td className="py-2 px-3 text-right text-[var(--text-strong)]">{row.tradeCount}</td>
+                        </tr>
+                      ) : null
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--muted)]">{t('tvb.wf.note')}</p>
+            </div>
+          )}
 
           <div className="overflow-x-auto rounded-md border border-[var(--border)]">
             <table className="w-full text-left border-collapse min-w-[640px]">

@@ -31,7 +31,7 @@ function makeUptrendCandles(count: number): MarketCandle[] {
 test('Strategy Engine fails closed when market data is UNAVAILABLE', () => {
   const snap = analyzeTechnicalSnapshot([], 'GC', 'COMEX', 'H4');
   const signals = evaluateAllStrategies(snap, [], 'H4');
-  assert.equal(signals.length, 10);
+  assert.equal(signals.length, 11);
   for (const sig of signals) {
     assert.equal(sig.confirmationStatus, 'UNAVAILABLE');
     assert.equal(sig.direction, 'NONE');
