@@ -311,6 +311,17 @@ export function MarketWatchView() {
                             </span>
                           </div>
                         )}
+                        {/* Mobile: the status column is hidden, so the data-quality flag lives under the price. */}
+                        <div className="mt-1 flex justify-end md:hidden" data-testid="mw-mobile-flag">
+                          <DataStatusBadge
+                            status={quote?.status ?? 'UNAVAILABLE'}
+                            compact
+                            sourceQuality={quote?.sourceQuality}
+                            delayMinutes={quote?.delayMinutes}
+                            kind={quote?.kind}
+                            consistencyFlag={quote?.consistencyFlag}
+                          />
+                        </div>
                       </td>
                       <td className="hidden md:table-cell py-2.5 px-3 text-right tabular-nums text-[var(--text)]/70 whitespace-nowrap">
                         {quote?.volume !== null && quote?.volume !== undefined
