@@ -5,6 +5,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  let outDirAbs = path.resolve(import.meta.dirname, 'dist');
   return {
     plugins: [
       // i18n dict files export both `vi` and `en`. Give the English registry (src/i18n/en.ts) its own module
@@ -56,11 +57,14 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
+        configResolved(cfg) {
+          outDirAbs = path.resolve(cfg.root, cfg.build.outDir);
+        },
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const distDir = outDirAbs;
           const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {

@@ -54,6 +54,7 @@ Helper dùng chung (không tự viết lại): `views/pulse/tileBits.tsx` + `til
 - Đăng ký bằng 1 dòng import + 1 dòng spread trong `src/i18n/vi.ts` và `src/i18n/en.ts` (`...tên.vi`, `...tên.en`).
 - Mọi chuỗi UI dùng `t('khóa')`; khóa phải có ở cả vi và en. `src/i18n/i18nParity.test.ts` kiểm tra đủ cặp.
 - `src/i18n/dictNoDuplicates.test.ts` kiểm tra khóa không trùng giữa các dict: mỗi tính năng một dict riêng, đặt tiền tố khóa riêng.
+- **Mọi dict phải được đăng ký** trong cả `src/i18n/vi.ts` và `src/i18n/en.ts`; `src/i18n/dictRegistered.test.ts` bắt dict không đăng ký (dict chưa đăng ký thì `t()` trả về khóa thô).
 - Bài học: `quizIntegrity.test.ts` kiểm tra tính hợp lệ của quiz.
 
 ## 7. Mobile 390px
@@ -62,3 +63,4 @@ Không được tràn ngang ở rộng 390px (dùng `min-w-0`, `break-words`, `o
 ## 8. Quy ước e2e
 - Spec chỉ seed DB tạm (`MARKET_DB_PATH` trong thư mục tmp của OS) hoặc dùng mock `page.route`; không bao giờ dùng `data/market.db`.
 - Mỗi agent/tiến trình chạy song song đặt `E2E_PORT` riêng (mặc định 3199).
+- Build output theo cổng: `playwright.config.ts` build bằng `vite build --outDir dist-e2e-<PORT> --emptyOutDir` và server phục vụ qua `STATIC_DIR` cùng thư mục, nên các lần chạy song song khác cổng không xóa build của nhau. Hai lần chạy cùng một `E2E_PORT` vẫn dùng chung thư mục output và không được chạy đồng thời.

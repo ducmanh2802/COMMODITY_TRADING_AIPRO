@@ -44,7 +44,8 @@ async function startServer(): Promise<void> {
   const app = createApiApp({ macro, schedulerStatus: () => scheduler?.status() ?? { enabled: false, jobs: [] } });
 
   if (isProduction) {
-    const distPath = path.resolve(__dirname, 'dist');
+    // STATIC_DIR lets e2e runs serve a private build (dist-e2e-<port>); default stays dist.
+    const distPath = path.resolve(__dirname, process.env.STATIC_DIR || 'dist');
     const indexHtml = path.join(distPath, 'index.html');
     const { staticCompress } = await import('./server/lib/staticCompress.ts');
     const { staticSetHeaders, staticCacheControl } = await import('./server/lib/cacheHeaders.ts');

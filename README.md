@@ -75,6 +75,7 @@ Tất cả đều **tùy chọn**. Không bao giờ commit file `.env`. Danh sá
 | `CFTC_APP_TOKEN` | App token Socrata của CFTC |
 | `TRUST_PROXY` | Ví dụ `1` khi chạy sau reverse proxy (rate limit đúng IP) |
 | `YAHOO_ENABLED` | **Mặc định tắt.** `true` để lấy giá trễ từ Yahoo Finance: nguồn **KHÔNG chính thức (UNOFFICIAL)**, chỉ dùng cá nhân, không phân phối lại |
+| `FRAME_ANCESTORS_EXTRA` | Tùy chọn: các origin được phép nhúng ứng dụng trong iframe, cách nhau bằng khoảng trắng, ví dụ `https://aistudio.google.com` cho bản xem trước AI Studio. Để trống = chỉ cùng origin (mặc định, an toàn nhất) |
 | `DISABLE_HMR` | `true` để tắt hot reload khi dev |
 | `TWELVEDATA_API_KEY`, `FMP_API_KEY`, `COMMODITIES_API_KEY`, `ALPHAVANTAGE_API_KEY`, `EIA_API_KEY`, `FAS_API_KEY`, `USDA_API_KEY`, `MXV_API_KEY`, `MXV_API_URL`, `CME_DATAMINE_API_KEY`, `ICE_API_KEY`, `MARKET_DATA_PROVIDER_URL`, `MARKET_DATA_PROVIDER_KEY` | Khóa nguồn dữ liệu có trong `.env.example`; mức hỗ trợ thực tế xem `docs/REALTIME_DATA_SOURCES.md` |
 | `AI_PROVIDER` | Engine nhận định bảng đánh giá: `rules` (mặc định, miễn phí, offline, theo công thức) / `gemini` / `ollama`; lỗi AI thì tự quay về `rules` |

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useT } from '../../../i18n';
 
@@ -9,7 +9,9 @@ export function PaletteHost() {
   const t = useT();
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
+  // Layout effect: the shortcut must be live as soon as the search button is painted (a passive effect leaves a gap
+  // where the button is visible but Ctrl+K is dropped, e.g. under CPU load).
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();

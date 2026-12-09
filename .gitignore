@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+dist-e2e-*/
 coverage/
 # Root runtime data (SQLite market.db). Anchored so server/data and src/components/views/data source dirs are tracked.
 /data/

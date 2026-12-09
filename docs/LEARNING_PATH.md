@@ -21,8 +21,8 @@ Bài mới: báo cáo USDA (`l4-usda-reports`), EIA hàng tuần (`l4-eia-weekly
 ## Cấp 5 — Quản trị rủi ro và tâm lý (11 bài)
 Khối lượng vị thế theo % vốn · Cắt lỗ là công cụ quản trị rủi ro · Nhật ký và R-multiple · Sai lầm của người mới · Lừa đảo và "sàn ma" (chỉ giao dịch qua thành viên MXV). Bài mới: basis và phòng hộ (`l5-basis-hedge`), phòng hộ cho doanh nghiệp VN (`l5-hedge-vn-firms`), ca nghiên cứu WTI giá âm (`l5-case-wti-negative`), nickel LME (`l5-case-lme-nickel`), đợt tăng giá ca cao (`l5-case-cocoa-rally`).
 
-## Cấp 6 — Quy trình phân tích một mã trong ứng dụng (4 bài)
-1. Đọc thẻ giá và nhãn dữ liệu · 2. Đọc từng chỉ số của "Đánh giá các mã" và "Phân tích chi tiết" · 3. Quy trình 7 bước (checklist) · 4. Ví dụ hoàn chỉnh với ngô (số giả định).
+## Cấp 6 — Quy trình phân tích một mã trong ứng dụng (6 bài)
+1. Đọc thẻ giá và nhãn dữ liệu · 2. Đọc từng chỉ số của "Đánh giá các mã" và "Phân tích chi tiết" · 3. Quy trình 7 bước (checklist) · 4. Ví dụ hoàn chỉnh với ngô (số giả định). Bài mới đọc thẻ "Xu hướng & triển vọng" (màn Kỹ thuật): `l6-trend-vote` (7 quy tắc bỏ phiếu, điểm và độ mạnh, vì sao các phiếu chồng chéo, ADX đo sức mạnh chứ không đo hướng, TSMOM) và `l6-trend-outlook` (tần suất lịch sử và cỡ mẫu n < 30, hạn chế trong mẫu, dải biến động ±1/±2 độ lệch chuẩn theo căn bậc hai thời gian, mức giá quan trọng, vì sao không phải dự báo). Mỗi bài có 5 câu trắc nghiệm, nguồn riêng và ví dụ gắn nhãn "Ví dụ minh họa".
 
 ## Cấp 7 — Lướt sóng cho người mới (3 bài)
 1. Rủi ro đòn bẩy và khung 7 quy tắc (xu hướng, thuận xu hướng/pullback, stop 1,5–2×ATR, rủi ro 1–2% vốn, tránh báo cáo lớn, chốt lời theo R, nhật ký) · 2. Kiểm thử bằng Kiểm thử chiến lược · 3. Lộ trình giả lập trước.

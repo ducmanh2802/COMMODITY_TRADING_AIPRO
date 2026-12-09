@@ -194,7 +194,8 @@ Nguyên tắc bảo mật:
   `/api/providers/yahoo/history`, `/api/fundamental/records`, `DELETE /api/market/candles`.
   Có `ADMIN_API_TOKEN` -> bắt buộc `Authorization: Bearer ...`. Không có -> chỉ nhận request trực tiếp từ localhost
   (request có header proxy bị coi là không phải localhost).
-- **Giới hạn tốc độ** `/api` (`middleware/rateLimit.ts`) và giới hạn riêng cho `/api/ai/analyze`; giới hạn kích thước body theo route.
+- **Giới hạn tốc độ** `/api` (`middleware/rateLimit.ts`) và giới hạn riêng cho `/api/ai/analyze`; giới hạn kích thước body theo route. Các route tính toán nặng (scanner, risk, portfolio, `trend-outlook`) mỗi route một ngân sách riêng theo IP (mặc định 30 request/phút, `computeLimiter` trong `server/app.ts`).
+- **Header bảo mật** (`securityHeadersMiddleware` trong `server/middleware/requestContext.ts`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (tắt camera/mic/geolocation) và CSP chỉ gồm các directive không phá được Firebase Auth popup/Vite HMR: `frame-ancestors`, `base-uri 'self'`, `object-src 'none'`, `form-action 'self'`. Mặc định `frame-ancestors 'self'` kèm `X-Frame-Options: SAMEORIGIN` (chống clickjacking). Biến tùy chọn `FRAME_ANCESTORS_EXTRA` (các origin `http(s)://...` cách nhau bằng khoảng trắng, ví dụ bản xem trước AI Studio) được thêm vào `frame-ancestors` và khi có origin hợp lệ thì bỏ `X-Frame-Options`; origin sai định dạng bị bỏ qua.
 - **Firestore** (`firestore.rules`): mặc định chặn tất cả (`allow read, write: if false`); chỉ mở các collection
   `users`, `userSettings`, `positions`, `tradeJournal`, `researchNotes`, `auditLogs` cho **chủ sở hữu đã xác minh**
   (kiểm tra id hợp lệ, schema). `users` không cho `list`; `auditLogs` chỉ thêm (append-only).
@@ -271,7 +272,22 @@ Mỗi task trong `docs/AUDIT_AND_PLAN.md` nên có:
 | `npm run test:rules` | Firestore emulator + `tests/rules/*.test.ts` |
 | `npm run test:e2e` | Playwright, bộ test `tests/e2e/`: `smoke`, `learning`, `program`, `keyboard`, `features13b`, `discipline` (cool-off, thẻ lỗi, review tuần, rủi ro sự kiện), `routing`, `today`, `margin-sim`, `analysis-tools`, `cot-positioning`; cấu hình `playwright.config.ts` |
 
-Quy ước e2e: spec chỉ seed DB tạm (`MARKET_DB_PATH` trỏ vào thư mục tmp của OS, do `playwright.config.ts` đặt) hoặc dùng mock `page.route`; không bao giờ đọc/ghi `data/market.db`. Mỗi agent chạy song song dùng `E2E_PORT` riêng (mặc định 3199).
+### 7.1 Phân tích xu hướng và triển vọng (trend outlook)
+- **Engine** `server/engines/trendOutlook.ts` (hàm thuần trên nến đã đóng, không nhìn trước tương lai; có test no-look-ahead): bỏ phiếu 7 quy tắc (giá vs EMA50, EMA200, độ dốc EMA20 theo ATR, ADX/DI, MACD, kênh Donchian 20, TSMOM ~12 tháng), tần suất lịch sử (base rate) cho 5 và 20 phiên theo cùng nhãn so với "mọi ngày" (n < 30 gắn "mẫu nhỏ"), dải biến động kỳ vọng ±1/±2 độ lệch chuẩn (ATR14 và biến động thực 20 phiên, trung lập về hướng), mức giá quan trọng (đỉnh/đáy dao động, pivot). Tối thiểu 30 nến (`MIN_OUTLOOK_BARS`); tái dùng `technicalEngine.ts` và `trendRules.ts`. Kiểu dữ liệu ở `src/shared/types/analysis.ts`.
+- **Route** `GET /api/analysis/trend-outlook?symbol=<mã>&timeframe=<tf>` (`timeframe` mặc định `D1`). Trả `{ instrument, outlook, origin, source }`. Lỗi: 400 `VALIDATION_ERROR` (tham số sai), 404 `INSTRUMENT_NOT_FOUND`, **422 `INSUFFICIENT_DATA`** (không đủ nến đã xác minh; kèm `status`, `completeCandleCount`, không điền số). Có `trendOutlookLimiter` riêng (30 request/phút/IP).
+- **UI** `views/technical/TrendOutlookCard.tsx`, nằm trong `TechnicalAnalysisView`: nhãn xu hướng, danh sách phiếu, tần suất lịch sử, dải biến động, mức giá; chỉ mô tả, không khuyến nghị mua/bán. Bài học đi kèm: `l6-trend-vote`, `l6-trend-outlook` (`docs/LEARNING_PATH.md`).
+
+### 7.2 Helper dùng chung (commit 342ac11)
+- `src/shared/utils/advancedInsights.ts`: diễn giải trung lập (vi/en) cho snapshot kỹ thuật, cấu trúc kỳ hạn, backtest.
+- `src/shared/utils/tradePerformance.ts`: hiệu suất lệnh, tỷ lệ thắng/thua, đường vốn tích lũy, drawdown; dùng chung cho `TradeJournal` (USD) và `PaperTrade` (VND), không trộn tiền tệ.
+- `src/shared/utils/trendDirection.ts`: hướng xu hướng của một mã (`up`/`down`/`flat`/`unavailable`) và bộ lọc/đếm theo hướng.
+- `src/components/common/lazyWithRetry.tsx`: `lazy()` kèm error boundary và thử lại khi tải chunk lỗi (tự reload một lần, khóa `ctap.chunkReloadAt`).
+- `views/analysis/TradePerformanceChart.tsx`: biểu đồ hiệu suất dùng **recharts**, bên cạnh **lightweight-charts** cho biểu đồ nến (hai thư viện cùng tồn tại; recharts cho biểu đồ thống kê, lightweight-charts cho nến/giá).
+
+### 7.3 Gợi ý bài học (lesson recommender)
+`server/services/lessonRecommender.ts`: cache RAM theo khóa (ngôn ngữ, số kết quả, mã đã tìm, vị thế mở, bài ứng viên đã xong/chưa), TTL 10 phút, tối đa 100 mục (LRU), chỉ lưu kết quả `status: OK`, và gộp request trùng đang chạy (`getInFlight`). Khi test truyền `modelClient` riêng thì app không dùng cache chung.
+
+Quy ước e2e: spec chỉ seed DB tạm (`MARKET_DB_PATH` trỏ vào thư mục tmp của OS, do `playwright.config.ts` đặt) hoặc dùng mock `page.route`; không bao giờ đọc/ghi `data/market.db`. Mỗi agent chạy song song dùng `E2E_PORT` riêng (mặc định 3199); build output theo cổng (`dist-e2e-<PORT>`, xem `docs/UI_GUIDE.md` mục 8).
 
 Định tuyến URL: `src/shared/utils/routes.ts` ánh xạ hub <-> slug (`MODULE_SLUGS`, `pathForModule`, `moduleForPath`, `DEFAULT_MODULE`), hỗ trợ Back/Forward và đặt `document.title`. Giao dịch giả lập có thêm thẻ khối lượng theo rủi ro (`papertrade/riskSizing.ts`, `RiskSizingCard.tsx`). Phân tích bổ sung: `analysis/CrushCard.tsx` (`shared/analytics/crush.ts`, trong tab Spreads), `analysis/SeasonalWindowCard.tsx` (`shared/analytics/seasonalWindow.ts`), `termstructure/CarryCard.tsx` (`shared/utils/rollYield.ts`), `cot/CotPositioningCard.tsx` (`shared/cot/positioning.ts`). Backtest có thêm quy tắc `TSMOM_12M`, `DONCHIAN_BREAKOUT` (`server/engines/trendRules.ts`; `strategyLookbackBars` trong `strategyEngine.ts` cho số nến tối thiểu).
 
