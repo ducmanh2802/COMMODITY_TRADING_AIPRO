@@ -5,6 +5,7 @@ dist-e2e-*/
 coverage/
 # Root runtime data (SQLite market.db). Anchored so server/data and src/components/views/data source dirs are tracked.
 /data/
+/data/backups/
 .DS_Store
 *.log
 .env*

@@ -20,7 +20,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer(): Promise<void> {
   // T53: restore the market DB from GCS (opt-in) BEFORE any module opens it. Never throws.
-  const { restoreOnStartup, readBackupConfig, runConfiguredBackup, backupOnShutdown } = await import(
+  const { restoreOnStartup, readBackupConfig, readLocalBackupConfig, runScheduledBackups, backupOnShutdown } = await import(
     './server/services/backup/sqliteBackup.ts'
   );
   await restoreOnStartup();
@@ -172,8 +172,8 @@ async function startServer(): Promise<void> {
           contestStops: (app.locals.contest as { runStopCheck?: () => Promise<unknown> } | undefined)?.runStopCheck ?? null,
           telegramZones: telegramJobs?.zones ?? null,
           telegramRadar: telegramJobs?.radar ?? null,
-          dbBackup: readBackupConfig() ? () => runConfiguredBackup() : null,
-          dbBackupIntervalHours: readBackupConfig()?.intervalHours,
+          dbBackup: readBackupConfig() || readLocalBackupConfig() ? () => runScheduledBackups() : null,
+          dbBackupIntervalHours: readBackupConfig()?.intervalHours ?? 24,
           channelZones: channelJobs?.zones ?? null,
           channelRadar: channelJobs?.radar ?? null,
           trendAlerts: trendAlertJob,

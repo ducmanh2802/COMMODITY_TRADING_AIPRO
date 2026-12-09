@@ -1,5 +1,5 @@
 /** T53 - opt-in SQLite backup/restore to Google Cloud Storage (enabled only when GCS_BACKUP_BUCKET is set). */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -107,6 +107,90 @@ export async function runBackup(opts: {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/* ---------- Local backup mode (opt-in via LOCAL_BACKUP_DIR; no cloud needed) ---------- */
+
+const LOCAL_NAME_RE = /^market-\d{8}-\d{4}\.db(\.gz)?$/;
+
+export interface LocalBackupConfig {
+  dir: string;
+  keep: number;
+  gzip: boolean;
+}
+
+export function readLocalBackupConfig(env: Record<string, string | undefined> = process.env): LocalBackupConfig | null {
+  const dir = env.LOCAL_BACKUP_DIR?.trim();
+  if (!dir) return null;
+  const keep = Math.floor(Number(env.LOCAL_BACKUP_KEEP));
+  const gz = env.LOCAL_BACKUP_GZIP?.trim().toLowerCase();
+  return {
+    dir,
+    keep: Number.isFinite(keep) && keep >= 1 ? keep : 7,
+    gzip: gz === '1' || gz === 'true',
+  };
+}
+
+/** Local file names to delete so only the newest `keep` backups remain. Ignores unrelated files. */
+export function selectLocalToDelete(names: string[], keep: number): string[] {
+  const backups = names.filter((n) => LOCAL_NAME_RE.test(n)).sort();
+  return backups.slice(0, Math.max(0, backups.length - Math.max(1, keep)));
+}
+
+/**
+ * Consistent snapshot (VACUUM INTO) of dbFile into cfg.dir, verified with integrity_check, then rotated.
+ * The snapshot is built under a temp name and renamed only after it passes verification.
+ */
+export function runLocalBackup(opts: { dbFile: string; dir: string; keep: number; gzip?: boolean; now?: Date }): BackupResult {
+  if (!existsSync(opts.dbFile)) throw new Error('Local DB file does not exist; nothing to back up.');
+  mkdirSync(opts.dir, { recursive: true });
+  const base = backupObjectName(opts.now ?? new Date()).replace(/\.gz$/, '');
+  const name = opts.gzip ? `${base}.gz` : base;
+  const tmp = path.join(opts.dir, `.tmp-${process.pid}-${base}`);
+  rmSync(tmp, { force: true });
+  try {
+    createSnapshot(opts.dbFile, tmp);
+    if (!integrityOk(tmp)) throw new Error('Snapshot failed integrity_check; local backup skipped.');
+    const final = path.join(opts.dir, name);
+    let bytes: number;
+    if (opts.gzip) {
+      const gz = gzipSync(readFileSync(tmp));
+      writeFileSync(final, gz);
+      rmSync(tmp, { force: true });
+      bytes = gz.length;
+    } else {
+      renameSync(tmp, final);
+      bytes = statSync(final).size;
+    }
+    const deleted = selectLocalToDelete(readdirSync(opts.dir), opts.keep);
+    for (const old of deleted) rmSync(path.join(opts.dir, old), { force: true });
+    return { name, bytes, deleted };
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
+/** Scheduled backup entry point: runs GCS and/or local backup, whichever is configured. Rethrows the first failure after trying both. */
+export async function runScheduledBackups(env: Record<string, string | undefined> = process.env): Promise<void> {
+  const local = readLocalBackupConfig(env);
+  let firstErr: unknown = null;
+  if (local) {
+    try {
+      const r = runLocalBackup({ dbFile: dbPath(env), ...local });
+      logger.info('Local DB backup written.', { name: r.name, bytes: r.bytes, deleted: r.deleted.length });
+    } catch (err) {
+      firstErr = err;
+      logger.warn('Local DB backup failed', { error: err instanceof Error ? err.message : 'unknown error' });
+    }
+  }
+  if (readBackupConfig(env)) {
+    try {
+      await runConfiguredBackup(env);
+    } catch (err) {
+      firstErr ??= err;
+    }
+  }
+  if (firstErr) throw firstErr;
 }
 
 /** True when a restore should be attempted: DB file missing or zero bytes. */

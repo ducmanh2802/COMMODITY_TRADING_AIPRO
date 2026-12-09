@@ -84,6 +84,14 @@ Hai cách giữ dữ liệu thị trường (`data/market.db`: nến, COT, cơ b
 - Quyền IAM: gán cho service account của Cloud Run vai trò **Storage Object Admin** (`roles/storage.objectAdmin`) trên bucket đó. Không cần file key; trên máy ngoài GCP dùng `GOOGLE_APPLICATION_CREDENTIALS`.
 - Giới hạn: dữ liệu ghi sau bản sao lưu cuối (tối đa ~6 giờ nếu instance bị kill đột ngột) sẽ mất. Giữ 1 instance.
 
+**Cách C - sao lưu cục bộ (chạy máy cá nhân, không cần cloud)**: đặt `LOCAL_BACKUP_DIR=data/backups` (thư mục này đã nằm trong `.gitignore`). Job `db-backup` chạy mỗi 24 giờ (nếu đặt cả `GCS_BACKUP_BUCKET` thì theo `GCS_BACKUP_INTERVAL_HOURS` và làm cả hai). Mỗi lần tạo snapshot nhất quán bằng `VACUUM INTO` (không copy file đang mở), kiểm tra `PRAGMA integrity_check` rồi mới đổi tên thành `market-YYYYMMDD-HHmm.db` (hoặc `.db.gz` nếu `LOCAL_BACKUP_GZIP=1`). Giữ `LOCAL_BACKUP_KEEP` bản mới nhất (mặc định 7), xóa bản cũ hơn.
+
+Khôi phục từ bản sao lưu cục bộ:
+1. Dừng server (Ctrl+C hoặc tắt tiến trình `npm run dev` / `npm start`).
+2. Chọn bản cần khôi phục trong `data/backups/`. Nếu là `.db.gz`, giải nén trước (ví dụ `gunzip -k market-20250101-0300.db.gz`).
+3. Xóa file phụ `data/market.db-wal` và `data/market.db-shm` nếu có, rồi chép bản chọn đè lên `data/market.db` (nên giữ lại bản `market.db` cũ đổi tên trước khi ghi đè).
+4. Khởi động lại server. Dữ liệu ghi sau thời điểm snapshot sẽ mất.
+
 ## 4b. Thông báo Telegram (tùy chọn)
 
 Đặt `TELEGRAM_BOT_TOKEN` (tạo bot qua @BotFather; trên Cloud Run dùng Secret Manager như mục 2). Không đặt = tính năng tắt hoàn toàn. Khi bật, server chạy worker long-poll `getUpdates` (không cần webhook) và hai job mỗi 5 phút (vùng giá, sự kiện Radar). Người dùng liên kết trong panel Danh sách theo dõi: lấy mã, gửi `/start <mã>` cho bot. Liên kết lưu trong SQLite (xem mục 4: DB tạm thời trên Cloud Run nên liên kết mất khi instance bị xóa). Giữ 1 instance để chỉ một worker poll. Tin nhắn dùng giá trễ/giá đóng cửa, chỉ để theo dõi.
@@ -152,6 +160,9 @@ gcloud run services delete commodity-aipro --region asia-southeast1      # xóa 
 | `GCS_BACKUP_BUCKET` | Tên bucket GCS sao lưu DB (mục 4a) | trống | Có (trống = tắt) |
 | `GCS_BACKUP_KEEP` | Số bản sao lưu giữ lại | `14` | — |
 | `GCS_BACKUP_INTERVAL_HOURS` | Chu kỳ sao lưu (giờ) | `6` | — |
+| `LOCAL_BACKUP_DIR` | Thư mục sao lưu cục bộ (mục 4a, cách C), gợi ý `data/backups` | trống | Có (trống = tắt) |
+| `LOCAL_BACKUP_KEEP` | Số bản sao lưu cục bộ giữ lại | `7` | — |
+| `LOCAL_BACKUP_GZIP` | `1` = nén gzip bản cục bộ | `0` | — |
 | `VAPID_PUBLIC_KEY` | Khóa công khai Web Push (mục 4c) | trống | Có (trống = tắt) |
 | `VAPID_PRIVATE_KEY` | Khóa riêng Web Push | trống | Có |
 | `VAPID_SUBJECT` | Subject VAPID (dạng `mailto:...`) | trống | Có |

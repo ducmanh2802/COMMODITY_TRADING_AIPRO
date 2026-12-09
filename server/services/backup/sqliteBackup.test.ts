@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
-import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync } from 'node:zlib';
 import {
   backupObjectName,

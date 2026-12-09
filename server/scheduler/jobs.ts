@@ -264,7 +264,7 @@ export function buildSchedulerJobs(deps: SchedulerDeps): SchedulerJob[] {
     const hours = deps.dbBackupIntervalHours && deps.dbBackupIntervalHours > 0 ? deps.dbBackupIntervalHours : 6;
     jobs.push({
       id: 'db-backup',
-      description: `SQLite backup to Google Cloud Storage (every ${hours} h, only with GCS_BACKUP_BUCKET)`,
+      description: `SQLite backup (every ${hours} h; local snapshot with LOCAL_BACKUP_DIR and/or Google Cloud Storage with GCS_BACKUP_BUCKET)`,
       next: (n) => new Date(n.getTime() + hours * HOUR),
       async run() {
         await run();
