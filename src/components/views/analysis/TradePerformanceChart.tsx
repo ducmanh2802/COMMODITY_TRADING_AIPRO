@@ -48,7 +48,7 @@ function formatMoney(value: number, currency: Currency, signed = false): string 
   if (currency === 'USD') {
     return `${sign}$${fmtFixed(abs, 2)}`;
   }
-  return `${sign}${fmtInt(abs)} đ`;
+  return `${sign}${fmtInt(abs)} ₫`;
 }
 
 function formatCompactAxis(value: number, currency: Currency): string {
@@ -351,7 +351,7 @@ export function TradePerformanceChart() {
                 setSourceChoice('journal');
                 setSymbolFilter('ALL');
               }}
-              className={`px-3 min-h-9 text-xs tabular-nums transition-colors ${
+              className={`px-3 min-h-10 text-xs tabular-nums transition-colors ${
                 activeSource === 'journal'
                   ? 'bg-[var(--accent-soft)] text-[var(--text-strong)] font-medium'
                   : 'text-[var(--muted)] hover:text-[var(--text-strong)]'
@@ -366,7 +366,7 @@ export function TradePerformanceChart() {
                 setSourceChoice('paper');
                 setSymbolFilter('ALL');
               }}
-              className={`px-3 min-h-9 text-xs tabular-nums border-l border-[var(--border)] transition-colors ${
+              className={`px-3 min-h-10 text-xs tabular-nums border-l border-[var(--border)] transition-colors ${
                 activeSource === 'paper'
                   ? 'bg-[var(--accent-soft)] text-[var(--text-strong)] font-medium'
                   : 'text-[var(--muted)] hover:text-[var(--text-strong)]'
@@ -381,7 +381,7 @@ export function TradePerformanceChart() {
               aria-label={t('tp.filter.aria')}
               value={activeSymbolFilter}
               onChange={(e) => setSymbolFilter(e.target.value)}
-              className="min-h-9 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-strong)]"
+              className="min-h-10 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text-strong)]"
             >
               <option value="ALL">{t('tp.filter.all')}</option>
               {availableSymbols.map((sym) => (
@@ -425,7 +425,7 @@ export function TradePerformanceChart() {
                 <button
                   type="button"
                   onClick={() => void signInWithGoogle()}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] px-3.5 min-h-9 text-xs font-medium text-[var(--on-accent)] hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] px-3.5 min-h-10 text-xs font-medium text-[var(--on-accent)] hover:opacity-90"
                 >
                   <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
                   {t('tp.cta.signIn')}
@@ -434,7 +434,7 @@ export function TradePerformanceChart() {
               <button
                 type="button"
                 onClick={() => setActiveModule(activeSource === 'journal' ? 'journal' : 'paper')}
-                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 min-h-9 text-xs font-medium text-[var(--text-strong)] hover:bg-[var(--surface-2)]"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3.5 min-h-10 text-xs font-medium text-[var(--text-strong)] hover:bg-[var(--surface-2)]"
               >
                 {activeSource === 'journal' ? (
                   <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />

@@ -122,3 +122,17 @@ test('parseJournalTimestampMs falls back cleanly from exit to entry timestamp', 
   assert.equal(ms, Date.UTC(2026, 3, 1, 10, 30, 0));
   assert.equal(parseJournalTimestampMs('invalid', ''), 0);
 });
+
+test('computeTradePerformance sorts trades with unparseable timestamps last so drawdown is not skewed', () => {
+  const trades: NormalizedJournalTrade[] = [
+    { id: 'bad', symbol: 'ZC', timestampMs: parseJournalTimestampMs('not-a-date', ''), pnl: -500 },
+    { id: 'a', symbol: 'ZC', timestampMs: Date.UTC(2026, 2, 1), pnl: 300 },
+    { id: 'b', symbol: 'ZC', timestampMs: Date.UTC(2026, 2, 2), pnl: 200 },
+  ];
+  const res = computeTradePerformance(trades);
+  assert.deepEqual(res.points.map((p) => p.id), ['a', 'b', 'bad']);
+  assert.equal(res.points[2].shortDate, '—');
+  // peak 500 then -500 => drawdown 500 (not an initial -500 start)
+  assert.equal(res.maxDrawdown, 500);
+  assert.equal(res.totalTrades, 3);
+});

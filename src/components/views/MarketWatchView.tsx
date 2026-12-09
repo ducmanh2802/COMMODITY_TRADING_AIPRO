@@ -233,7 +233,7 @@ export function MarketWatchView() {
                           <button
                             type="button"
                             onClick={() => setTrendFilter('ALL')}
-                            className="mt-1 px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-xs font-medium text-[var(--text-strong)] hover:border-[var(--accent)]"
+                            className="mt-1 px-3 min-h-10 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-xs font-medium text-[var(--text-strong)] hover:border-[var(--accent)]"
                           >
                             {t('hc.cw.trendEmptyReset')}
                           </button>

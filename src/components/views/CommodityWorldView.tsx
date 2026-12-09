@@ -377,7 +377,7 @@ function CommodityWorldCard({
             <div><dt className="inline text-[var(--faint)]">{t('hc.cw.group')}: </dt><dd className="inline">{visual?.groupVi ?? instrument.category} · {visual?.originTag ?? instrument.exchange}</dd></div>
             <div><dt className="inline text-[var(--faint)]">{t('hc.cw.unit')}: </dt><dd className="inline">{quote.price !== null ? quote.unit : t('hc.cw.noFeed')}</dd></div>
             {trend.direction !== 'unavailable' && (
-              <div><dt className="inline text-[var(--faint)]">{lang === 'vi' ? 'Xu hướng' : 'Trend'}: </dt><dd className="inline">{lang === 'vi' ? trend.labelVi : trend.labelEn}</dd></div>
+              <div><dt className="inline text-[var(--faint)]">{t('hc.cw.trendLabel')}: </dt><dd className="inline">{lang === 'vi' ? trend.labelVi : trend.labelEn}</dd></div>
             )}
             <div><dt className="inline text-[var(--faint)]">Bottom Score: </dt><dd className="inline">{bottomScore !== null ? `${bottomScore}/100` : t('hc.cw.unscored')}</dd></div>
             <div><dt className="inline text-[var(--faint)]">{t('hc.cw.change1m')}: </dt><dd className="inline">{m1 !== null ? fmt(m1) : '—'}</dd></div>

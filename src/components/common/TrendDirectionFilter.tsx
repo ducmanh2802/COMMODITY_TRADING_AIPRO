@@ -40,7 +40,7 @@ export function TrendDirectionFilter({
         type="button"
         aria-pressed={value === 'ALL'}
         onClick={() => toggle('ALL')}
-        className={`px-2.5 min-h-8 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
+        className={`px-2.5 min-h-10 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
           value === 'ALL'
             ? 'bg-[var(--accent)] text-white'
             : 'text-[var(--muted)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-2)]'
@@ -55,7 +55,7 @@ export function TrendDirectionFilter({
         aria-pressed={value === 'up'}
         onClick={() => toggle('up')}
         data-trend-filter="up"
-        className={`inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 px-2.5 min-h-10 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
           value === 'up'
             ? 'bg-[var(--positive)]/18 text-[var(--positive)] ring-1 ring-[var(--positive)]/50'
             : 'text-[var(--muted)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-2)]'
@@ -71,7 +71,7 @@ export function TrendDirectionFilter({
         aria-pressed={value === 'down'}
         onClick={() => toggle('down')}
         data-trend-filter="down"
-        className={`inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 px-2.5 min-h-10 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
           value === 'down'
             ? 'bg-[var(--negative)]/18 text-[var(--negative)] ring-1 ring-[var(--negative)]/50'
             : 'text-[var(--muted)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-2)]'
@@ -87,7 +87,7 @@ export function TrendDirectionFilter({
         aria-pressed={value === 'flat'}
         onClick={() => toggle('flat')}
         data-trend-filter="flat"
-        className={`inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 px-2.5 min-h-10 rounded text-xs font-medium tabular-nums transition-colors whitespace-nowrap ${
           value === 'flat'
             ? 'bg-[var(--surface-2)] text-[var(--text-strong)] ring-1 ring-[var(--border)]'
             : 'text-[var(--muted)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-2)]'

@@ -24,7 +24,7 @@ export interface TradePerformancePoint {
   direction?: 'LONG' | 'SHORT';
   strategy?: string;
   timestampMs: number;
-  /** Short date label for chart X-axis (MM/DD). */
+  /** Short date label for chart X-axis (DD/MM). */
   shortDate: string;
   pnl: number;
   cumulativePnl: number;
@@ -134,7 +134,12 @@ export function computeTradePerformance(
   const sorted = [...valid]
     .map((trade, idx) => ({ trade, idx }))
     .sort((a, b) => {
-      const diff = a.trade.timestampMs - b.trade.timestampMs;
+      // Trades with missing/unparseable timestamps (<= 0 or non-finite) sort last,
+      // so they cannot distort the chronological equity curve and drawdown.
+      const aOk = Number.isFinite(a.trade.timestampMs) && a.trade.timestampMs > 0;
+      const bOk = Number.isFinite(b.trade.timestampMs) && b.trade.timestampMs > 0;
+      if (aOk !== bOk) return aOk ? -1 : 1;
+      const diff = aOk ? a.trade.timestampMs - b.trade.timestampMs : 0;
       return diff !== 0 ? diff : a.idx - b.idx;
     })
     .map((item) => item.trade);

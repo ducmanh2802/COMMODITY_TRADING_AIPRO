@@ -191,11 +191,11 @@ export function interpretTechnicalSnapshot(
       cautions.push(
         lang === 'vi'
           ? rsi >= 70
-            ? 'RSI đang ở vùng quá mua (>70): hạn chế mua đuổi khi giá đã kéo giãn mạnh.'
-            : 'RSI đang ở vùng quá bán (<30): thận trọng khi bán đuổi vì dễ xuất hiện nhịp hồi kỹ thuật.'
+            ? 'RSI đang ở vùng quá mua (>70): giá đã kéo giãn mạnh nên rủi ro đảo chiều ngắn hạn cao hơn (chỉ để tham khảo, không phải khuyến nghị).'
+            : 'RSI đang ở vùng quá bán (<30): giá đã giảm sâu nên dễ xuất hiện nhịp hồi kỹ thuật (chỉ để tham khảo, không phải khuyến nghị).'
           : rsi >= 70
-            ? 'RSI is overbought (>70): avoid chasing extended upside.'
-            : 'RSI is oversold (<30): watch for technical bounce risk before shorting.'
+            ? 'RSI is overbought (>70): price is extended, so short-term reversal risk is higher (education only, not advice).'
+            : 'RSI is oversold (<30): price is stretched lower, so a technical bounce is more likely (education only, not advice).'
       );
     }
   }
@@ -351,7 +351,7 @@ export function interpretTermStructure(
     cautions.push(
       lang === 'vi'
         ? `Hợp đồng ${near.contract} chỉ còn ${near.daysToExpiry} ngày đến LTD — kiểm tra FND/thanh khoản và cân nhắc chuyển sang ${far?.contract ?? 'kỳ hạn kế tiếp'}.`
-        : `Front contract ${near.contract} has only ${near.daysToExpiry} days to LTD — check FND/liquidity and consider rolling to ${far?.contract ?? 'the next month'}.`
+        : `Front contract ${near.contract} has only ${near.daysToExpiry} days to LTD — check FND/liquidity and rolling to ${far?.contract ?? 'the next month'} is a common way to handle this.`
     );
   }
 
@@ -408,7 +408,7 @@ export function interpretBacktestMetrics(
     } else if (m.netProfit > 0) {
       headline = `${symbol} (${strategyLabel}): Lãi nhẹ +$${nfmt(m.netProfit, 2)} nhưng biên lợi thế mỏng (Profit Factor ${pfText}) — dễ bị bào mòn nếu phí/trượt giá tăng.`;
     } else {
-      headline = `${symbol} (${strategyLabel}): Thua lỗ ròng -$${nfmt(Math.abs(m.netProfit), 2)} trên dữ liệu giả lập (Profit Factor ${pfText}) — không nên dùng cấu hình này.`;
+      headline = `${symbol} (${strategyLabel}): Thua lỗ ròng -$${nfmt(Math.abs(m.netProfit), 2)} trên dữ liệu giả lập (Profit Factor ${pfText}) — cấu hình này không có lợi thế thống kê trên dữ liệu đã kiểm tra.`;
     }
   } else {
     headline =
@@ -463,7 +463,7 @@ export function interpretBacktestMetrics(
     cautions.push(
       lang === 'vi'
         ? `Max Drawdown vượt 20% (${nfmt(m.maxDrawdownPct, 1)}%): cân nhắc giảm số hợp đồng mỗi lệnh trước khi áp dụng.`
-        : `Max Drawdown exceeds 20% (${nfmt(m.maxDrawdownPct, 1)}%): consider reducing contract sizing.`
+        : `Max Drawdown exceeds 20% (${nfmt(m.maxDrawdownPct, 1)}%): reducing contract sizing is one way traders limit this risk.`
     );
   }
 
@@ -544,7 +544,7 @@ export function interpretSignalsSummary(
     cautions.push(
       lang === 'vi'
         ? 'Các chiến lược đang cho tín hiệu trái chiều — ưu tiên đứng ngoài hoặc kiểm tra lại khung thời gian lớn hơn.'
-        : 'Conflicting Long/Short signals detected — check the higher timeframe before acting.'
+        : 'Conflicting Long/Short signals detected — the higher timeframe helps put them in context.'
     );
   }
 
@@ -821,7 +821,7 @@ export function interpretDrawdownSnapshot(
     cautions.push(
       lang === 'vi'
         ? 'Chuỗi giá hiện chưa quay lại đỉnh cũ — tránh chiến lược "gồng lỗ" dài hạn không điểm thoát.'
-        : 'Series has not yet reclaimed its prior peak — avoid holding unhedged drawdowns without a stop.'
+        : 'Series has not yet reclaimed its prior peak — unhedged drawdowns without a stop carry extra risk.'
     );
   }
 
