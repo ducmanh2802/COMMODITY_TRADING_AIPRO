@@ -139,6 +139,8 @@ export const SRC = {
   iceCocoa: { label: 'ICE – Cocoa Futures', url: 'https://www.ice.com/products/7/Cocoa-Futures' },
   icco: { label: 'ICCO – International Cocoa Organization', url: 'https://www.icco.org' },
   moskowitz2012: { label: 'Moskowitz, Ooi & Pedersen (2012), Time Series Momentum, Journal of Financial Economics 104(2)', url: 'https://www.sciencedirect.com/journal/journal-of-financial-economics' },
+  fredBrent: { label: 'FRED (St. Louis Fed) – Brent giao ngay hằng ngày (DCOILBRENTEU, nguồn EIA)', url: 'https://fred.stlouisfed.org/series/DCOILBRENTEU' },
+  cmeMarketData: { label: 'CME Group – Market Data', url: 'https://www.cmegroup.com/market-data.html' },
   iceDxy: { label: 'ICE – US Dollar Index Futures (DXY)', url: 'https://www.ice.com/products/194/US-Dollar-Index-Futures' },
 } satisfies Record<string, Source>;
 

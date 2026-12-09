@@ -23,6 +23,7 @@ export const PRACTICE_LABEL: Record<string, TKey> = {
   technical: 'n2.item.technical',
   backtest: 'n2.item.backtest',
   'data-health': 'n2.item.data-health',
+  'trend-board': 'tbd.tab',
 };
 
 const S: PracticeTarget = { to: 'sandbox' };
@@ -37,6 +38,8 @@ export const PRACTICE: Readonly<Record<string, readonly PracticeTarget[]>> = {
   'l1-hedger-spec': [m('hedge')],
   'l2-fx-fees': [S],
   'l2-margin-call': [m('risk')],
+  'l2-data-sources': [m('data-health')],
+  'l2-continuous-roll': [m('data-health'), m('trend-board')],
   'l5-basis-hedge': [m('hedge')],
   'l5-hedge-vn-firms': [m('hedge')],
   'l3-grains': [m('commodity-profile')],

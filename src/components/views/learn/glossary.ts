@@ -30,6 +30,8 @@ export const GLOSSARY: GlossaryTerm[] = [
   { term: 'Roll (Chuyển kỳ)', def: 'Đóng vị thế tháng gần và mở vị thế cùng chiều ở tháng xa.' },
   { term: 'Chuỗi liên tục (Continuous contract)', def: 'Chuỗi giá ghép từ nhiều hợp đồng kế tiếp; có thể có khoảng nhảy giá khi roll.' },
   { term: 'Roll gap', def: 'Khoảng nhảy giá khi chuỗi liên tục chuyển sang hợp đồng tháng sau.' },
+  { term: 'Chuỗi điều chỉnh ngược (Back-adjusted)', def: 'Chuỗi liên tục có các giá trước ngày roll được dịch hoặc nhân tỷ lệ để xóa bước nhảy; liền mạch hơn nhưng giá quá khứ không còn là giá niêm yết thật.' },
+  { term: 'Độ trễ dữ liệu (Data delay)', def: 'Khoảng chậm giữa lúc sàn khớp giá và lúc nguồn công bố; giá trễ dùng để học và xem xu hướng, không để canh giá khớp lệnh.' },
   { term: 'Ký quỹ ban đầu (Initial margin)', def: 'Tiền đảm bảo phải nộp để mở vị thế.' },
   { term: 'Ký quỹ duy trì (Maintenance margin)', def: 'Mức tối thiểu phải giữ trong tài khoản; dưới mức này bị gọi ký quỹ.' },
   { term: 'Gọi ký quỹ (Margin call)', def: 'Yêu cầu nộp thêm tiền khi tài khoản xuống dưới mức duy trì.' },

@@ -6,6 +6,8 @@
 export const NEW_LESSON_IDS: ReadonlySet<string> = new Set([
   'l2-limits-slippage',
   'l2-margin-call',
+  'l2-data-sources',
+  'l2-continuous-roll',
   'l4-usda-reports',
   'l4-eia-weekly',
   'l4-dxy-fed',

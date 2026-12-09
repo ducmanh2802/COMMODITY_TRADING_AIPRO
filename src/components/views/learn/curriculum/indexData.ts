@@ -125,6 +125,20 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "objective": "Nắm trình tự từ ký quỹ ban đầu đến gọi ký quỹ (call margin) và thanh lý bắt buộc, rồi tự thử bằng bộ mô phỏng.",
     "quizCount": 5,
     "minutes": 4
+   },
+   {
+    "id": "l2-data-sources",
+    "title": "Giá bạn thấy đến từ đâu: chính thức, có cấp phép, không chính thức",
+    "objective": "Phân biệt nguồn chính thức, nhà cung cấp có cấp phép và nguồn không chính thức (như Yahoo); hiểu độ trễ, giá tham chiếu so với giá futures, và vì sao không bao giờ giao dịch dựa trên dữ liệu không chính thức.",
+    "quizCount": 5,
+    "minutes": 5
+   },
+   {
+    "id": "l2-continuous-roll",
+    "title": "Chuỗi giá liên tục và bước nhảy khi chuyển hợp đồng (roll gap)",
+    "objective": "Hiểu chuỗi liên tục tháng gần nhất ghép từ nhiều hợp đồng, vì sao có bước nhảy giả khi roll (contango nhảy lên, backwardation nhảy xuống), điều chỉnh ngược so với không điều chỉnh, và nhãn ROLL_MISMATCH.",
+    "quizCount": 5,
+    "minutes": 4
    }
   ]
  },
