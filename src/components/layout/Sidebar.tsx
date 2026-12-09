@@ -144,7 +144,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         <div className="h-14 px-4 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[var(--accent)] to-[var(--series-3)] grid place-items-center text-[var(--text-strong)] shrink-0"
+              className="w-8 h-8 rounded-[10px] bg-[var(--accent)] grid place-items-center text-[var(--text-strong)] shrink-0"
               aria-hidden="true"
             >
               <TrendingUp className="w-4 h-4" />

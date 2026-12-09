@@ -8,7 +8,7 @@
   --color-terminal-panel: #201D30;
   --color-terminal-panel-alt: #29253D;
   --color-terminal-border: #3A3454;
-  --color-terminal-primary: #8B5CF6;
+  --color-terminal-primary: #7B93B8;
   --color-terminal-bullish: #60A5FA;
   --color-terminal-bearish: #FB923C;
   --color-terminal-warning: #FBBF24;
@@ -28,28 +28,28 @@
   --text-strong: #FFFFFF;
   --muted: rgba(228, 225, 240, 0.76);
   --faint: rgba(228, 225, 240, 0.60);
-  --accent: #7F52F2;
+  --accent: #566F96;
   --on-accent: #FFFFFF;
   --on-positive: #05210F;
-  --accent-soft: rgba(139, 92, 246, 0.18);
-  --accent-text: #C4B5FD;
+  --accent-soft: rgba(143, 163, 196, 0.18);
+  --accent-text: #A9BBD6;
   --positive: #60A5FA;
   --negative: #FB923C;
   --warning: #FBBF24;
   /* Categorical (identity) - fixed order, never cycled, 6 slots. Validated with dataviz validate_palette.js (dark surface #201D30, light #FFFFFF): all checks pass. */
   --series-1: #2F86E0;
   --series-2: #D06E1C;
-  --series-3: #9468E8;
+  --series-3: #8FA3C4;
   --series-4: #16A091;
-  --series-5: #757DEB;
+  --series-5: #B8A268;
   --series-6: #D3528F;
   --series-other: #6B7280;
   /* Sequential (magnitude): one hue, low -> high; dark mode flips the anchor (low = dim). */
-  --seq-1: #3B2A78;
-  --seq-2: #5B3FBF;
-  --seq-3: #7C5CF0;
-  --seq-4: #A78BFA;
-  --seq-5: #C4B5FD;
+  --seq-1: #2A3446;
+  --seq-2: #3F5578;
+  --seq-3: #5B779F;
+  --seq-4: #8FA3C4;
+  --seq-5: #C2D0E6;
   /* Diverging (polarity): --positive <-> neutral gray <-> --negative. */
   --div-mid: #353049;
   /* Chart furniture */
@@ -74,26 +74,26 @@
   --text-strong: #120E20;
   --muted: rgba(36, 31, 54, 0.76);
   --faint: rgba(36, 31, 54, 0.68);
-  --accent: #7C3AED;
+  --accent: #4F6A8F;
   --on-accent: #FFFFFF;
   --on-positive: #FFFFFF;
-  --accent-soft: rgba(124, 58, 237, 0.12);
-  --accent-text: #6D28D9;
+  --accent-soft: rgba(79, 106, 143, 0.12);
+  --accent-text: #3F587C;
   --positive: #1D4ED8;
   --negative: #B03908;
   --warning: #865208;
   --series-1: #0284C7;
   --series-2: #D97706;
-  --series-3: #7C3AED;
+  --series-3: #5B7396;
   --series-4: #0D9488;
-  --series-5: #4F5BD5;
+  --series-5: #8A7220;
   --series-6: #DB2777;
   --series-other: #8A93A3;
-  --seq-1: #DDD6FE;
-  --seq-2: #C4B5FD;
-  --seq-3: #A78BFA;
-  --seq-4: #7C3AED;
-  --seq-5: #5B21B6;
+  --seq-1: #DCE4F0;
+  --seq-2: #B9C8DE;
+  --seq-3: #8FA5C6;
+  --seq-4: #5B7396;
+  --seq-5: #34496A;
   --div-mid: #E1DCEE;
   --chart-grid: rgba(36, 31, 54, 0.07);
   --chart-axis: rgba(36, 31, 54, 0.18);
@@ -211,14 +211,14 @@ html[data-text-size] .text-\[11px\] { font-size: 0.75rem; line-height: 1rem; }
 html[data-text-size] .text-\[28px\] { font-size: 1.75rem; line-height: 2rem; }
 html[data-text-size] body { overflow-wrap: anywhere; }
 
-/* Readability: high contrast (violet identity kept; no green/red). Dark = default. */
+/* Readability: high contrast (slate-blue identity; no green/red). Dark = default. */
 html[data-contrast="high"] {
   --text: #FFFFFF;
   --text-strong: #FFFFFF;
   --muted: #E9E5F7;
   --faint: #D4CEEA;
   --border: #8A82B0;
-  --accent-text: #DDD3FF;
+  --accent-text: #D3DEF0;
   --positive: #8FC3FF;
   --negative: #FFB070;
   --warning: #FFD866;
@@ -231,8 +231,8 @@ html[data-contrast="high"][data-theme="light"] {
   --muted: #1F1A33;
   --faint: #2E2847;
   --border: #5B5380;
-  --accent: #5B21B6;
-  --accent-text: #4C1D95;
+  --accent: #2E4668;
+  --accent-text: #2E4668;
   --positive: #1E3A8A;
   --negative: #7C2D05;
   --warning: #5C3704;

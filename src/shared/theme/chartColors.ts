@@ -33,7 +33,7 @@ export function chartPalette() {
     up: cssVar('--positive', '#38BDF8'),
     down: cssVar('--negative', '#F5A524'),
     warning: cssVar('--warning', '#FACC15'),
-    accent: cssVar('--accent', '#8B5CF6'),
+    accent: cssVar('--accent', '#7B93B8'),
     accentText: cssVar('--accent-text', '#AEB6FF'),
     surface: cssVar('--surface', '#201D30'),
     text: cssVar('--text', '#E6EAF2'),

@@ -10,7 +10,7 @@ export const LINE_WIDTH = 2;
 /** Categorical slots available; past this the tail folds into "Khác" (gray). */
 export const MAX_SERIES = 6;
 
-const FALLBACK_SERIES = ['#38BDF8', '#F5A524', '#A78BFA', '#2DD4BF', '#F472B6', '#8B95FF'];
+const FALLBACK_SERIES = ['#38BDF8', '#F5A524', '#8FA3C4', '#2DD4BF', '#F472B6', '#B8A268'];
 
 /** Categorical colour for slot i (0-based). Never cycles: slots past MAX_SERIES return the "other" gray. */
 export function seriesColor(i: number): string {

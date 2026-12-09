@@ -13,11 +13,11 @@ Token định nghĩa trong `src/index.css` (`:root` tối, `[data-theme=light]` 
 | `--bg`, `--surface`, `--surface-2`, `--surface-3` | nền trang, thẻ, thẻ lồng, vùng nhấn nhẹ |
 | `--border` | viền |
 | `--text`, `--text-strong`, `--muted`, `--faint` | chữ (đậm dần: faint < muted < text < text-strong) |
-| `--accent` (tím), `--on-accent`, `--accent-soft`, `--accent-text` | nút chính, chữ trên nền accent, nền/chữ nhấn |
+| `--accent` (xanh lam xám / slate-blue: sáng `#4F6A8F`, tối `#566F96`), `--on-accent`, `--accent-soft`, `--accent-text` (sáng `#3F587C`, tối `#A9BBD6`) | nút chính, logo, chữ trên nền accent, nền/chữ nhấn. Dịu và ít bão hòa để không lẫn với `--positive` (xanh dương bão hòa = tăng) |
 | `--positive` (xanh dương) | tăng / tốt |
 | `--negative` (cam mơ) | giảm / xấu |
 | `--warning` (vàng) | cảnh báo, dữ liệu minh họa |
-| `--series-1..6`, `--seq-1..5`, `--chart-*` | biểu đồ |
+| `--series-1..6`, `--seq-1..5`, `--chart-*` | biểu đồ. Series: xanh dương, cam, xanh lam xám (3), xanh ngọc, kaki (5), hồng. Seq: một dải slate-blue. Không dùng tím/violet, cyan neon, xanh lá, đỏ |
 
 Không dùng xanh lá/đỏ cho tăng/giảm. Luôn đi kèm mũi tên hoặc chữ, không chỉ dựa vào màu.
 

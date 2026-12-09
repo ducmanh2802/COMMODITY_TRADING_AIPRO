@@ -3,7 +3,7 @@
 /** Fixed print colours (palette tokens converted for paper). */
 const INK = [24, 24, 38] as const;
 const MUTED = [96, 96, 112] as const;
-const ACCENT = [124, 58, 237] as const; // #7C3AED
+const ACCENT = [79, 106, 143] as const; // #4F6A8F
 const SOFT = [237, 233, 254] as const;
 
 export interface CertificateData {
