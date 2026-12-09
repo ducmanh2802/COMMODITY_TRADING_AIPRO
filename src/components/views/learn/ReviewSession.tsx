@@ -50,7 +50,7 @@ function Session({ entries, onExit }: { entries: Entry[]; onExit: () => void }) 
 
   if (finished) {
     return (
-      <Card tone="accent" className="space-y-3 max-w-3xl">
+      <Card tone="accent" className="space-y-3 max-w-3xl mx-auto w-full">
         <p className="text-sm font-semibold">{t('review.summary.title')}</p>
         <p className="text-sm">{t('review.summary.score', { c: score, n: entries.length })}</p>
         <button type="button" onClick={onExit} className={btnCls}>
@@ -77,7 +77,7 @@ function Session({ entries, onExit }: { entries: Entry[]; onExit: () => void }) 
   };
 
   return (
-    <Card className="space-y-3 max-w-3xl">
+    <Card className="space-y-3 max-w-3xl mx-auto w-full">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] text-[var(--muted)]">{t('review.progress', { i: i + 1, n: entries.length })}</span>
         <button type="button" onClick={onExit} className="text-xs text-[var(--accent-text)] hover:underline">

@@ -34,7 +34,7 @@ export default function LessonRoute({ levelId, lessonId, ...page }: PageProps & 
 
   if (lesson) return <LessonPage {...page} lesson={lesson} />;
   return (
-    <div className="space-y-3 max-w-3xl" aria-busy={!failed}>
+    <div className="space-y-3 max-w-3xl mx-auto w-full" aria-busy={!failed}>
       <button type="button" onClick={page.onBack} className="text-xs text-[var(--accent-text)] hover:underline">
         {t('exam.back')}
       </button>

@@ -687,7 +687,7 @@ export default function LearnView() {
   const hasActiveFilters = query.trim().length > 0 || statusFilter !== 'ALL' || (goalOnly && !!goal);
 
   return (
-    <div className="space-y-6 max-w-4xl" data-testid="academy-root">
+    <div className="space-y-6 max-w-5xl mx-auto w-full" data-testid="academy-root">
       <SectionHeader level={1} title={t('ac.title')} />
       <Explain label={t('acl.explain')} className="-mt-3">
         <p>{t('ac.subtitle')}</p>

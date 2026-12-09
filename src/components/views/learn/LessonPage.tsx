@@ -196,7 +196,7 @@ export function LessonPage({
     highlightTextSegments(note, highlightQuery).some((seg) => seg.match);
 
   return (
-    <div className="space-y-4 max-w-3xl">
+    <div className="space-y-4 max-w-3xl mx-auto w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onBack} className="text-xs text-[var(--accent-text)] hover:underline min-h-9 inline-flex items-center">
           ← Về danh sách bài
