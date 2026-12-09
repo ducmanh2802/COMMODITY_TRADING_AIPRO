@@ -64,3 +64,9 @@ Không được tràn ngang ở rộng 390px (dùng `min-w-0`, `break-words`, `o
 - Spec chỉ seed DB tạm (`MARKET_DB_PATH` trong thư mục tmp của OS) hoặc dùng mock `page.route`; không bao giờ dùng `data/market.db`.
 - Mỗi agent/tiến trình chạy song song đặt `E2E_PORT` riêng (mặc định 3199).
 - Build output theo cổng: `playwright.config.ts` build bằng `vite build --outDir dist-e2e-<PORT> --emptyOutDir` và server phục vụ qua `STATIC_DIR` cùng thư mục, nên các lần chạy song song khác cổng không xóa build của nhau. Hai lần chạy cùng một `E2E_PORT` vẫn dùng chung thư mục output và không được chạy đồng thời.
+
+## 9. Tính năng mới gần đây (giao diện)
+- Màu nhấn `--accent` là slate-blue, dịu, không lẫn với `--positive`.
+- Thẻ Xu hướng ở Hôm nay và Bảng xu hướng: chỉ mô tả trạng thái (Tăng / Giảm / Đi ngang), lý do bằng mã tiếng Việt, không dùng lời khuyên mua/bán.
+- Nút mã trong thẻ Xu hướng dùng chữ hiển thị làm tên truy cập (axe `label-content-name-mismatch`); gợi ý đặt ở `title`, không ghi đè bằng `aria-label`.
+- Cờ chất lượng dữ liệu có popover giải thích; trang Sức khỏe dữ liệu tổng hợp các cờ.

@@ -34,6 +34,14 @@ Các mục trong thanh bên và `src/App.tsx`:
 | COT > Vị thế | `cot/CotPositioningCard.tsx` + `src/shared/cot/positioning.ts` (phân vị 156 tuần) |
 | Học > Mô phỏng margin call | `learn/sim/marginCall.ts` + `MarginCallSim.tsx`, máy tính id `margin-sim` trong `Calculators.tsx` |
 | Cài đặt (`settings`) | Cài đặt ứng dụng |
+| Bảng xu hướng (`views/trendboard/`) | `GET /api/analysis/trend-board?timeframe=D1`: bỏ phiếu 7 quy tắc xu hướng cho mọi mã đủ nến đã xác minh, kèm tần suất lịch sử (base rate) và dải biến động; mã thiếu dữ liệu được liệt kê kèm lý do. Lý do hiển thị bằng mã tiếng Việt (`src/i18n/dict/trendreason.ts`). Chỉ mô tả trạng thái, không phải lời khuyên |
+| Hôm nay > thẻ Xu hướng | `today/TodayTrendCard.tsx`: số mã tăng/giảm/đi ngang, vài mã nổi bật và mã cần theo dõi; bấm vào mã để mở phân tích kỹ thuật |
+| Cảnh báo đổi xu hướng (Web Push) | Tùy chọn bật (opt-in) trong thẻ Push/Email: báo khi nhãn xu hướng D1 của mã đang theo dõi đổi giữa hai nến ngày đã đóng; tối đa một lần cho mỗi mã mỗi ngày (`server/services/notify/trendAlerts.ts`). Nội dung chỉ mô tả trạng thái |
+| Tự động đồng bộ dữ liệu | Bộ lập lịch `AUTO_SYNC_*` (`AUTO_SYNC_ENABLED`, `AUTO_SYNC_INTERVALS`), xem `docs/DATA_SOURCES.md`; luôn tắt khi chạy test và Playwright |
+| Cờ chất lượng dữ liệu + popover | Mỗi số liệu có cờ (ví dụ `ROLL_MISMATCH`: giá trực tiếp lệch giá đóng cửa ngày gần nhất > 1,5%, nghi do đổi tháng hợp đồng; không tự sửa số) và popover giải thích. Trang Sức khỏe dữ liệu liệt kê nguồn, thời điểm đồng bộ tự động và cờ |
+| Backtest: `TREND_VOTE` | Chiến lược theo phiếu 7 quy tắc, so sánh walk-forward với giữ nguyên vị thế và TSMOM 12 tháng. Nói thẳng: phần lớn trường hợp không có lợi thế ngoài mẫu (out-of-sample); kết quả quá khứ không dự báo gì |
+| Giao diện | Màu nhấn slate-blue (`--accent`); tách gói vendor (`vendor-react`, `vendor-charts`, `vendor-firebase`, `vendor-pdf`...) để tải nhanh và cache lâu |
+| Bảo mật | Thông điệp lỗi được làm sạch (`server/lib/sanitizeMessage.ts`), giới hạn tốc độ riêng cho từng route tính toán (kể cả `trend-board`) |
 
 Bảo mật: header CSP có `frame-ancestors 'self'`, rate limit toàn `/api` và giới hạn riêng cho endpoint AI (429 `RATE_LIMIT_EXCEEDED`). Test trung thực dữ liệu kiểm tra fail-closed; `quizIntegrity` và `i18nParity` chạy trong `npm test`.
 

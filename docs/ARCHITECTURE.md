@@ -272,6 +272,14 @@ Mỗi task trong `docs/AUDIT_AND_PLAN.md` nên có:
 | `npm run test:rules` | Firestore emulator + `tests/rules/*.test.ts` |
 | `npm run test:e2e` | Playwright, bộ test `tests/e2e/`: `smoke`, `learning`, `program`, `keyboard`, `features13b`, `discipline` (cool-off, thẻ lỗi, review tuần, rủi ro sự kiện), `routing`, `today`, `margin-sim`, `analysis-tools`, `cot-positioning`; cấu hình `playwright.config.ts` |
 
+### 7.0 Bảng xu hướng, cảnh báo và chất lượng dữ liệu (cập nhật gần nhất)
+- **Trend board** `GET /api/analysis/trend-board?timeframe=D1` (`server/routes/trendBoard.ts`): chạy `analyzeTrendOutlook` cho mọi mã đủ nến (đồng thời 4), cache stale-while-revalidate 5 phút (`refresh=1` để tính lại), `trendBoardLimiter` riêng. Mã thiếu dữ liệu được liệt kê kèm lý do bằng mã (hiển thị tiếng Việt, `i18n/dict/trendreason.ts`). UI: `views/trendboard/TrendBoardView.tsx`; thẻ tóm tắt ở Hôm nay: `today/TodayTrendCard.tsx`.
+- **Cảnh báo đổi xu hướng**: `server/services/notify/trendAlerts.ts` so nhãn D1 giữa hai nến đã đóng; chỉ gửi cho người đã bật (opt-in), tối đa một lần cho mỗi mã mỗi ngày, qua kênh Web Push sẵn có. Nội dung mô tả trạng thái, không khuyến nghị.
+- **Tự động đồng bộ** `server/services/autoSync.ts` (`AUTO_SYNC_ENABLED`, `AUTO_SYNC_INTERVALS`; xem `DATA_SOURCES.md`).
+- **Cờ chất lượng dữ liệu**: `server/services/rollCheck.ts` gắn `ROLL_MISMATCH` khi giá trực tiếp lệch > 1,5% so với giá đóng cửa ngày gần nhất (khác tháng hợp đồng); không sửa số. Trang `DataHealthView` hiển thị trạng thái nguồn và cờ.
+- **Backtest `TREND_VOTE`** (`strategyEngine.ts`, `strategyParams.ts`): so sánh walk-forward với giữ vị thế và `TSMOM_12M`. Kết quả ngoài mẫu phần lớn không cho thấy lợi thế; chỉ dùng để học.
+- **Hiệu năng/bảo mật**: `vite.config.ts` tách chunk `vendor-*`; `sanitizeMessage` làm sạch thông điệp lỗi trả ra client; mỗi route tính toán có bộ giới hạn riêng.
+
 ### 7.1 Phân tích xu hướng và triển vọng (trend outlook)
 - **Engine** `server/engines/trendOutlook.ts` (hàm thuần trên nến đã đóng, không nhìn trước tương lai; có test no-look-ahead): bỏ phiếu 7 quy tắc (giá vs EMA50, EMA200, độ dốc EMA20 theo ATR, ADX/DI, MACD, kênh Donchian 20, TSMOM ~12 tháng), tần suất lịch sử (base rate) cho 5 và 20 phiên theo cùng nhãn so với "mọi ngày" (n < 30 gắn "mẫu nhỏ"), dải biến động kỳ vọng ±1/±2 độ lệch chuẩn (ATR14 và biến động thực 20 phiên, trung lập về hướng), mức giá quan trọng (đỉnh/đáy dao động, pivot). Tối thiểu 30 nến (`MIN_OUTLOOK_BARS`); tái dùng `technicalEngine.ts` và `trendRules.ts`. Kiểu dữ liệu ở `src/shared/types/analysis.ts`.
 - **Route** `GET /api/analysis/trend-outlook?symbol=<mã>&timeframe=<tf>` (`timeframe` mặc định `D1`). Trả `{ instrument, outlook, origin, source }`. Lỗi: 400 `VALIDATION_ERROR` (tham số sai), 404 `INSTRUMENT_NOT_FOUND`, **422 `INSUFFICIENT_DATA`** (không đủ nến đã xác minh; kèm `status`, `completeCandleCount`, không điền số). Có `trendOutlookLimiter` riêng (30 request/phút/IP).

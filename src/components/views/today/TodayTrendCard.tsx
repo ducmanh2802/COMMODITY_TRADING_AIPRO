@@ -73,7 +73,7 @@ export function TodayTrendCard() {
     <button
       type="button"
       data-testid={`today-trend-sym-${r.symbol}`}
-      aria-label={t('tdt.openSym', { symbol: r.symbol })}
+      title={t('tdt.openSym', { symbol: r.symbol })}
       onClick={() => openInstrumentIn(r.symbol, 'technical')}
       className={`${cls} min-h-10 text-left hover:border-[var(--accent)]`}
     >
