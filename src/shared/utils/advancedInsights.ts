@@ -555,7 +555,7 @@ export interface ScannerOppLike {
   instrument: string;
   strategy: string;
   direction: string;
-  setupQualityScore: number;
+  setupQualityScore: number | null;
   riskReward: number | null;
 }
 
@@ -591,7 +591,9 @@ export function interpretScannerSummary(
 
   const longs = opportunities.filter((o) => o.direction === 'LONG').length;
   const shorts = opportunities.filter((o) => o.direction === 'SHORT').length;
-  const top = [...opportunities].sort((a, b) => b.setupQualityScore - a.setupQualityScore)[0];
+  const top = opportunities
+    .filter((o) => o.setupQualityScore !== null)
+    .sort((a, b) => (b.setupQualityScore ?? 0) - (a.setupQualityScore ?? 0))[0];
   const tone: InsightTone = longs > shorts ? 'positive' : shorts > longs ? 'negative' : 'neutral';
 
   const headline =

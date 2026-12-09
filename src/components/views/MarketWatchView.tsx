@@ -121,7 +121,6 @@ export function MarketWatchView() {
         resolveInstrumentTrend({
           scorecard,
           returns: cycleSummary?.returns,
-          changePct: quote?.changePct ?? null,
         })
       );
     }
@@ -253,7 +252,6 @@ export function MarketWatchView() {
                     resolveInstrumentTrend({
                       scorecard,
                       returns: cycleSummary?.returns,
-                      changePct: quote?.changePct ?? null,
                     });
                   return (
                     <tr key={inst.id} className="hover:bg-[var(--surface-2)]/50 transition-colors">

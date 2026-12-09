@@ -34,7 +34,7 @@ export interface LessonRecommendationCache {
   set(key: string, result: LessonRecommendationResult, nowMs: number): void;
   getInFlight(key: string): Promise<LessonRecommendationResult> | undefined;
   setInFlight(key: string, promise: Promise<LessonRecommendationResult>): void;
-  deleteInFlight(key: string): void;
+  deleteInFlight(key: string, promise?: Promise<LessonRecommendationResult>): void;
 }
 
 export function buildRecommendationCacheKey(req: LessonRecommendationRequest): string {
@@ -91,8 +91,9 @@ export function createLessonRecommendationCache(
     setInFlight(key, promise) {
       inFlight.set(key, promise);
     },
-    deleteInFlight(key) {
-      inFlight.delete(key);
+    deleteInFlight(key, promise) {
+      // Only drop the entry this promise owns: a forceRefresh may have replaced it with a newer one.
+      if (!promise || inFlight.get(key) === promise) inFlight.delete(key);
     },
   };
 }
@@ -450,8 +451,8 @@ export async function generateLessonRecommendations(
     return runGeneration();
   }
 
-  const inFlightPromise = runGeneration().finally(() => {
-    cache.deleteInFlight(cacheKey);
+  const inFlightPromise: Promise<LessonRecommendationResult> = runGeneration().finally(() => {
+    cache.deleteInFlight(cacheKey, inFlightPromise);
   });
   cache.setInFlight(cacheKey, inFlightPromise);
   return inFlightPromise;

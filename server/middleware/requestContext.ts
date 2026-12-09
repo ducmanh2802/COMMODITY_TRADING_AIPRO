@@ -29,9 +29,15 @@ export function requestIdMiddleware(req: Request, res: Response, next: NextFunct
  */
 export function securityHeadersMiddleware(_req: Request, res: Response, next: NextFunction): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  // Extra embedders (e.g. an AI Studio preview iframe) are opt-in via FRAME_ANCESTORS_EXTRA (space-separated origins).
+  // Default stays 'self' + X-Frame-Options so the app cannot be framed by other sites (clickjacking).
+  const extra = (process.env.FRAME_ANCESTORS_EXTRA ?? '')
+    .split(/\s+/)
+    .filter((o) => /^https?:\/\/[\w.*-]+(:\d+)?$/.test(o));
+  if (extra.length === 0) res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader(
     'Content-Security-Policy',
-    "frame-ancestors 'self' https://*.google.com https://localhost.corp.google.com:26001; base-uri 'self'; object-src 'none'; form-action 'self'"
+    `frame-ancestors ${["'self'", ...extra].join(' ')}; base-uri 'self'; object-src 'none'; form-action 'self'`
   );
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');

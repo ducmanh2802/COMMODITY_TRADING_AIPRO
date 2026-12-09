@@ -21,7 +21,7 @@ import {
   useLoadedSeries,
   useOptionMap,
 } from './shared';
-import { fmtFixed, fmtInt, useI18n } from '../../../i18n';
+import { fmtFixed, fmtInt, useI18n, useT } from '../../../i18n';
 import { SeasonalWindowCard } from './SeasonalWindowCard';
 import { ChartTooltip, useChartTooltip } from '../../ui/viz/ChartTooltip';
 import { InsightBox } from '../../common/ToolGuideAndInsight';

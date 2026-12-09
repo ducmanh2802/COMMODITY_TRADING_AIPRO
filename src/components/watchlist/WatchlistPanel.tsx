@@ -62,7 +62,6 @@ export function WatchlistPanel() {
         it.instrumentId,
         resolveInstrumentTrend({
           scorecard: scorecardById[it.instrumentId],
-          changePct: q?.changePct ?? null,
         })
       );
     }
@@ -117,7 +116,7 @@ export function WatchlistPanel() {
             const name = nameOf(it.instrumentId);
             const trend =
               trendBySymbol.get(it.instrumentId) ??
-              resolveInstrumentTrend({ scorecard: scorecardById[it.instrumentId], changePct: q?.changePct ?? null });
+              resolveInstrumentTrend({ scorecard: scorecardById[it.instrumentId] });
             return (
               <li key={it.instrumentId} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 space-y-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

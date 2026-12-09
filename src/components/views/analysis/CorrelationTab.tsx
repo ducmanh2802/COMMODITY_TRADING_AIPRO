@@ -22,7 +22,7 @@ import {
   useLoadedSeries,
   useOptionMap,
 } from './shared';
-import { fmtFixed, fmtInt, useI18n } from '../../../i18n';
+import { fmtFixed, fmtInt, useI18n, useT } from '../../../i18n';
 import { divergingFill } from '../../../shared/theme/chartScale';
 import { ScaleLegend } from '../../ui/viz/ScaleLegend';
 import { InsightBox } from '../../common/ToolGuideAndInsight';
