@@ -129,7 +129,7 @@ export default defineConfig(() => {
               {
                 name: 'vendor-react',
                 test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
-                priority: 20,
+                priority: 55,
               },
               {
                 name: 'vendor',
