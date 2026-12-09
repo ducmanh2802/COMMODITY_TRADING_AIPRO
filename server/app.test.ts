@@ -543,3 +543,53 @@ test('compute routes have their own per-IP budget (429 + Retry-After, window res
     { rateLimit: false, computeRateLimit: { max: 3, windowMs: 60_000, now: () => t } }
   );
 });
+
+test('GET /api/analysis/trend-outlook returns vote, base rates, range, levels; 422 without data; 400 on bad input', async () => {
+  await withTestServer(async (baseUrl) => {
+    const bad = await fetch(`${baseUrl}/api/analysis/trend-outlook?symbol=%24%24&timeframe=D1`);
+    assert.equal(bad.status, 400);
+    const missing = await fetch(`${baseUrl}/api/analysis/trend-outlook?symbol=NOPE_XX&timeframe=D1`);
+    assert.equal(missing.status, 404);
+
+    const rows = ['Date,Open,High,Low,Close,Volume'];
+    const start = Date.parse('2025-01-01T00:00:00Z');
+    for (let i = 0; i < 300; i++) {
+      const close = 2000 + i * 2 + Math.sin(i * 0.9) * 4;
+      const d = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+      rows.push(`${d},${close - 1},${close + 2},${close - 2},${close},100`);
+    }
+    const importRes = await fetch(`${baseUrl}/api/data/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instrumentId: 'COMEX:GC',
+        contractCode: 'CONTINUOUS',
+        continuousAdjustment: 'UNADJUSTED',
+        timeframe: 'D1',
+        timezone: 'America/New_York',
+        sourceLabel: 'test fixture',
+        sourceQuality: 'USER_PROVIDED',
+        csv: rows.join('\n'),
+      }),
+    });
+    assert.equal(importRes.status, 201, await importRes.clone().text());
+
+    const res = await fetch(`${baseUrl}/api/analysis/trend-outlook?symbol=GC&timeframe=D1`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.origin, 'SQLITE');
+    assert.equal(body.outlook.status, 'HISTORICAL');
+    assert.equal(body.outlook.vote.label, 'UP');
+    assert.equal(body.outlook.vote.rules.length, 7);
+    assert.ok(body.outlook.baseRates.conditional.h5.n > 0);
+    assert.ok(body.outlook.baseRates.unconditional.h20.n > 0);
+    assert.equal(body.outlook.expectedRange.atrBands.length, 2);
+    assert.ok(body.outlook.keyLevels.pivots);
+    assert.equal(typeof body.source, 'string');
+
+    // no verified candles for this instrument -> honest 422
+    const none = await fetch(`${baseUrl}/api/analysis/trend-outlook?symbol=CL&timeframe=D1`);
+    assert.equal(none.status, 422);
+    assert.equal((await none.json()).error, 'INSUFFICIENT_DATA');
+  });
+});

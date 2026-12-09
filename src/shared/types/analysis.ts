@@ -1,5 +1,5 @@
 import type { DataQualityStatus, SourceQualityLabel } from './market';
-import type { ExchangeCode, ProductCategory, Timeframe, TradingStyle } from './instrument';
+import type { ExchangeCode, InstrumentDefinition, ProductCategory, Timeframe, TradingStyle } from './instrument';
 
 export type MarketDirection = 'BULLISH' | 'BEARISH' | 'SIDEWAYS' | 'UNCERTAIN';
 
@@ -133,4 +133,118 @@ export interface FundamentalMacroRecord {
   freshnessStatus?: DataQualityStatus;
   /** Number of calendar days between observationDate and publicationTimestamp. */
   releaseLagDays?: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Trend outlook (T1): rule-based trend vote + historical base rates + expected range + key levels.
+// Education only: describes what happened after similar setups, never a prediction or advice.
+// ---------------------------------------------------------------------------------------------
+
+export type TrendRuleId = 'PRICE_VS_EMA50' | 'PRICE_VS_EMA200' | 'EMA20_SLOPE' | 'ADX_DI' | 'MACD_SIGNAL' | 'DONCHIAN_20' | 'TSMOM_12M';
+export type TrendRuleDirection = 'up' | 'down' | 'flat' | 'na';
+export type TrendLabel = 'UP' | 'DOWN' | 'SIDEWAYS';
+export type TrendStrength = 'weak' | 'moderate' | 'strong';
+
+export interface TrendRuleResult {
+  id: TrendRuleId;
+  direction: TrendRuleDirection;
+  /** Raw measured value behind the vote (ratio, slope in ATR units, ADX, histogram, channel position, 12m return). Null when n/a. */
+  value: number | null;
+}
+
+export interface TrendVote {
+  rules: TrendRuleResult[];
+  ups: number;
+  downs: number;
+  flats: number;
+  availableRules: number;
+  /** ups - downs over available rules. */
+  score: number;
+  label: TrendLabel;
+  strength: TrendStrength;
+}
+
+export interface ForwardStats {
+  /** Forward horizon in bars. */
+  horizon: number;
+  /** Number of past bars with a full forward window. */
+  n: number;
+  /** Share of those windows that ended higher, 0..100. */
+  pctUp: number | null;
+  /** Percentile outcomes expressed as % price change (converted from log returns). */
+  medianPct: number | null;
+  p10Pct: number | null;
+  p90Pct: number | null;
+  /** n < 30: too few samples to trust. */
+  lowSample: boolean;
+}
+
+export interface BaseRateSet {
+  h5: ForwardStats;
+  h20: ForwardStats;
+}
+
+export interface TrendBaseRates {
+  bucket: TrendLabel;
+  /** Past bars that had the same vote bucket as now. */
+  conditional: BaseRateSet;
+  /** All past bars, regardless of vote ("normal"). */
+  unconditional: BaseRateSet;
+  /** Forward windows of neighbouring bars overlap, so the effective sample is smaller than n. */
+  overlappingWindows: true;
+  /** Computed on the same history the rules were tuned on; no out-of-sample test. */
+  inSampleOnly: true;
+}
+
+export interface RangeBand {
+  horizon: number;
+  sigma1Low: number;
+  sigma1High: number;
+  sigma2Low: number;
+  sigma2High: number;
+}
+
+export interface TrendExpectedRange {
+  /** Centre of the bands (last closed price). Direction-neutral. */
+  center: number;
+  atr14: number | null;
+  /** Stdev of the last 20 log returns (per bar), null when not enough bars. */
+  realizedVol20: number | null;
+  /** Bands from ATR(14) with sqrt-time scaling; null when ATR unavailable. */
+  atrBands: RangeBand[] | null;
+  /** Bands from 20-bar realized volatility with sqrt-time scaling. */
+  realizedBands: RangeBand[] | null;
+}
+
+export interface TrendKeyLevels {
+  lastSwingHigh: { price: number; timestamp: string } | null;
+  lastSwingLow: { price: number; timestamp: string } | null;
+  /** Classic pivots computed from the last closed bar. */
+  pivots: { pivot: number; r1: number; r2: number; r3: number; s1: number; s2: number; s3: number } | null;
+}
+
+export interface TrendOutlook {
+  symbol: string;
+  exchange: string;
+  timeframe: Timeframe;
+  status: DataQualityStatus;
+  reason?: string;
+  candleCount: number;
+  completeCandleCount: number;
+  hasIncompleteTrailingCandle: boolean;
+  lastTimestamp: string | null;
+  lastClose: number | null;
+  /** Bars used for the 12-month momentum rule at this timeframe. */
+  tsmomLookbackBars: number;
+  vote: TrendVote | null;
+  baseRates: TrendBaseRates | null;
+  expectedRange: TrendExpectedRange | null;
+  keyLevels: TrendKeyLevels | null;
+}
+
+export interface TrendOutlookResponse {
+  instrument: InstrumentDefinition;
+  outlook: TrendOutlook;
+  origin: 'SQLITE' | 'MEMORY' | 'NONE';
+  source: string | null;
 }

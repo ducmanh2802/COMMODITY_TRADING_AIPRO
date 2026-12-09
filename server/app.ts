@@ -61,6 +61,7 @@ import { calculateDeterministicRisk } from './engines/riskEngine.ts';
 import { runTradeScanner } from './engines/scannerEngine.ts';
 import { evaluateAllStrategies, STRATEGY_CATALOG } from './engines/strategyEngine.ts';
 import { analyzeTechnicalSnapshot, calculateEMA } from './engines/technicalEngine.ts';
+import { analyzeTrendOutlook } from './engines/trendOutlook.ts';
 import {
   generateResearchSummary,
   loadCotForAi,
@@ -478,6 +479,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   const scannerLimiter = computeLimiter();
   const riskLimiter = computeLimiter();
   const portfolioLimiter = computeLimiter();
+  const trendOutlookLimiter = computeLimiter();
   const { cot: aiCotOption, ...aiOptions } = options.aiAnalyst ?? {};
   let aiCot: AiCotQueryLike | null | undefined = aiCotOption;
   const getAiCot = (): AiCotQueryLike | null => {
@@ -1124,6 +1126,48 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         tfParsed.data
       );
       res.json({ instrument, snapshot });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Trend outlook (T1): trend vote + historical base rates + expected range + key levels. Education only.
+  app.get('/api/analysis/trend-outlook', trendOutlookLimiter, async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const parsed = z
+        .object({ symbol: SymbolParamSchema.shape.symbol, timeframe: TimeframeEnum.default('D1') })
+        .safeParse({ symbol: req.query.symbol, timeframe: req.query.timeframe ?? undefined });
+      if (!parsed.success) {
+        res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid symbol or timeframe.' });
+        return;
+      }
+      const instrument = await instrumentRepository.findBySymbol(parsed.data.symbol);
+      if (!instrument) {
+        res.status(404).json({ error: 'INSTRUMENT_NOT_FOUND', message: 'Instrument not found.' });
+        return;
+      }
+      const candleRes = await loadCandlesForRoute(instrument, parsed.data.timeframe);
+      const outlook = analyzeTrendOutlook(
+        candleRes.candles,
+        instrument.exchangeSymbol,
+        instrument.exchange,
+        parsed.data.timeframe
+      );
+      if (!outlook.vote) {
+        res.status(422).json({
+          error: 'INSUFFICIENT_DATA',
+          message: outlook.reason ?? candleRes.reason ?? 'Not enough verified candles for a trend outlook.',
+          status: outlook.status,
+          completeCandleCount: outlook.completeCandleCount,
+        });
+        return;
+      }
+      res.json({
+        instrument,
+        outlook,
+        origin: candleRes.origin,
+        source: candleRes.meta?.source ?? candleRes.candles[0]?.source ?? null,
+      });
     } catch (err) {
       next(err);
     }
