@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { FOCUSABLE_SELECTOR, trapTabTarget } from './focusTrapLogic';
 
 interface Options {
@@ -23,7 +23,9 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
   const trap = opts.trap ?? true;
   const autoFocus = opts.autoFocus ?? true;
 
-  useEffect(() => {
+  // Layout effect: the Escape/Tab listener must exist as soon as the dialog is painted (a passive effect leaves a window
+  // where a dialog is visible but Escape does nothing, e.g. under CPU load).
+  useLayoutEffect(() => {
     if (!active) return undefined;
     const root = ref.current;
     if (!root) return undefined;

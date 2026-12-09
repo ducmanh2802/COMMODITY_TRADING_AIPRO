@@ -63,7 +63,7 @@ export function TrendDirectionFilter({
       >
         <TrendingUp className="w-3.5 h-3.5 text-[var(--positive)] shrink-0" aria-hidden="true" />
         <span>{t('hc.cw.trendUp')}</span>
-        {counts ? <span className="opacity-80">({counts.up})</span> : null}
+        {counts ? <span>({counts.up})</span> : null}
       </button>
 
       <button
@@ -79,7 +79,7 @@ export function TrendDirectionFilter({
       >
         <TrendingDown className="w-3.5 h-3.5 text-[var(--negative)] shrink-0" aria-hidden="true" />
         <span>{t('hc.cw.trendDown')}</span>
-        {counts ? <span className="opacity-80">({counts.down})</span> : null}
+        {counts ? <span>({counts.down})</span> : null}
       </button>
 
       <button
@@ -95,7 +95,7 @@ export function TrendDirectionFilter({
       >
         <Minus className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" aria-hidden="true" />
         <span>{t('hc.cw.trendFlat')}</span>
-        {counts ? <span className="opacity-80">({counts.flat})</span> : null}
+        {counts ? <span>({counts.flat})</span> : null}
       </button>
     </div>
   );

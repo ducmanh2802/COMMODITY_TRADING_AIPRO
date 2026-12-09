@@ -1,6 +1,6 @@
 /** Pure logic for the Today "Học tiếp" card: next unfinished lesson + level progress. Uses only the light index. */
 import type { LevelMeta } from '../learn/curriculum/types';
-import { isPendingNew } from '../learn/newLessons';
+import { gateCounts, isPendingNew } from '../learn/newLessons';
 
 export type ContinueState =
   | { kind: 'start'; lessonId: string; title: string; levelNumber: number; done: number; total: number }
@@ -19,10 +19,11 @@ export function computeContinue(
   const nxt = flat.find((e) => !isDone(e.lesson.id) && !isPendingNew(e.lesson.id, lessons)) ?? flat.find((e) => !isDone(e.lesson.id));
   if (!nxt) {
     const last = index[index.length - 1];
-    return { kind: 'complete', levelNumber: last.number, done: last.lessons.length, total: last.lessons.length };
+    const g = gateCounts(last.lessons, lessons);
+    return { kind: 'complete', levelNumber: last.number, done: g.done, total: g.total };
   }
-  const total = nxt.level.lessons.length;
-  const done = nxt.level.lessons.filter((l) => isDone(l.id)).length;
+  // Same done/total as LearnView's level gate: pending late additions are left out of the total.
+  const { done, total } = gateCounts(nxt.level.lessons, lessons);
   return {
     kind: anyDone ? 'next' : 'start',
     lessonId: nxt.lesson.id,

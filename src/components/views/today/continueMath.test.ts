@@ -20,3 +20,11 @@ test('all done', () => {
   assert.equal(computeContinue(idx, { a1: { done: true }, a2: { done: true }, b1: { done: true } })?.kind, 'complete');
 });
 test('empty index', () => assert.equal(computeContinue([], {}), null));
+
+test('pending new lessons are excluded from done/total (matches LearnView gateCounts)', () => {
+  const lv = [mk('l2', ['l2-a', 'l2-limits-slippage', 'l2-margin-call'], 2)];
+  const r = computeContinue(lv, { 'l2-a': { done: true } });
+  assert.deepEqual(r ? [r.kind, r.done, r.total] : null, ['next', 1, 1]);
+  const r2 = computeContinue(lv, { 'l2-a': { done: true }, 'l2-limits-slippage': { done: true } });
+  assert.deepEqual(r2 && r2.kind !== 'complete' ? [r2.lessonId, r2.done, r2.total] : null, ['l2-margin-call', 2, 2]);
+});
