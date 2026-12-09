@@ -80,6 +80,7 @@ import * as newlesson from './dict/newlesson';
 import * as tradeperf from './dict/tradeperf';
 import * as advanced from './dict/advanced';
 import * as trendoutlook from './dict/trendoutlook';
+import * as trendboard from './dict/trendboard';
 
 /** Vietnamese dictionary (default language). Source of truth for translation keys. */
 export const vi = {
@@ -165,6 +166,7 @@ export const vi = {
   ...tradeperf.vi,
   ...advanced.vi,
   ...trendoutlook.vi,
+  ...trendboard.vi,
 };
 
 export type TKey = keyof typeof vi;

@@ -31,6 +31,7 @@ import {
   detectMarketStructure,
 } from './technicalEngine.ts';
 import { donchianSignal, tsmomSignal } from './trendRules.ts';
+import { detectRollGaps, removeRollGaps } from './rollGaps.ts';
 
 export const MIN_OUTLOOK_BARS = 30;
 /** A bar needs at least this many available rules to be bucketed (keeps buckets comparable). */
@@ -307,7 +308,9 @@ export function analyzeTrendOutlook(
   rawCandles: MarketCandle[],
   symbol: string,
   exchange: string,
-  timeframe: Timeframe
+  timeframe: Timeframe,
+  /** Exchange expiry/roll dates (YYYY-MM-DD) for the roll-gap check; omit to skip it. D1 only. */
+  rollDates?: string[]
 ): TrendOutlook {
   const tsmomLookbackBars = tsmomLookbackFor(timeframe);
   const empty = (
@@ -355,6 +358,21 @@ export function analyzeTrendOutlook(
 
   const last = closed[closed.length - 1];
   const vote = trendVote(closed, closed.length - 1, tsmomLookbackBars);
+  const canBucket = vote.availableRules >= MIN_RULES_FOR_BUCKET;
+  let rollCheck: TrendOutlook['rollCheck'] = null;
+  if (rollDates && rollDates.length > 0 && timeframe === 'D1') {
+    const report = detectRollGaps(closed, rollDates);
+    const adjusted = report.applied ? removeRollGaps(closed, report.gaps) : null;
+    const adjVote = adjusted ? trendVote(adjusted, adjusted.length - 1, tsmomLookbackBars) : null;
+    rollCheck = {
+      ...report,
+      adjustedLabel: adjVote ? adjVote.label : null,
+      adjustedBaseRates:
+        adjusted && adjVote && adjVote.availableRules >= MIN_RULES_FOR_BUCKET
+          ? baseRates(adjusted, adjVote.label, tsmomLookbackBars)
+          : null,
+    };
+  }
   return {
     symbol,
     exchange,
@@ -366,8 +384,9 @@ export function analyzeTrendOutlook(
     lastClose: last.close,
     tsmomLookbackBars,
     vote,
-    baseRates: vote.availableRules >= MIN_RULES_FOR_BUCKET ? baseRates(closed, vote.label, tsmomLookbackBars) : null,
+    baseRates: canBucket ? baseRates(closed, vote.label, tsmomLookbackBars) : null,
     expectedRange: expectedRange(closed),
     keyLevels: keyLevels(closed),
+    rollCheck,
   };
 }

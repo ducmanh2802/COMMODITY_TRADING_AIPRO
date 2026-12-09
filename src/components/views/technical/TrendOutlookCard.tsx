@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, HelpCircle, Minus } from 'lucide-react';
 import type {
   BaseRateSet,
   ForwardStats,
+  TrendLabel,
   TrendOutlookResponse,
   TrendRuleDirection,
   TrendRuleResult,
@@ -258,6 +259,46 @@ function BaseRates({ outlook }: { outlook: NonNullable<TrendOutlookResponse['out
   );
 }
 
+function RollCheck({
+  rc,
+  labelNow,
+}: {
+  rc: NonNullable<TrendOutlookResponse['outlook']['rollCheck']>;
+  labelNow: TrendLabel;
+}) {
+  const t = useT();
+  const sum = rc.gaps.reduce((a, g) => a + g.returnPct, 0);
+  const adj = rc.adjustedBaseRates?.conditional.h20;
+  const adjNormal = rc.adjustedBaseRates?.unconditional.h20;
+  const fmtPct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${fmtFixed(v, 0)}%`);
+  return (
+    <div className="rounded-md border border-[var(--border)] p-3 space-y-2 text-xs" data-testid="tro-roll">
+      <h4 className="font-semibold text-[var(--text-strong)]">{t('tro.roll.title')}</h4>
+      {rc.applied ? (
+        <>
+          <p className="text-[var(--text)]/85">{t('tro.roll.found', { n: rc.gaps.length, sum: pctStr(sum) })}</p>
+          {adj && <p className="text-[var(--text)]/85">{t('tro.roll.adjusted', { now: fmtPct(adj.pctUp), normal: fmtPct(adjNormal?.pctUp) })}</p>}
+          {rc.adjustedLabel && rc.adjustedLabel !== labelNow && (
+            <p className="text-[var(--warning)]">{t('tro.roll.labelChanged', { label: t(`tro.label.${rc.adjustedLabel}` as TKey) })}</p>
+          )}
+          <p className="text-[var(--warning)]">{t('tro.roll.estimate')}</p>
+        </>
+      ) : (
+        <p className="text-[var(--text)]/85">{t('tro.roll.none', { rolls: rc.rollsInRange })}</p>
+      )}
+      <Explain testId="tro-explain-roll">
+        <p>
+          {t('tro.roll.explain', {
+            w: rc.windowBars,
+            z: rc.zThreshold,
+            conc: rc.concentration === null ? '–' : fmtFixed(rc.concentration, 1),
+          })}
+        </p>
+      </Explain>
+    </div>
+  );
+}
+
 function ExpectedRange({ outlook, candles, timeframe }: { outlook: TrendOutlookResponse['outlook']; candles: MarketCandle[]; timeframe: string }) {
   const t = useT();
   const range = outlook.expectedRange;
@@ -462,6 +503,9 @@ export function TrendOutlookCard({ symbol, timeframe, candles, reloadKey = 0 }: 
           <Gauge vote={outlook.vote} />
           <RuleChips rules={outlook.vote.rules} />
           {outlook.baseRates && <BaseRates outlook={outlook.baseRates} />}
+          {outlook.rollCheck && (
+            <RollCheck rc={outlook.rollCheck} labelNow={outlook.vote.label} />
+          )}
           {outlook.expectedRange && <ExpectedRange outlook={outlook} candles={candles} timeframe={timeframe} />}
         </div>
       )}

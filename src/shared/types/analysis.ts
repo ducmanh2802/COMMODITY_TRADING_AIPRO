@@ -240,6 +240,32 @@ export interface TrendOutlook {
   baseRates: TrendBaseRates | null;
   expectedRange: TrendExpectedRange | null;
   keyLevels: TrendKeyLevels | null;
+  /** Probable roll-gap check for unadjusted continuous series (D1 only); null when not run. */
+  rollCheck?: TrendRollCheck | null;
+}
+
+/** One removed probable roll gap (ratio back-adjustment zeroes that day's return). */
+export interface TrendRollGap {
+  timestamp: string;
+  returnPct: number;
+}
+
+/** Estimate of how much contract-roll jumps in an unadjusted continuous series affect the base rates. */
+export interface TrendRollCheck {
+  method: 'EXPIRY_WINDOW_OUTLIER';
+  windowBars: number;
+  zThreshold: number;
+  rollsInRange: number;
+  outliers: number;
+  outliersInWindows: number;
+  windowShare: number;
+  concentration: number | null;
+  applied: boolean;
+  gaps: TrendRollGap[];
+  /** Base rates recomputed on the gap-removed series (same bucket rule); null when nothing was removed. */
+  adjustedBaseRates: TrendBaseRates | null;
+  /** Vote label on the gap-removed series at the last bar. */
+  adjustedLabel: TrendLabel | null;
 }
 
 export interface TrendOutlookResponse {
@@ -247,4 +273,43 @@ export interface TrendOutlookResponse {
   outlook: TrendOutlook;
   origin: 'SQLITE' | 'MEMORY' | 'NONE';
   source: string | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Trend board: the trend outlook for every instrument at once (education only, no advice).
+// ---------------------------------------------------------------------------------------------
+
+export interface TrendBoardRow {
+  symbol: string;
+  exchange: string;
+  name: string;
+  timeframe: Timeframe;
+  /** false: no usable verified candles; `reason` says why and no number is invented. */
+  hasData: boolean;
+  reason: string | null;
+  status: DataQualityStatus;
+  /** 'UNOFFICIAL' for Yahoo-derived series, else null. */
+  sourceQuality: 'UNOFFICIAL' | null;
+  source: string | null;
+  /** The series is a continuous front-month without roll adjustment (roll gaps can distort momentum and base rates). */
+  rollUnadjusted: boolean;
+  completeCandleCount: number;
+  lastClose: number | null;
+  lastTimestamp: string | null;
+  vote: TrendVote | null;
+  baseRates: TrendBaseRates | null;
+  /** conditional pctUp minus unconditional pctUp at 5 / 20 bars, in percentage points. Null when either is missing. */
+  edgeH5: number | null;
+  edgeH20: number | null;
+  /** ATR(14) +-1 sigma band at 20 bars (direction-neutral). */
+  band20: { low: number; high: number } | null;
+  swingHigh: number | null;
+  swingLow: number | null;
+}
+
+export interface TrendBoardResponse {
+  timeframe: Timeframe;
+  asOf: string;
+  stale: boolean;
+  rows: TrendBoardRow[];
 }

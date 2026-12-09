@@ -39,6 +39,7 @@ const MAP: Partial<Record<AppModuleId, Resolved>> = {
   // Phân tích mã
   'analysis-hub': { hub: 'analysis-hub' },
   scorecard: { hub: 'analysis-hub', tab: 'scorecard' },
+  'trend-board': { hub: 'analysis-hub', tab: 'trend-board' },
   'research-report': { hub: 'analysis-hub', tab: 'report' },
   instrument: { hub: 'instrument' },
   brief: { hub: 'instrument', tab: 'summary' },

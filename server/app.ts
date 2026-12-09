@@ -17,6 +17,7 @@ import { registerMarketPulseRoutes } from './routes/marketPulse.ts';
 import { registerTodayRoutes } from './routes/today.ts';
 import { registerDriversRoutes } from './routes/drivers.ts';
 import { registerRadarRoutes } from './routes/radar.ts';
+import { registerTrendBoardRoutes } from './routes/trendBoard.ts';
 import { registerNotifyRoutes } from './routes/notify.ts';
 import { registerContestRoutes } from './routes/contest.ts';
 import { registerPaperReviewRoutes } from './routes/paperReview.ts';
@@ -62,6 +63,8 @@ import { runTradeScanner } from './engines/scannerEngine.ts';
 import { evaluateAllStrategies, STRATEGY_CATALOG } from './engines/strategyEngine.ts';
 import { analyzeTechnicalSnapshot, calculateEMA } from './engines/technicalEngine.ts';
 import { analyzeTrendOutlook } from './engines/trendOutlook.ts';
+import { computeRollSchedule } from './engines/rollSchedule.ts';
+import type { IsoDate } from '../src/shared/contracts/dates.ts';
 import {
   generateResearchSummary,
   loadCotForAi,
@@ -480,6 +483,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   const riskLimiter = computeLimiter();
   const portfolioLimiter = computeLimiter();
   const trendOutlookLimiter = computeLimiter();
+  const trendBoardLimiter = computeLimiter();
   const { cot: aiCotOption, ...aiOptions } = options.aiAnalyst ?? {};
   let aiCot: AiCotQueryLike | null | undefined = aiCotOption;
   const getAiCot = (): AiCotQueryLike | null => {
@@ -1131,6 +1135,18 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     }
   });
 
+  /** Expiry dates (LTD/FND-anchored, 0 days before) for the probable roll-gap check; D1 continuous series only. */
+  const trendRollDates = (instrumentId: string, tf: Timeframe, candles: { timestamp: string }[]): string[] | undefined => {
+    if (tf !== 'D1' || candles.length < 30) return undefined;
+    const sch = computeRollSchedule(
+      instrumentId,
+      candles[0].timestamp.slice(0, 10) as IsoDate,
+      candles[candles.length - 1].timestamp.slice(0, 10) as IsoDate,
+      0
+    );
+    return sch.source === 'CALENDAR' ? sch.dates : undefined;
+  };
+
   // Trend outlook (T1): trend vote + historical base rates + expected range + key levels. Education only.
   app.get('/api/analysis/trend-outlook', trendOutlookLimiter, async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -1151,7 +1167,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         candleRes.candles,
         instrument.exchangeSymbol,
         instrument.exchange,
-        parsed.data.timeframe
+        parsed.data.timeframe,
+        trendRollDates(instrument.id, parsed.data.timeframe, candleRes.candles)
       );
       if (!outlook.vote) {
         res.status(422).json({
@@ -1171,6 +1188,13 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     } catch (err) {
       next(err);
     }
+  });
+
+  // Trend board: the trend outlook for every instrument at once (cached per timeframe, own rate limit).
+  registerTrendBoardRoutes(app, {
+    listInstruments: () => instrumentRepository.list({}),
+    loadCandles: loadCandlesForRoute,
+    limiter: trendBoardLimiter,
   });
 
   // Phase 4: Deterministic Strategy Engine

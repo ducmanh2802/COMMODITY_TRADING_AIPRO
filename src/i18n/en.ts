@@ -80,6 +80,7 @@ import * as newlesson from './dict/newlesson';
 import * as tradeperf from './dict/tradeperf';
 import * as advanced from './dict/advanced';
 import * as trendoutlook from './dict/trendoutlook';
+import * as trendboard from './dict/trendboard';
 import type { TKey } from './vi';
 
 /** English dictionary. Typed against the Vietnamese keys so nothing can be missing. */
@@ -166,4 +167,5 @@ export const en: Record<TKey, string> = {
   ...tradeperf.en,
   ...advanced.en,
   ...trendoutlook.en,
+  ...trendboard.en,
 };

@@ -29,6 +29,7 @@ const NAV: { id: AppModuleId; key: TKey }[] = [
   { id: 'fundamental', key: 'n2.nw.macro' },
   { id: 'analysis-hub', key: 'n2.sec.analysis' },
   { id: 'scorecard', key: 'n2.an.scorecard' },
+  { id: 'trend-board', key: 'tbd.tab' },
   { id: 'research-report', key: 'n2.an.report' },
   { id: 'charts', key: 'n2.in.charts' },
   { id: 'cot', key: 'n2.in.cot' },

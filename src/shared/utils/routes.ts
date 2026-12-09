@@ -18,6 +18,7 @@ export const MODULE_SLUGS: Record<AppModuleId, string> = {
   fundamental: 'vi-mo',
   'analysis-hub': 'phan-tich',
   scorecard: 'cham-diem',
+  'trend-board': 'bang-xu-huong',
   'research-report': 'bao-cao',
   instrument: 'ma-hang-hoa',
   brief: 'tom-tat',

@@ -593,3 +593,53 @@ test('GET /api/analysis/trend-outlook returns vote, base rates, range, levels; 4
     assert.equal((await none.json()).error, 'INSUFFICIENT_DATA');
   });
 });
+
+test('GET /api/analysis/trend-board lists every instrument: rows with data carry vote/edge/band, others a reason', async () => {
+  await withTestServer(async (baseUrl) => {
+    const bad = await fetch(`${baseUrl}/api/analysis/trend-board?timeframe=ZZ`);
+    assert.equal(bad.status, 400);
+
+    const rows = ['Date,Open,High,Low,Close,Volume'];
+    const start = Date.parse('2025-01-01T00:00:00Z');
+    for (let i = 0; i < 300; i++) {
+      const close = 2000 + i * 2 + Math.sin(i * 0.9) * 4;
+      const d = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+      rows.push(`${d},${close - 1},${close + 2},${close - 2},${close},100`);
+    }
+    const importRes = await fetch(`${baseUrl}/api/data/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instrumentId: 'COMEX:GC',
+        contractCode: 'CONTINUOUS',
+        continuousAdjustment: 'UNADJUSTED',
+        timeframe: 'D1',
+        timezone: 'America/New_York',
+        sourceLabel: 'test fixture',
+        sourceQuality: 'USER_PROVIDED',
+        csv: rows.join('\n'),
+      }),
+    });
+    assert.equal(importRes.status, 201, await importRes.clone().text());
+
+    const res = await fetch(`${baseUrl}/api/analysis/trend-board?timeframe=D1`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.timeframe, 'D1');
+    assert.ok(body.rows.length > 3);
+    const gc = body.rows.find((r: { symbol: string }) => r.symbol === 'GC');
+    assert.equal(gc.hasData, true);
+    assert.equal(gc.vote.label, 'UP');
+    assert.equal(gc.vote.rules.length, 7);
+    assert.equal(typeof gc.edgeH20, 'number');
+    assert.equal(gc.edgeH20, gc.baseRates.conditional.h20.pctUp - gc.baseRates.unconditional.h20.pctUp);
+    assert.ok(gc.band20.low < gc.lastClose && gc.band20.high > gc.lastClose);
+    assert.equal(gc.rollUnadjusted, true);
+    assert.equal(body.rows[0].symbol, 'GC', 'rows with data come first');
+    const cl = body.rows.find((r: { symbol: string }) => r.symbol === 'CL');
+    assert.equal(cl.hasData, false);
+    assert.equal(cl.vote, null);
+    assert.equal(cl.lastClose, null);
+    assert.equal(typeof cl.reason, 'string');
+  });
+});

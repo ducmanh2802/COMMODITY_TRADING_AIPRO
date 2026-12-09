@@ -30,6 +30,7 @@ const InstrumentOverview = lazyWithRetry<typeof import('../instrument/Instrument
   'InstrumentOverview'
 );
 const DomesticPricesPanel = lazyWithRetry(() => import('../domestic/DomesticPricesPanel'), (m) => m.DomesticPricesPanel, undefined, 'DomesticPricesPanel');
+const TrendBoardView = lazyWithRetry(() => import('../trendboard/TrendBoardView'), (m) => m.TrendBoardView, undefined, 'TrendBoardView');
 const TradePerformanceChart = lazyWithRetry(() => import('../analysis/TradePerformanceChart'), (m) => m.TradePerformanceChart, undefined, 'TradePerformanceChart');
 
 interface HubProps {
@@ -151,6 +152,7 @@ export function AnalysisHub({ tab }: HubProps) {
           note: '',
           render: () => <LegacyModule id="scorecard" onOpenInstrument={(s) => openInstrumentIn(s, 'instrument')} />,
         },
+        { id: 'trend-board', label: t('tbd.tab'), note: '', render: () => <TrendBoardView /> },
         { id: 'performance', label: t('n2.an.performance'), note: '', render: () => <TradePerformanceChart /> },
         { id: 'report', label: t('n2.an.report'), note: '', render: () => <LegacyModule id="research-report" /> },
       ]}

@@ -151,6 +151,45 @@ test('n/a rule is shown as "chưa đủ dữ liệu"', async ({ page }) => {
   await expect(page.getByRole('meter')).toHaveAttribute('aria-valuemax', '6');
 });
 
+test('roll check: detected jumps show adjusted rates, label change and estimate note', async ({ page }) => {
+  const body = outlookBody();
+  const base = body.outlook.baseRates!;
+  (body.outlook as Record<string, unknown>).rollCheck = {
+    method: 'EXPIRY_WINDOW_OUTLIER',
+    windowBars: 4,
+    zThreshold: 3,
+    rollsInRange: 50,
+    outliers: 40,
+    outliersInWindows: 16,
+    windowShare: 0.18,
+    concentration: 2.2,
+    applied: true,
+    gaps: [
+      { timestamp: '2025-03-14T00:00:00.000Z', returnPct: 3.1 },
+      { timestamp: '2025-06-13T00:00:00.000Z', returnPct: -2.4 },
+    ],
+    adjustedLabel: 'SIDEWAYS',
+    adjustedBaseRates: { ...base, bucket: 'SIDEWAYS' },
+  };
+  await open(page, (route) => route.fulfill({ json: body }));
+  const box = page.getByTestId('tro-roll');
+  await expect(box).toContainText('Phát hiện 2 ngày');
+  await expect(box).toContainText('Sau khi bỏ các khoảng nhảy này');
+  await expect(box).toContainText('Đi ngang');
+  await expect(box).toContainText('Đây là ước lượng');
+});
+
+test('roll check: nothing detected says rates are little affected', async ({ page }) => {
+  const body = outlookBody();
+  (body.outlook as Record<string, unknown>).rollCheck = {
+    method: 'EXPIRY_WINDOW_OUTLIER', windowBars: 4, zThreshold: 3, rollsInRange: 120, outliers: 80,
+    outliersInWindows: 34, windowShare: 0.43, concentration: 1.0, applied: false, gaps: [],
+    adjustedLabel: null, adjustedBaseRates: null,
+  };
+  await open(page, (route) => route.fulfill({ json: body }));
+  await expect(page.getByTestId('tro-roll')).toContainText('Không thấy khoảng nhảy bất thường');
+});
+
 test('low sample shows a visible warning', async ({ page }) => {
   await open(page, (route) => route.fulfill({ json: outlookBody({ lowSample: true }) }));
   const warn = page.getByTestId('tro-low-sample');

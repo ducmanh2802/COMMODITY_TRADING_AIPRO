@@ -89,6 +89,7 @@ export type AppModuleId =
   | 'analysis'
   | 'brief'
   | 'scorecard'
+  | 'trend-board'
   | 'cot'
   | 'fundamental'
   | 'ai-analyst'
