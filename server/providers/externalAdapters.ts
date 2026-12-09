@@ -88,6 +88,28 @@ const TWELVE_DATA_INTERVALS: Record<Timeframe, string> = {
   W1: '1week',
 };
 
+/**
+ * Twelve Data plan handling. The free "basic" plan (default) only serves spot gold (XAU/USD) and FX
+ * and allows 8 API credits per minute (1 credit per symbol per request). Futures tickers (CL, ZC, KC...) return a
+ * "available starting with Grow/Pro plan" error, so they are never requested on basic. Set TWELVEDATA_PLAN=grow|pro|ultra
+ * (any value other than "basic") once a paid plan is bought; TWELVEDATA_CREDITS_PER_MINUTE overrides the budget.
+ */
+export function twelveDataPlan(): 'basic' | 'paid' {
+  const v = (process.env.TWELVEDATA_PLAN ?? 'basic').trim().toLowerCase();
+  return v === '' || v === 'basic' || v === 'free' ? 'basic' : 'paid';
+}
+export function twelveDataCreditsPerMinute(): number {
+  const raw = Number(process.env.TWELVEDATA_CREDITS_PER_MINUTE);
+  if (Number.isInteger(raw) && raw > 0) return raw;
+  return twelveDataPlan() === 'basic' ? 8 : 55;
+}
+/** Symbols the free Twelve Data plan serves (verified live): spot gold XAU/USD and currency pairs. XAG/XPT need Grow+. */
+export function isTwelveDataFreeSymbol(sym: string | undefined): boolean {
+  return Boolean(sym) && /^XAU\/[A-Z]{3}$|^(?!X[A-Z]{2}\/)[A-Z]{3}\/[A-Z]{3}$/.test(sym as string);
+}
+const TD_PLAN_ERROR = /(available starting with|upgrade|\bplan\b|premium|\bgrow\b|\bpro\b|\bultra\b|\benterprise\b|not available|access denied)/i;
+const TD_CREDIT_ERROR = /(run out of api credits|api credits|rate limit|too many requests)/i;
+
 export interface SyncProviderOutcome {
   providerId: ProviderId;
   providerName: string;
@@ -108,6 +130,43 @@ export class TwelveDataAdapter implements MarketDataProvider {
   private readonly fetchFn: FetchLike;
   private lastSyncAt: string | null = null;
   private lastError: string | null = null;
+  /** Symbols the account's plan rejected (never requested again until restart). */
+  private readonly planBlocked = new Map<string, string>();
+  /** Timestamps (ms) of credits spent in the last minute (local budget guard). */
+  private creditLog: number[] = [];
+  private creditCooldownUntil = 0;
+
+  /** Returns a reason when a request for `sym` must NOT be sent (plan/budget), else null; spends 1 credit when allowed. */
+  private reserveCredit(sym: string): string | null {
+    if (twelveDataPlan() === 'basic' && !isTwelveDataFreeSymbol(sym)) {
+      return `Gói Twelve Data miễn phí (basic) không có ${sym} (chỉ vàng giao ngay XAU/USD và cặp tiền tệ). Cần gói trả phí và TWELVEDATA_PLAN=pro để dùng hợp đồng tương lai.`;
+    }
+    const blocked = this.planBlocked.get(sym);
+    if (blocked) return blocked;
+    const now = Date.now();
+    if (now < this.creditCooldownUntil) {
+      return 'Twelve Data đang giới hạn số lượt gọi mỗi phút; thử lại sau ít phút.';
+    }
+    this.creditLog = this.creditLog.filter((t) => now - t < 60_000);
+    if (this.creditLog.length >= twelveDataCreditsPerMinute()) {
+      return `Đã dùng hết ${twelveDataCreditsPerMinute()} credit Twelve Data trong phút này; chờ phút sau để đồng bộ tiếp.`;
+    }
+    this.creditLog.push(now);
+    return null;
+  }
+
+  /** Classifies a Twelve Data error body: plan errors block the symbol, credit errors start a cooldown. */
+  private noteApiError(sym: string, msg: string): boolean {
+    if (TD_CREDIT_ERROR.test(msg)) {
+      this.creditCooldownUntil = Date.now() + 60_000;
+      return false;
+    }
+    if (TD_PLAN_ERROR.test(msg)) {
+      this.planBlocked.set(sym, `Gói Twelve Data hiện tại không hỗ trợ ${sym}: ${msg}`);
+      return true; // plan limitation (not a connectivity fault)
+    }
+    return false;
+  }
 
   constructor(fetchFn: FetchLike = globalThis.fetch) {
     this.fetchFn = fetchFn;
@@ -156,6 +215,18 @@ export class TwelveDataAdapter implements MarketDataProvider {
       });
     }
 
+    const skip = this.reserveCredit(tdSymbol);
+    if (skip) {
+      return createUnavailableQuote({
+        symbol: inst.exchangeSymbol,
+        exchange,
+        contractMonth: inst.contractMonth,
+        currency,
+        unit,
+        source: `TWELVE_DATA:${tdSymbol}`,
+        reason: skip,
+      });
+    }
     try {
       const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(
         tdSymbol
@@ -165,7 +236,7 @@ export class TwelveDataAdapter implements MarketDataProvider {
 
       if (!res.ok || data.status === 'error' || typeof data.code === 'number') {
         const msg = sanitizeExternalText(String(data.message ?? `HTTP ${res.status}`));
-        this.lastError = msg;
+        if (!this.noteApiError(tdSymbol, msg)) this.lastError = msg;
         return createUnavailableQuote({
           symbol: inst.exchangeSymbol,
           exchange,
@@ -274,6 +345,8 @@ export class TwelveDataAdapter implements MarketDataProvider {
       };
     }
 
+    const skip = this.reserveCredit(tdSymbol);
+    if (skip) return { candles: [], status: 'UNAVAILABLE', reason: skip };
     try {
       const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(
         tdSymbol
@@ -287,7 +360,7 @@ export class TwelveDataAdapter implements MarketDataProvider {
 
       if (!res.ok || data.status === 'error' || !Array.isArray(data.values)) {
         const msg = sanitizeExternalText(data.message ?? `HTTP ${res.status}`);
-        this.lastError = msg;
+        if (!this.noteApiError(tdSymbol, msg)) this.lastError = msg;
         return { candles: [], status: 'UNAVAILABLE', reason: `Twelve Data error: ${msg}` };
       }
 
@@ -364,6 +437,7 @@ export class TwelveDataAdapter implements MarketDataProvider {
   async fetchUsdVndRate(): Promise<{ rate: number; timestamp: string; source: string } | null> {
     const apiKey = this.getApiKey();
     if (!apiKey) return null;
+    if (this.reserveCredit('USD/VND')) return null;
     try {
       const url = `https://api.twelvedata.com/exchange_rate?symbol=USD/VND&apikey=${encodeURIComponent(
         apiKey
@@ -886,6 +960,12 @@ export class AlphaVantageAdapter implements MarketDataProvider {
   private readonly fetchFn: FetchLike;
   private lastSyncAt: string | null = null;
   private lastError: string | null = null;
+  /** Free quota is 25 requests/day: successful daily series are cached per function for 6 hours. */
+  private lastRequestAt = 0;
+  private readonly dailyCache = new Map<
+    string,
+    { at: number; value: { candles: MarketCandle[]; status: DataQualityStatus; reason?: string; warnings?: string[] } }
+  >();
 
   constructor(fetchFn: FetchLike = globalThis.fetch) {
     this.fetchFn = fetchFn;
@@ -968,6 +1048,18 @@ export class AlphaVantageAdapter implements MarketDataProvider {
       };
     }
 
+    const cached = this.dailyCache.get(fn);
+    if (cached && Date.now() - cached.at < 6 * 3_600_000) {
+      return {
+        ...cached.value,
+        candles: cached.value.candles.map((c) => ({ ...c, symbol: inst.exchangeSymbol, exchange: inst.exchange })),
+      };
+    }
+
+    // Free tier also allows only ~1 request per second: space consecutive calls apart.
+    const wait = this.lastRequestAt + 1_200 - Date.now();
+    if (this.lastRequestAt > 0 && wait > 0) await new Promise((r) => setTimeout(r, wait));
+    this.lastRequestAt = Date.now();
     try {
       const url = `https://www.alphavantage.co/query?function=${encodeURIComponent(
         fn
@@ -1029,12 +1121,14 @@ export class AlphaVantageAdapter implements MarketDataProvider {
         'Alpha Vantage provides daily benchmark spot/reference close values (open=high=low=close); volume/OI unavailable.';
       this.lastSyncAt = retrievedAt;
       this.lastError = null;
-      return {
+      const okResult = {
         candles: validation.validCandles,
-        status: 'HISTORICAL',
+        status: 'HISTORICAL' as DataQualityStatus,
         reason: proxyWarn,
         warnings: [proxyWarn, unitWarn].filter(Boolean),
       };
+      this.dailyCache.set(fn, { at: Date.now(), value: okResult });
+      return okResult;
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : 'Alpha Vantage network error';
       return { candles: [], status: 'UNAVAILABLE', reason: this.lastError };
@@ -1120,6 +1214,28 @@ export class EiaEnergyAdapter implements MarketDataProvider {
     return ['CL', 'BRN', 'NG'];
   }
 
+  /**
+   * EIA v2 can answer slowly (several seconds even for small pages), so each call gets 15 s and ONE retry on
+   * timeout/5xx. Callers always bound the response with start + length (EIA otherwise returns up to 5000 rows).
+   */
+  private async eiaFetch(url: string): Promise<Response> {
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const res = await this.fetchFn(url, { signal: AbortSignal.timeout(15_000) });
+        if (res.status < 500 || attempt === 1) return res;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr instanceof Error ? lastErr : new Error('EIA request failed');
+  }
+
+  /** YYYY-MM-DD (UTC) `days` days before now: bounds EIA responses to recent rows. */
+  private static startDate(days: number): string {
+    return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  }
+
   async getQuote(symbol: string): Promise<MarketQuote> {
     const inst = await instrumentRepository.findBySymbol(symbol);
     return createUnavailableQuote({
@@ -1154,17 +1270,17 @@ export class EiaEnergyAdapter implements MarketDataProvider {
       seriesType === 'WTI'
         ? `https://api.eia.gov/v2/petroleum/pri/spt/data/?api_key=${encodeURIComponent(
             apiKey
-          )}&frequency=daily&data[0]=value&facets[series][]=RWTC&sort[0][column]=period&sort[0][direction]=desc&length=120`
+          )}&frequency=daily&start=${EiaEnergyAdapter.startDate(200)}&data[0]=value&facets[series][]=RWTC&sort[0][column]=period&sort[0][direction]=desc&length=120`
         : seriesType === 'BRENT'
           ? `https://api.eia.gov/v2/petroleum/pri/spt/data/?api_key=${encodeURIComponent(
               apiKey
-            )}&frequency=daily&data[0]=value&facets[series][]=RBRTE&sort[0][column]=period&sort[0][direction]=desc&length=120`
+            )}&frequency=daily&start=${EiaEnergyAdapter.startDate(200)}&data[0]=value&facets[series][]=RBRTE&sort[0][column]=period&sort[0][direction]=desc&length=120`
           : `https://api.eia.gov/v2/natural-gas/pri/fut/data/?api_key=${encodeURIComponent(
               apiKey
-            )}&frequency=daily&data[0]=value&facets[series][]=RNGC1&sort[0][column]=period&sort[0][direction]=desc&length=120`;
+            )}&frequency=daily&start=${EiaEnergyAdapter.startDate(200)}&data[0]=value&facets[series][]=RNGWHHD&sort[0][column]=period&sort[0][direction]=desc&length=120`;
 
     try {
-      const res = await this.fetchFn(url, { signal: AbortSignal.timeout(10_000) });
+      const res = await this.eiaFetch(url);
       const data = (await res.json()) as {
         error?: { message?: string };
         response?: { data?: Array<{ period?: string; value?: number | string }> };
@@ -1211,7 +1327,11 @@ export class EiaEnergyAdapter implements MarketDataProvider {
       return {
         candles: validation.validCandles,
         status: 'HISTORICAL',
-        warnings: ['EIA official daily settlement/spot price series (open=high=low=close).'],
+        warnings: [
+          seriesType === 'NATURAL_GAS'
+            ? 'EIA Henry Hub natural gas SPOT price (RNGWHHD, open=high=low=close); the old NYMEX futures series RNGC1 stopped in 2024.'
+            : 'EIA official daily spot price series (open=high=low=close).',
+        ],
       };
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : 'EIA network error';
@@ -1227,8 +1347,8 @@ export class EiaEnergyAdapter implements MarketDataProvider {
     try {
       const crudeUrl = `https://api.eia.gov/v2/petroleum/stoc/wstk/data/?api_key=${encodeURIComponent(
         apiKey
-      )}&frequency=weekly&data[0]=value&facets[series][]=WCRSTUS1&sort[0][column]=period&sort[0][direction]=desc&length=4`;
-      const crudeRes = await this.fetchFn(crudeUrl, { signal: AbortSignal.timeout(10_000) });
+      )}&frequency=weekly&start=${EiaEnergyAdapter.startDate(60)}&data[0]=value&facets[series][]=WCRSTUS1&sort[0][column]=period&sort[0][direction]=desc&length=4`;
+      const crudeRes = await this.eiaFetch(crudeUrl);
       const crudeJson = (await crudeRes.json()) as {
         response?: { data?: Array<{ period?: string; value?: number | string }> };
       };
@@ -1260,8 +1380,8 @@ export class EiaEnergyAdapter implements MarketDataProvider {
 
       const ngUrl = `https://api.eia.gov/v2/natural-gas/stor/wkly/data/?api_key=${encodeURIComponent(
         apiKey
-      )}&frequency=weekly&data[0]=value&facets[process][]=SWO&facets[duoarea][]=R48&sort[0][column]=period&sort[0][direction]=desc&length=4`;
-      const ngRes = await this.fetchFn(ngUrl, { signal: AbortSignal.timeout(10_000) });
+      )}&frequency=weekly&start=${EiaEnergyAdapter.startDate(60)}&data[0]=value&facets[process][]=SWO&facets[duoarea][]=R48&sort[0][column]=period&sort[0][direction]=desc&length=4`;
+      const ngRes = await this.eiaFetch(ngUrl);
       const ngJson = (await ngRes.json()) as {
         response?: { data?: Array<{ period?: string; value?: number | string }> };
       };
@@ -2127,6 +2247,11 @@ export async function syncConfiguredProviders(options: {
         (i): i is InstrumentDefinition => Boolean(i)
       )
     : await instrumentRepository.list({ marketScope: 'MXV' });
+  /**
+   * Benchmark providers (Twelve Data metals, Alpha Vantage WTI/Brent/NG, EIA spot) cover international references
+   * (CL, BRN, NG, GC...) that are NOT MXV-listed, so they must not be limited to the MXV scope.
+   */
+  const benchmarkPool: InstrumentDefinition[] = options.symbol ? instruments : await instrumentRepository.list();
 
   const outcomes: SyncProviderOutcome[] = [];
   const persistence: PersistOutcome[] = [];
@@ -2167,7 +2292,15 @@ export async function syncConfiguredProviders(options: {
 
   // 1. Twelve Data sync (priority real-time/intraday OHLCV)
   if (envPresent('TWELVEDATA_API_KEY')) {
-    const targets = instruments.filter((i) => Boolean(i.providerMappings?.twelveDataSymbol)).slice(0, 4);
+    // Free (basic) plan: spot metals only, and never more symbols than the per-minute credit budget (1 credit each).
+    const basic = twelveDataPlan() === 'basic';
+    const budget = Math.max(1, twelveDataCreditsPerMinute() - 1); // keep 1 credit for the USD/VND quote
+    const targets = benchmarkPool
+      .filter((i) => {
+        const sym = i.providerMappings?.twelveDataSymbol;
+        return Boolean(sym) && (!basic || isTwelveDataFreeSymbol(sym));
+      })
+      .slice(0, Math.min(budget, basic ? 8 : 12));
     const updated: string[] = [];
     let lastErr: string | undefined;
     for (const inst of targets) {
@@ -2180,6 +2313,9 @@ export async function syncConfiguredProviders(options: {
         lastErr = res.reason;
       }
     }
+    const tdNote = basic
+      ? ' Gói miễn phí: chỉ đồng bộ vàng giao ngay XAU/USD (bạc, bạch kim và hợp đồng tương lai cần gói trả phí).'
+      : '';
     outcomes.push({
       providerId: 'TWELVE_DATA',
       providerName: options.twelveData.providerName,
@@ -2189,8 +2325,8 @@ export async function syncConfiguredProviders(options: {
       symbolsUpdated: updated,
       message:
         updated.length > 0
-          ? `Synced ${updated.length} instrument(s) (${tf}) from Twelve Data.`
-          : lastErr ?? 'No candles returned for mapped symbols.',
+          ? `Synced ${updated.length} instrument(s) (${tf}) from Twelve Data.${tdNote}`
+          : `${lastErr ?? 'No candles returned for mapped symbols.'}${tdNote}`,
       error: updated.length === 0 ? lastErr : undefined,
     });
   } else {
@@ -2247,9 +2383,10 @@ export async function syncConfiguredProviders(options: {
 
   // 3. Alpha Vantage D1 Benchmark sync
   if (envPresent('ALPHAVANTAGE_API_KEY')) {
-    const targets = instruments
+    // Free quota is 25 requests/day: at most 3 calls per sync (WTI, BRENT, NATURAL_GAS), cached for hours.
+    const targets = benchmarkPool
       .filter((i) => ALPHA_VANTAGE_DAILY_FUNCTIONS.has(i.providerMappings?.alphaVantageFunction ?? ''))
-      .slice(0, 2);
+      .slice(0, 3);
     const updated: string[] = [];
     let lastErr: string | undefined;
     for (const inst of targets) {
@@ -2289,16 +2426,22 @@ export async function syncConfiguredProviders(options: {
 
   // 4. U.S. EIA Open Data v2 sync (Energy inventories + daily spot)
   if (envPresent('EIA_API_KEY')) {
-    const invRes = await options.eia.syncWeeklyInventories();
+    const energyTargets = benchmarkPool.filter((i) => Boolean(i.providerMappings?.eiaSeriesType)).slice(0, 3);
+    // EIA answers slowly: run the inventory + spot requests concurrently instead of one after another.
+    const [invRes, spotResults] = await Promise.all([
+      options.eia.syncWeeklyInventories(),
+      Promise.all(energyTargets.map(async (inst) => ({ inst, res: await options.eia.getCandles(inst.exchangeSymbol) }))),
+    ]);
     totalMacroAdded += invRes.synced;
-    const energyTargets = instruments.filter((i) => Boolean(i.providerMappings?.eiaSeriesType)).slice(0, 3);
     const updated: string[] = [];
-    for (const inst of energyTargets) {
-      const res = await options.eia.getCandles(inst.exchangeSymbol);
+    let eiaErr: string | undefined;
+    for (const { inst, res } of spotResults) {
       if (res.candles.length > 0) {
         await store('EIA_ENERGY', inst, 'D1', res.candles, res.warnings ?? []);
         updated.push(inst.exchangeSymbol);
         totalCandlesDatasetsAdded += 1;
+      } else if (res.reason) {
+        eiaErr = res.reason;
       }
     }
     outcomes.push({
@@ -2309,7 +2452,7 @@ export async function syncConfiguredProviders(options: {
       macroSynced: invRes.synced,
       symbolsUpdated: updated,
       message: `EIA synced ${invRes.synced} weekly inventory release(s) and ${updated.length} D1 spot series.`,
-      error: invRes.error,
+      error: invRes.synced > 0 || updated.length > 0 ? undefined : invRes.error ?? eiaErr,
     });
   } else {
     outcomes.push({
@@ -2461,7 +2604,9 @@ export async function syncConfiguredProviders(options: {
         message: `Synced ${fredRes.synced} FRED macro series & ${benchRes.synced} Brent/IMF benchmarks.`,
         error: fredRes.error ?? benchRes.error,
       });
-    } else if (options.includePublicMacro || envPresent('FRED_PUBLIC_CSV_ENABLED')) {
+    } else if (options.includePublicMacro !== false && process.env.FRED_PUBLIC_CSV_ENABLED?.trim().toLowerCase() !== 'false') {
+      // No key: the official FRED public CSV (fredgraph.csv, no key needed) is the beginner default; opt out with
+      // includePublicMacro=false or FRED_PUBLIC_CSV_ENABLED=false.
       const fredCsvRes = await options.fred.syncPublicCsvMacroSeries();
       const benchRes = await options.fred.syncPublicCommodityBenchmarks();
       const totalSynced = fredCsvRes.synced + benchRes.synced;
@@ -2487,7 +2632,7 @@ export async function syncConfiguredProviders(options: {
         candlesSynced: 0,
         macroSynced: 0,
         symbolsUpdated: [],
-        message: 'FRED_API_KEY not set (Pass includePublicMacro=true for no-key Public CSV).',
+        message: 'FRED_API_KEY not set and the no-key public CSV is disabled (includePublicMacro=false / FRED_PUBLIC_CSV_ENABLED=false).',
       });
     }
   }

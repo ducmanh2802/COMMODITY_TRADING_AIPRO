@@ -175,7 +175,15 @@ export async function fetchFasExportSales(
   }
   try {
     const res = await fetchFn(fasUrl(c, my), { headers: { API_KEY: key }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) return unavailable(fasBase(c, my, fetchedAt), `FAS HTTP ${res.status}`);
+    if (!res.ok) {
+      const hint =
+        res.status >= 500
+          ? ' (USDA FAS server error; the key is accepted but the OpenData service is failing, retry later)'
+          : res.status === 403 || res.status === 401
+            ? ' (FAS_API_KEY rejected)'
+            : '';
+      return unavailable(fasBase(c, my, fetchedAt), `FAS HTTP ${res.status}${hint}`);
+    }
     return parseFasExportSales(await res.json(), c, my, now, fetchedAt);
   } catch (err) {
     return unavailable(fasBase(c, my, fetchedAt), `FAS request failed: ${errMessage(err, key)}`);
