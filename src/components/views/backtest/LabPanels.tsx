@@ -3,6 +3,8 @@ import { toUserError, type UserError } from '../../common/friendlyError';
 import { useMemo, useState } from 'react';
 import { FlaskConical, Shuffle } from 'lucide-react';
 import { fmtFixed, fmtNum, useT } from '../../../i18n';
+import type { TKey } from '../../../i18n/vi';
+import { engineErrorKey } from '../../../shared/utils/engineError';
 import { EquityChart } from '../../ui/viz/EquityChart';
 import { BandChart } from '../../ui/viz/BandChart';
 import { Histogram } from '../../ui/viz/Histogram';
@@ -239,7 +241,7 @@ export function WalkForwardSection({
 
       {error && <ErrorNote error={error} className="text-xs text-[var(--warning)] break-words" />}
 
-      {res && !res.valid && <p role="alert" className="text-xs text-[var(--warning)]">{res.error}</p>}
+      {res && !res.valid && <p role="alert" className="text-xs text-[var(--warning)]">{t(engineErrorKey(res.error) as TKey)}</p>}
 
       {res && res.valid && of && (
         <div className="space-y-4">

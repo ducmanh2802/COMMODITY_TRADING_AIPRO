@@ -144,3 +144,12 @@ test('incomplete trailing candle is excluded', () => {
   assert.equal(a.lastClose, b.lastClose);
   assert.deepEqual(a.vote, b.vote);
 });
+
+test('analyzeTrendOutlook: stable reasonCode alongside English reason', () => {
+  const none = analyzeTrendOutlook([], 'GC', 'COMEX', 'D1');
+  assert.equal(none.reasonCode, 'NO_CANDLES');
+  assert.match(none.reason ?? '', /No candles provided/);
+  const few = analyzeTrendOutlook(makeSeries([1, 2, 3, 4, 5].map((n) => 100 + n)), 'GC', 'COMEX', 'D1');
+  assert.equal(few.reasonCode, 'TOO_FEW_BARS');
+  assert.match(few.reason ?? '', /Not enough closed candles/);
+});

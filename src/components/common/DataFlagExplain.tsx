@@ -131,7 +131,7 @@ export function FlagPopoverTrigger({ flags, label, className, children }: { flag
         data-testid="data-flag-trigger"
         onClick={() => setOpen((v) => !v)}
         onKeyDown={onKeyDown}
-        className={`${className} cursor-pointer underline decoration-dotted underline-offset-2 max-md:min-h-10 max-md:min-w-10 max-md:justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`}
+        className={`${className} cursor-pointer underline decoration-dotted underline-offset-2 max-lg:min-h-10 max-lg:min-w-10 max-lg:justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]`}
       >
         {children}
       </span>

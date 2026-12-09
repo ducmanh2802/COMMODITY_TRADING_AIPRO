@@ -139,6 +139,13 @@ async function startServer(): Promise<void> {
     };
     console.log(`Push/email notifications enabled (push=${!!channels.push}, email=${!!channels.email}).`);
   }
+  // B4: trend-change push alerts reuse the push channel and the cached D1 trend board (only with VAPID env).
+  let trendAlertJob: (() => Promise<unknown>) | null = null;
+  const getTrendRows = app.locals.getTrendBoardRows as (() => Promise<import('./src/shared/types/analysis.ts').TrendBoardRow[]>) | undefined;
+  if (channels?.push && getTrendRows) {
+    const { runTrendAlertCheck } = await import('./server/services/notify/trendAlerts.ts');
+    trendAlertJob = () => runTrendAlertCheck({ store: channels.store, push: channels.push, getRows: getTrendRows });
+  }
   const { isAutoSyncEnabled, AutoSyncService, buildAutoSyncTasks } = await import('./server/services/autoSync.ts');
   const autoSyncOn = isAutoSyncEnabled();
   if (isSchedulerEnabled()) {
@@ -169,6 +176,7 @@ async function startServer(): Promise<void> {
           dbBackupIntervalHours: readBackupConfig()?.intervalHours,
           channelZones: channelJobs?.zones ?? null,
           channelRadar: channelJobs?.radar ?? null,
+          trendAlerts: trendAlertJob,
           macro,
           fredSync: fred?.syncMacroSeries ? () => fred.syncMacroSeries!() : null,
           // With auto-sync on, the auto-sync Yahoo task (30 min) replaces this 12 h job to avoid double runs.

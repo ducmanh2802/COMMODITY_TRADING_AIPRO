@@ -590,7 +590,9 @@ test('GET /api/analysis/trend-outlook returns vote, base rates, range, levels; 4
     // no verified candles for this instrument -> honest 422
     const none = await fetch(`${baseUrl}/api/analysis/trend-outlook?symbol=CL&timeframe=D1`);
     assert.equal(none.status, 422);
-    assert.equal((await none.json()).error, 'INSUFFICIENT_DATA');
+    const noneBody = await none.json();
+    assert.equal(noneBody.error, 'INSUFFICIENT_DATA');
+    assert.equal(noneBody.reasonCode, 'NO_CANDLES');
   });
 });
 

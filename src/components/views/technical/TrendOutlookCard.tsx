@@ -11,6 +11,7 @@ import type {
 import type { MarketCandle } from '../../../shared/types/market';
 import { fmtFixed, fmtNum, useT } from '../../../i18n';
 import type { TKey } from '../../../i18n/vi';
+import { trendReasonKey } from '../../../shared/utils/trendReason';
 import { toUserError, type UserError } from '../../common/friendlyError';
 import { ErrorNote } from '../../common/ErrorNote';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
@@ -431,13 +432,13 @@ export function TrendOutlookCard({ symbol, timeframe, candles, reloadKey = 0 }: 
         );
         if (res.status === 422) {
           const body = await res.json().catch(() => null);
-          if (!cancelled) setState({ kind: 'empty', reason: typeof body?.message === 'string' ? body.message : null });
+          if (!cancelled) setState({ kind: 'empty', reason: body?.reasonCode ?? null });
           return;
         }
         if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { httpStatus: res.status });
         const data = (await res.json()) as TrendOutlookResponse;
         if (!data?.outlook?.vote) {
-          if (!cancelled) setState({ kind: 'empty', reason: data?.outlook?.reason ?? null });
+          if (!cancelled) setState({ kind: 'empty', reason: data?.outlook?.reasonCode ?? null });
           return;
         }
         if (!cancelled) setState({ kind: 'ok', data });
@@ -486,7 +487,8 @@ export function TrendOutlookCard({ symbol, timeframe, candles, reloadKey = 0 }: 
       {state.kind === 'empty' && (
         <div className="py-4 text-center space-y-2" data-testid="tro-empty">
           <p className="text-sm font-semibold text-[var(--text-strong)]">{t('tro.empty.title')}</p>
-          <p className="text-xs text-[var(--text)]/70">{t('tro.empty.hint')}</p>
+          <p className="text-xs text-[var(--text)]/70">{state.reason ? t(trendReasonKey(state.reason) as TKey) : t('tro.empty.hint')}</p>
+          {state.reason && <p className="text-xs text-[var(--text)]/70">{t('tro.empty.hint')}</p>}
           <button
             type="button"
             onClick={() => setActiveModule('charts')}

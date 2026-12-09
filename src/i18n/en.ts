@@ -84,6 +84,8 @@ import * as tradeperf from './dict/tradeperf';
 import * as advanced from './dict/advanced';
 import * as trendoutlook from './dict/trendoutlook';
 import * as trendboard from './dict/trendboard';
+import * as trendalert from './dict/trendalert';
+import * as trendreason from './dict/trendreason';
 import * as datahealth2 from './dict/datahealth2';
 import type { TKey } from './vi';
 
@@ -175,5 +177,7 @@ export const en: Record<TKey, string> = {
   ...advanced.en,
   ...trendoutlook.en,
   ...trendboard.en,
+  ...trendalert.en,
+  ...trendreason.en,
   ...datahealth2.en,
 };

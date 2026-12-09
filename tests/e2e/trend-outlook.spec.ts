@@ -200,9 +200,11 @@ test('low sample shows a visible warning', async ({ page }) => {
 
 test('422 shows the friendly empty state with a link to Charts', async ({ page }) => {
   await open(page, (route) =>
-    route.fulfill({ status: 422, json: { error: 'INSUFFICIENT_DATA', message: 'x', status: 'UNAVAILABLE', completeCandleCount: 3 } }),
+    route.fulfill({ status: 422, json: { error: 'INSUFFICIENT_DATA', message: 'Not enough closed candles (3 < 60) for a trend outlook.', reasonCode: 'TOO_FEW_BARS', status: 'INVALID', completeCandleCount: 3 } }),
   );
   const empty = page.getByTestId('tro-empty');
+  await expect(empty).toContainText('Chưa đủ nến đã đóng');
+  await expect(empty).not.toContainText('Not enough closed candles');
   await expect(empty).toContainText('Chưa đủ dữ liệu đã xác minh');
   await expect(empty).toContainText('hãy nhập dữ liệu ở Biểu đồ');
   await expect(page.getByTestId('tro-gauge')).toHaveCount(0);

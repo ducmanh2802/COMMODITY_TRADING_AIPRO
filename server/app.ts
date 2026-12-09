@@ -17,7 +17,7 @@ import { registerMarketPulseRoutes } from './routes/marketPulse.ts';
 import { registerTodayRoutes } from './routes/today.ts';
 import { registerDriversRoutes } from './routes/drivers.ts';
 import { registerRadarRoutes } from './routes/radar.ts';
-import { registerTrendBoardRoutes } from './routes/trendBoard.ts';
+import { buildTrendBoard, registerTrendBoardRoutes } from './routes/trendBoard.ts';
 import { registerNotifyRoutes } from './routes/notify.ts';
 import { registerContestRoutes } from './routes/contest.ts';
 import { registerPaperReviewRoutes } from './routes/paperReview.ts';
@@ -1184,6 +1184,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         res.status(422).json({
           error: 'INSUFFICIENT_DATA',
           message: outlook.reason ?? candleRes.reason ?? 'Not enough verified candles for a trend outlook.',
+          reasonCode: outlook.reasonCode ?? 'NO_INSTRUMENT_DATA',
           status: outlook.status,
           completeCandleCount: outlook.completeCandleCount,
         });
@@ -1206,6 +1207,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     loadCandles: loadCandlesForRoute,
     limiter: trendBoardLimiter,
   });
+  // B4: the trend-change push job reads the same D1 board (rows only; computed on demand, never writes market data).
+  app.locals.getTrendBoardRows = async () =>
+    (await buildTrendBoard({ listInstruments: () => instrumentRepository.list({}), loadCandles: loadCandlesForRoute }, 'D1')).rows;
 
   // Phase 4: Deterministic Strategy Engine
   app.get('/api/strategies', (_req: Request, res: Response) => {

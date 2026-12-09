@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Minus, RefreshCw } from 'lucide-react';
 import type { TrendBoardResponse, TrendBoardRow, TrendLabel, TrendRuleDirection } from '../../../shared/types/analysis';
+import { trendReasonKey } from '../../../shared/utils/trendReason';
 import { explainTrendRow, SMALL_EDGE_PP } from '../../../shared/utils/trendExplain';
 import { fmtFixed, useI18n } from '../../../i18n';
 import type { TKey } from '../../../i18n/vi';
@@ -98,7 +99,6 @@ function Row({ row, open, onToggle }: { row: TrendBoardRow; open: boolean; onTog
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={t(open ? 'tbd.collapse' : 'tbd.expand', { symbol: row.symbol })}
         onClick={onToggle}
         className="w-full min-h-12 text-left p-3 grid gap-3 grid-cols-1 md:grid-cols-[minmax(0,12rem)_9.5rem_auto_minmax(0,1fr)_7rem_9rem] md:items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded-lg"
       >
@@ -152,7 +152,7 @@ function Row({ row, open, onToggle }: { row: TrendBoardRow; open: boolean; onTog
             </span>
           </>
         ) : (
-          <span className="md:col-span-5 text-xs text-[var(--muted)]" data-testid="tbd-reason">{row.reason}</span>
+          <span className="md:col-span-5 text-xs text-[var(--muted)]" data-testid="tbd-reason">{t(trendReasonKey(row.reasonCode) as TKey)}</span>
         )}
       </button>
 

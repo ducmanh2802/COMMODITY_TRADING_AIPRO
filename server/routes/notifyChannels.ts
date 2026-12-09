@@ -42,6 +42,18 @@ function parseZones(raw: unknown): Array<{ symbol: string; zone: WatchZone }> | 
   return out;
 }
 
+/** null/absent -> null (off); malformed -> undefined; otherwise unique valid symbols. */
+function parseTrendSymbols(raw: unknown): string[] | null | undefined {
+  if (raw === null || raw === undefined) return null;
+  if (!Array.isArray(raw) || raw.length > MAX_ITEMS) return undefined;
+  const out = new Set<string>();
+  for (const it of raw) {
+    if (typeof it !== 'string' || !SYMBOL_RE.test(it.trim())) return undefined;
+    out.add(it.trim());
+  }
+  return [...out];
+}
+
 const page = (title: string, msg: string): string =>
   `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>${title}</h1><p>${msg}</p></body></html>`;
 
@@ -68,13 +80,17 @@ export function registerChannelRoutes(app: Express, options: ChannelRouteOptions
 
   app.post('/api/notify/push/subscribe', lim(20), (req: Request, res: Response) => {
     if (!channels?.push) return pushOff(res);
-    const b = (req.body ?? {}) as { subscription?: unknown; zones?: unknown; radar?: unknown };
+    const b = (req.body ?? {}) as { subscription?: unknown; zones?: unknown; radar?: unknown; trendAlerts?: unknown; trendSymbols?: unknown; lang?: unknown };
     if (!isValidPushSubscription(b.subscription)) return res.status(400).json({ error: 'BAD_SUBSCRIPTION', message: 'Invalid push subscription.' });
     const zones = parseZones(b.zones);
     if (!zones) return res.status(400).json({ error: 'BAD_ITEMS', message: 'Invalid zones.' });
     const ok = channels.store.upsertPush(b.subscription, b.radar === true, zones, now());
     if (!ok) return res.status(429).json({ error: 'TOO_MANY', message: 'Too many subscriptions.' });
-    res.json({ ok: true, synced: zones.length });
+    // B4: trend-change alert is opt-in (default off); `trendAlerts: true` + the watched symbols turn it on.
+    const trend = parseTrendSymbols(b.trendAlerts === true ? b.trendSymbols : null);
+    if (trend === undefined) return res.status(400).json({ error: 'BAD_ITEMS', message: 'Invalid trendSymbols.' });
+    channels.store.setPushTrend(b.subscription.endpoint, trend, b.lang === 'en' ? 'en' : 'vi');
+    res.json({ ok: true, synced: zones.length, trendAlerts: !!trend && trend.length > 0 });
   });
 
   app.post('/api/notify/push/unsubscribe', lim(20), (req: Request, res: Response) => {

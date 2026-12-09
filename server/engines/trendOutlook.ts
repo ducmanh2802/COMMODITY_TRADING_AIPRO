@@ -21,6 +21,7 @@ import type {
   TrendStrength,
   TrendVote,
 } from '../../src/shared/types/analysis.ts';
+import type { TrendReasonCode } from '../../src/shared/utils/trendReason.ts';
 import { validateCandleSeries } from '../../src/shared/utils/validation.ts';
 import {
   calculateADX,
@@ -316,6 +317,7 @@ export function analyzeTrendOutlook(
   const empty = (
     status: TrendOutlook['status'],
     reason: string,
+    reasonCode: TrendReasonCode,
     extra: Partial<TrendOutlook> = {}
   ): TrendOutlook => ({
     symbol,
@@ -323,6 +325,7 @@ export function analyzeTrendOutlook(
     timeframe,
     status,
     reason,
+    reasonCode,
     candleCount: 0,
     completeCandleCount: 0,
     hasIncompleteTrailingCandle: false,
@@ -338,7 +341,11 @@ export function analyzeTrendOutlook(
 
   const validation = validateCandleSeries(rawCandles);
   if (!validation.valid) {
-    return empty(validation.status, validation.errors.join('; ') || 'DATA_UNAVAILABLE - No valid candles.');
+    return empty(
+      validation.status,
+      validation.errors.join('; ') || 'DATA_UNAVAILABLE - No valid candles.',
+      rawCandles.length === 0 ? 'NO_CANDLES' : 'INVALID_CANDLES'
+    );
   }
   const hasIncompleteTrailingCandle =
     validation.validCandles.length > 0 && !validation.validCandles[validation.validCandles.length - 1].isComplete;
@@ -352,6 +359,7 @@ export function analyzeTrendOutlook(
     return empty(
       'INVALID',
       `Not enough closed candles (${closed.length} < ${MIN_OUTLOOK_BARS}) for a trend outlook.`,
+      'TOO_FEW_BARS',
       counts
     );
   }

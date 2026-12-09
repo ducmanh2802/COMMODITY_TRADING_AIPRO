@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useT } from '../../i18n';
+import { getLang, useT } from '../../i18n';
 import { useWatchlist } from './watchlistStore';
 
 const box = 'bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 space-y-2 text-sm text-[var(--text)]';
-const btn = 'min-h-[36px] px-3 rounded-lg border border-[var(--border)] text-[var(--text-strong)]';
+const btn = 'min-h-10 px-3 rounded-lg border border-[var(--border)] text-[var(--text-strong)]';
 const post = (path: string, body: unknown) =>
   fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -11,6 +11,22 @@ function keyToBytes(b64: string): Uint8Array {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+const TREND_KEY = 'ctap.trendAlert';
+function readTrendPref(): boolean {
+  try {
+    return localStorage.getItem(TREND_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function writeTrendPref(v: boolean): void {
+  try {
+    localStorage.setItem(TREND_KEY, v ? '1' : '0');
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 const pushSupported = (): boolean => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -22,7 +38,12 @@ function PushCard() {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [on, setOn] = useState(false);
   const [radar, setRadar] = useState(false);
+  const [trend, setTrend] = useState(readTrendPref);
   const [msg, setMsg] = useState<string | null>(null);
+  const trendBody = useCallback(
+    (on: boolean) => ({ trendAlerts: on, trendSymbols: items.map((i) => i.instrumentId), lang: getLang() === 'en' ? 'en' : 'vi' }),
+    [items],
+  );
   const zones = useCallback(() => items.map((i) => ({ instrumentId: i.instrumentId, zone: i.zone })), [items]);
 
   useEffect(() => {
@@ -46,20 +67,20 @@ function PushCard() {
   }, []);
 
   const sync = useCallback(
-    async (rad: boolean) => {
+    async (rad: boolean, tr: boolean) => {
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
-      if (sub) await post('/api/notify/push/subscribe', { subscription: sub.toJSON(), zones: zones(), radar: rad }).catch(() => undefined);
+      if (sub) await post('/api/notify/push/subscribe', { subscription: sub.toJSON(), zones: zones(), radar: rad, ...trendBody(tr) }).catch(() => undefined);
     },
-    [zones],
+    [zones, trendBody],
   );
 
   // Re-sync (debounced) when the watchlist changes while push is on.
   useEffect(() => {
     if (!on) return;
-    const id = setTimeout(() => void sync(radar), 800);
+    const id = setTimeout(() => void sync(radar, trend), 800);
     return () => clearTimeout(id);
-  }, [on, radar, sync]);
+  }, [on, radar, trend, sync]);
 
   if (configured === null) return null;
   if (!configured)
@@ -81,7 +102,7 @@ function PushCard() {
       const sub =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) as BufferSource }));
-      const r = await post('/api/notify/push/subscribe', { subscription: sub.toJSON(), zones: zones(), radar });
+      const r = await post('/api/notify/push/subscribe', { subscription: sub.toJSON(), zones: zones(), radar, ...trendBody(trend) });
       if (!r.ok) return setMsg(t('push.error'));
       setOn(true);
     } catch {
@@ -112,6 +133,27 @@ function PushCard() {
             <input type="checkbox" checked={radar} onChange={(e) => setRadar(e.target.checked)} />
             {t('push.radar')}
           </label>
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 min-h-10">
+              <input
+                type="checkbox"
+                data-testid="tal-toggle"
+                className="size-5"
+                checked={trend}
+                disabled={items.length === 0}
+                onChange={(e) => {
+                  setTrend(e.target.checked);
+                  writeTrendPref(e.target.checked);
+                }}
+              />
+              {t('tal.toggle')}
+            </label>
+            <p className="text-xs text-[var(--muted)]">{items.length === 0 ? t('tal.empty') : t('tal.hint')}</p>
+            <details className="text-xs text-[var(--muted)]">
+              <summary className="cursor-pointer min-h-10 flex items-center">{t('tal.details')}</summary>
+              <p>{t('tal.explain')}</p>
+            </details>
+          </div>
           <button type="button" className={btn} onClick={() => void disable()}>
             {t('push.disable')}
           </button>

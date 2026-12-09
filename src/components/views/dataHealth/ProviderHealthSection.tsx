@@ -108,7 +108,11 @@ export function ProviderHealthSection() {
             const nextRel = relText(p.nextAutoSyncAt, now, t);
             const rawMsg = p.lastResult?.message || p.lastError || p.message || null;
             const tr = translateProviderMessage(p.lastResult?.message ?? p.lastError ?? p.message);
-            const trText = tr ? t(tr.key as 'dh2.msg.noKey', tr.params) : null;
+            const trText = tr
+              ? t(tr.key as 'dh2.msg.noKey', tr.params)
+              : rawMsg
+                ? t(status === 'ERROR' || status === 'PAUSED' ? 'dh2.msg.unknownErr' : 'dh2.msg.unknownOk')
+                : null;
             const candles = candlesStoredFor(datasets, p.providerId);
             return (
               <li
@@ -168,12 +172,12 @@ export function ProviderHealthSection() {
                 <div className="text-xs space-y-1">
                   <p className="text-[var(--text)]/55">{t('dh2.card.result')}</p>
                   <p className={status === 'ERROR' || status === 'PAUSED' ? 'text-[var(--warning)]' : 'text-[var(--text-strong)]'} data-testid={`dh2-msg-${p.providerId}`}>
-                    {trText ?? (rawMsg ? rawMsg : t('dh2.card.noResult'))}
+                    {trText ?? t('dh2.card.noResult')}
                   </p>
                   <p className="text-[11px] text-[var(--text)]/60 tabular-nums">{candles > 0 ? t('dh2.card.candles', { n: candles }) : t('dh2.card.noCandles')}</p>
                 </div>
 
-                {tr && rawMsg && (
+                {rawMsg && (
                   <details className="text-xs">
                     <summary className="min-h-10 inline-flex items-center cursor-pointer text-[var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded">
                       {t('dh2.card.detailSummary')}

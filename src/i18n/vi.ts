@@ -84,6 +84,8 @@ import * as tradeperf from './dict/tradeperf';
 import * as advanced from './dict/advanced';
 import * as trendoutlook from './dict/trendoutlook';
 import * as trendboard from './dict/trendboard';
+import * as trendalert from './dict/trendalert';
+import * as trendreason from './dict/trendreason';
 import * as datahealth2 from './dict/datahealth2';
 
 /** Vietnamese dictionary (default language). Source of truth for translation keys. */
@@ -174,6 +176,8 @@ export const vi = {
   ...advanced.vi,
   ...trendoutlook.vi,
   ...trendboard.vi,
+  ...trendalert.vi,
+  ...trendreason.vi,
   ...datahealth2.vi,
 };
 

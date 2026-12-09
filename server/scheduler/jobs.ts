@@ -60,6 +60,8 @@ export interface SchedulerDeps {
   /** T101: Web Push / email zone + radar checks every 5 min; only passed when VAPID or SMTP env is set. */
   channelZones?: (() => Promise<unknown>) | null;
   channelRadar?: (() => Promise<unknown>) | null;
+  /** B4: opt-in trend-label-change push alerts (hourly, only with VAPID env); change detection needs a new closed D1 bar. */
+  trendAlerts?: (() => Promise<unknown>) | null;
   /** T53: SQLite -> GCS backup; only passed when GCS_BACKUP_BUCKET is set. */
   dbBackup?: (() => Promise<unknown>) | null;
   dbBackupIntervalHours?: number;
@@ -241,6 +243,17 @@ export function buildSchedulerJobs(deps: SchedulerDeps): SchedulerJob[] {
       id: 'channel-radar',
       description: 'Web Push: new Radar events (every 5 min, only with VAPID env)',
       next: (n) => new Date(n.getTime() + 5 * MIN),
+      async run() {
+        await run();
+      },
+    });
+  }
+  if (deps.trendAlerts) {
+    const run = deps.trendAlerts;
+    jobs.push({
+      id: 'trend-alerts',
+      description: 'Web Push: trend label change on watched symbols, only between closed D1 bars, max 1 per symbol per day (hourly, only with VAPID env)',
+      next: (n) => new Date(n.getTime() + HOUR),
       async run() {
         await run();
       },

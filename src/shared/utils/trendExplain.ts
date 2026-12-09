@@ -1,3 +1,5 @@
+import { trendReasonKey } from './trendReason';
+import { vi as reasonVi, en as reasonEn } from '../../i18n/dict/trendreason';
 /**
  * Plain-language explanation of one trend-board row (rule based, NOT AI).
  * Describes the current state and what happened historically after similar states; never buy/sell advice.
@@ -164,6 +166,12 @@ function historySentence(row: TrendBoardRow, lang: ExplainLang): string {
   return `${head} ${verdict}${low}`;
 }
 
+/** Plain-language reason from the machine code; never the raw English engine text. */
+function reasonText(row: TrendBoardRow, lang: ExplainLang): string {
+  const k = trendReasonKey(row.reasonCode);
+  return (lang === 'vi' ? reasonVi : reasonEn)[k].replace(/\.$/, '').toLowerCase();
+}
+
 export function explainTrendRow(row: TrendBoardRow, lang: ExplainLang = 'vi'): TrendExplanation {
   const vi = lang === 'vi';
   const sections: ExplainSection[] = [];
@@ -172,8 +180,8 @@ export function explainTrendRow(row: TrendBoardRow, lang: ExplainLang = 'vi'): T
     sections.push({
       id: 'trend',
       text: vi
-        ? `Chưa có phân tích cho ${row.symbol}: ${row.reason ?? 'chưa đủ dữ liệu đã xác minh'}. Hệ thống không tự bịa số liệu.`
-        : `No analysis for ${row.symbol}: ${row.reason ?? 'not enough verified data'}. Numbers are never made up.`,
+        ? `Chưa có phân tích cho ${row.symbol}: ${reasonText(row, 'vi')}. Hệ thống không tự bịa số liệu.`
+        : `No analysis for ${row.symbol}: ${reasonText(row, 'en')}. Numbers are never made up.`,
     });
     return { sections, text: sections.map((s) => s.text).join(' ') };
   }

@@ -36,6 +36,7 @@ export async function buildTrendRow(
     timeframe: tf,
     hasData: false,
     reason: null,
+    reasonCode: null,
     status: 'UNAVAILABLE',
     sourceQuality: null,
     source: null,
@@ -61,6 +62,7 @@ export async function buildTrendRow(
         ...base,
         status: outlook.status,
         reason: outlook.reason ?? res.reason ?? 'Not enough verified candles for a trend outlook.',
+        reasonCode: outlook.reasonCode ?? 'NO_INSTRUMENT_DATA',
         completeCandleCount: outlook.completeCandleCount,
         source,
       };
@@ -86,7 +88,7 @@ export async function buildTrendRow(
       swingLow: outlook.keyLevels?.lastSwingLow?.price ?? null,
     };
   } catch (err) {
-    return { ...base, reason: `DATA_UNAVAILABLE - ${err instanceof Error ? err.message : 'load failed'}` };
+    return { ...base, reason: `DATA_UNAVAILABLE - ${err instanceof Error ? err.message : 'load failed'}`, reasonCode: 'LOAD_FAILED' };
   }
 }
 

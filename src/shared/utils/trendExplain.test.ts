@@ -79,9 +79,10 @@ test('never phrased as advice; missing data is not fabricated', () => {
   assert.match(vi, /không phải dự báo hay khuyến nghị/);
   const en = explainTrendRow(row(), 'en').text;
   assert.doesNotMatch(en, /\b(you should|buy now|sell now)\b/i);
-  const none = explainTrendRow(row({ hasData: false, vote: null, baseRates: null, reason: 'DATA_UNAVAILABLE - none' }), 'vi');
+  const none = explainTrendRow(row({ hasData: false, vote: null, baseRates: null, reason: 'DATA_UNAVAILABLE - none', reasonCode: 'TOO_FEW_BARS' }), 'vi');
   assert.equal(none.sections.length, 1);
-  assert.match(none.text, /DATA_UNAVAILABLE - none/);
+  assert.match(none.text, /chưa đủ nến đã đóng/);
+  assert.doesNotMatch(none.text, /DATA_UNAVAILABLE/);
   assert.doesNotMatch(none.text, /\d%/);
 });
 

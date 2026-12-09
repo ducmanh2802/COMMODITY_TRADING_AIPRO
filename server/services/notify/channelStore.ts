@@ -72,6 +72,8 @@ export class ChannelStore {
       CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, radar INTEGER NOT NULL, created_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS push_zones (endpoint TEXT NOT NULL, symbol TEXT NOT NULL, zone TEXT NOT NULL, in_zone INTEGER, PRIMARY KEY (endpoint, symbol));
       CREATE TABLE IF NOT EXISTS push_radar (endpoint TEXT PRIMARY KEY, snapshot TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS push_trend (endpoint TEXT PRIMARY KEY, symbols TEXT NOT NULL, lang TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS push_trend_state (endpoint TEXT NOT NULL, symbol TEXT NOT NULL, label TEXT NOT NULL, bar_ts TEXT NOT NULL, alert_day TEXT, PRIMARY KEY (endpoint, symbol));
       CREATE TABLE IF NOT EXISTS email_subs (email TEXT PRIMARY KEY, confirm_token TEXT NOT NULL, unsub_token TEXT NOT NULL, confirmed INTEGER NOT NULL, created_at INTEGER NOT NULL, last_confirm_sent INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS email_zones (email TEXT NOT NULL, symbol TEXT NOT NULL, zone TEXT NOT NULL, in_zone INTEGER, PRIMARY KEY (email, symbol));
       CREATE TABLE IF NOT EXISTS email_sent (email TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (email, day));
@@ -106,7 +108,7 @@ export class ChannelStore {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM push_subs').get() as { n: number }).n;
   }
   removePush(endpoint: string): void {
-    for (const t of ['push_subs', 'push_zones', 'push_radar']) this.db.prepare(`DELETE FROM ${t} WHERE endpoint = ?`).run(endpoint);
+    for (const t of ['push_subs', 'push_zones', 'push_radar', 'push_trend', 'push_trend_state']) this.db.prepare(`DELETE FROM ${t} WHERE endpoint = ?`).run(endpoint);
   }
   hasPush(endpoint: string): boolean {
     return !!this.db.prepare('SELECT 1 AS x FROM push_subs WHERE endpoint = ?').get(endpoint);
@@ -127,6 +129,41 @@ export class ChannelStore {
   }
   setPushRadar(endpoint: string, snapshot: string): void {
     this.db.prepare('INSERT OR REPLACE INTO push_radar (endpoint, snapshot) VALUES (?, ?)').run(endpoint, snapshot);
+  }
+
+  getPushSub(endpoint: string): PushSubscriptionJson | null {
+    const r = this.db.prepare('SELECT endpoint, p256dh, auth FROM push_subs WHERE endpoint = ?').get(endpoint) as { endpoint: string; p256dh: string; auth: string } | undefined;
+    return r ? { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } } : null;
+  }
+
+  // ---- B4 trend-change alerts (opt-in per push subscription) ----
+  /** symbols = null or [] switches the alert off and forgets its state. Baselines of kept symbols survive. */
+  setPushTrend(endpoint: string, symbols: string[] | null, lang: 'vi' | 'en'): void {
+    if (!symbols || symbols.length === 0) {
+      this.db.prepare('DELETE FROM push_trend WHERE endpoint = ?').run(endpoint);
+      this.db.prepare('DELETE FROM push_trend_state WHERE endpoint = ?').run(endpoint);
+      return;
+    }
+    this.db.prepare('INSERT OR REPLACE INTO push_trend (endpoint, symbols, lang) VALUES (?, ?, ?)').run(endpoint, JSON.stringify(symbols), lang);
+    const keep = new Set(symbols);
+    for (const r of this.db.prepare('SELECT symbol FROM push_trend_state WHERE endpoint = ?').all(endpoint) as Array<{ symbol: string }>) {
+      if (!keep.has(r.symbol)) this.db.prepare('DELETE FROM push_trend_state WHERE endpoint = ? AND symbol = ?').run(endpoint, r.symbol);
+    }
+  }
+  getPushTrend(endpoint: string): { symbols: string[]; lang: 'vi' | 'en' } | null {
+    const r = this.db.prepare('SELECT symbols, lang FROM push_trend WHERE endpoint = ?').get(endpoint) as { symbols: string; lang: string } | undefined;
+    return r ? { symbols: JSON.parse(r.symbols) as string[], lang: r.lang === 'en' ? 'en' : 'vi' } : null;
+  }
+  listPushTrend(): Array<{ endpoint: string; symbols: string[]; lang: 'vi' | 'en' }> {
+    const rows = this.db.prepare('SELECT endpoint, symbols, lang FROM push_trend').all() as Array<{ endpoint: string; symbols: string; lang: string }>;
+    return rows.map((r) => ({ endpoint: r.endpoint, symbols: JSON.parse(r.symbols) as string[], lang: r.lang === 'en' ? 'en' : 'vi' }));
+  }
+  getTrendState(endpoint: string, symbol: string): { label: 'UP' | 'DOWN' | 'SIDEWAYS'; barTs: string; alertDay: string | null } | null {
+    const r = this.db.prepare('SELECT label, bar_ts, alert_day FROM push_trend_state WHERE endpoint = ? AND symbol = ?').get(endpoint, symbol) as { label: 'UP' | 'DOWN' | 'SIDEWAYS'; bar_ts: string; alert_day: string | null } | undefined;
+    return r ? { label: r.label, barTs: r.bar_ts, alertDay: r.alert_day } : null;
+  }
+  setTrendState(endpoint: string, symbol: string, st: { label: 'UP' | 'DOWN' | 'SIDEWAYS'; barTs: string; alertDay: string | null }): void {
+    this.db.prepare('INSERT OR REPLACE INTO push_trend_state (endpoint, symbol, label, bar_ts, alert_day) VALUES (?, ?, ?, ?, ?)').run(endpoint, symbol, st.label, st.barTs, st.alertDay);
   }
 
   // ---- email ----

@@ -1,4 +1,5 @@
 import type { DataQualityStatus, SourceQualityLabel } from './market';
+import type { TrendReasonCode } from '../utils/trendReason';
 import type { ExchangeCode, InstrumentDefinition, ProductCategory, Timeframe, TradingStyle } from './instrument';
 
 export type MarketDirection = 'BULLISH' | 'BEARISH' | 'SIDEWAYS' | 'UNCERTAIN';
@@ -230,6 +231,8 @@ export interface TrendOutlook {
   timeframe: Timeframe;
   status: DataQualityStatus;
   reason?: string;
+  /** Stable machine code for `reason` (English text is for logs); the UI translates it. */
+  reasonCode?: TrendReasonCode;
   candleCount: number;
   completeCandleCount: number;
   hasIncompleteTrailingCandle: boolean;
@@ -288,6 +291,7 @@ export interface TrendBoardRow {
   /** false: no usable verified candles; `reason` says why and no number is invented. */
   hasData: boolean;
   reason: string | null;
+  reasonCode?: TrendReasonCode | null;
   status: DataQualityStatus;
   /** 'UNOFFICIAL' for Yahoo-derived series, else null. */
   sourceQuality: 'UNOFFICIAL' | null;

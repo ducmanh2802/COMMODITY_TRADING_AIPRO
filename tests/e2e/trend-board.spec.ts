@@ -28,7 +28,7 @@ const BOARD = {
     voteRow('CL', 'Dầu thô (thử)', 'DOWN', -3, 70, 57, 759),
     voteRow('ZW', 'Lúa mì (thử)', 'SIDEWAYS', 0, 58, 57, 12),
     {
-      symbol: 'HO', exchange: 'TEST', name: 'Dầu sưởi (thử)', timeframe: 'D1', hasData: false, reason: 'DATA_UNAVAILABLE - Không có nến đã xác minh.',
+      symbol: 'HO', exchange: 'TEST', name: 'Dầu sưởi (thử)', timeframe: 'D1', hasData: false, reason: 'No candles provided.', reasonCode: 'NO_CANDLES',
       status: 'UNAVAILABLE', sourceQuality: null, source: null, rollUnadjusted: false, completeCandleCount: 0, lastClose: null, lastTimestamp: null,
       vote: null, baseRates: null, edgeH5: null, edgeH20: null, band20: null, swingHigh: null, swingLow: null,
     },
@@ -62,7 +62,8 @@ test('renders rows, chips, dots, honesty box and the no-data row', async ({ page
   await expect(page.getByTestId('tbd-row-GC')).toContainText('không chính thức');
   const nodata = page.getByTestId('tbd-nodata');
   await expect(nodata).toContainText('Chưa có dữ liệu (1)');
-  await expect(nodata.getByTestId('tbd-reason')).toContainText('DATA_UNAVAILABLE');
+  await expect(nodata.getByTestId('tbd-reason')).toContainText('Chưa có nến nào');
+  await expect(nodata).not.toContainText('No candles provided');
   expect(await rows.count()).toBeGreaterThanOrEqual(3);
 });
 
@@ -89,7 +90,7 @@ test('filters Tăng / Giảm / Đi ngang and sorts', async ({ page }) => {
 test('tap a row to expand the plain-language explanation, link opens technical view', async ({ page }) => {
   await open(page);
   const row = page.getByTestId('tbd-row-CL');
-  const btn = row.getByRole('button', { name: /Xem giải thích cho CL/ });
+  const btn = row.locator('button[aria-controls="tbd-panel-CL"]');
   await expect(btn).toHaveAttribute('aria-expanded', 'false');
   await btn.click();
   const panel = page.getByTestId('tbd-explain-CL');
@@ -97,8 +98,8 @@ test('tap a row to expand the plain-language explanation, link opens technical v
   await expect(panel).toContainText('70% số lần (mức bình thường 57%, n=759)');
   await expect(panel).toContainText('thường không kéo dài');
   await expect(panel).toContainText('không phải dự báo hay khuyến nghị');
-  await expect(row.getByRole('button', { name: /Thu gọn giải thích cho CL/ })).toHaveAttribute('aria-expanded', 'true');
-  await page.getByTestId('tbd-row-ZW').getByRole('button', { name: /Xem giải thích cho ZW/ }).click();
+  await expect(row.locator('button[aria-controls="tbd-panel-CL"]')).toHaveAttribute('aria-expanded', 'true');
+  await page.getByTestId('tbd-row-ZW').locator('button[aria-controls="tbd-panel-ZW"]').click();
   await expect(page.getByTestId('tbd-explain-ZW')).toContainText('Mẫu ít (n<30)');
   await expect(page.getByTestId('tbd-explain-CL')).toHaveCount(0);
   await page.getByTestId('tbd-explain-ZW').getByRole('button', { name: /Mở phân tích kỹ thuật ZW/ }).click();
@@ -135,13 +136,13 @@ test.describe('mobile 390px', () => {
 
   test('cards: no horizontal overflow, tap targets >= 40px', async ({ page }) => {
     await open(page);
-    await page.getByTestId('tbd-row-GC').getByRole('button', { name: /Xem giải thích cho GC/ }).click();
+    await page.getByTestId('tbd-row-GC').locator('button[aria-controls="tbd-panel-GC"]').click();
     await expect(page.getByTestId('tbd-explain-GC')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     for (const loc of [
       page.getByTestId('tbd-filter-UP'),
       page.getByTestId('tbd-sort-score'),
-      page.getByTestId('tbd-row-CL').getByRole('button', { name: /Xem giải thích cho CL/ }),
+      page.getByTestId('tbd-row-CL').locator('button[aria-controls="tbd-panel-CL"]'),
       page.getByRole('button', { name: /Mở phân tích kỹ thuật GC/ }),
     ]) {
       const box = await loc.boundingBox();

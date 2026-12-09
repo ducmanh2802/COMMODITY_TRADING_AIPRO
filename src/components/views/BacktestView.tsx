@@ -13,6 +13,7 @@ import { defaultsOf, type ParamDef } from './backtest/labGrid';
 import { ErrorNote } from '../common/ErrorNote';
 import { InsightBox, ToolPurposeBanner } from '../common/ToolGuideAndInsight';
 import { interpretBacktestMetrics } from '../../shared/utils/advancedInsights';
+import { engineErrorKey } from '../../shared/utils/engineError';
 
 type StrategyWithParams = StrategyDefinition & { params?: ParamDef[] };
 type RollMode = 'NONE' | 'CALENDAR' | 'INTERVAL';
@@ -412,7 +413,7 @@ export function BacktestView() {
         <div className="bg-[var(--surface)] border border-[var(--warning)]/40 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-mono font-semibold text-[var(--warning)]">{t('bt.unavailable')}</p>
-            <p className="text-xs text-[var(--text)]/80">{result.error}</p>
+            <p className="text-xs text-[var(--text)]/80">{t(engineErrorKey(result.error) as TKey)}</p>
           </div>
           <button
             type="button"
