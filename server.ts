@@ -139,6 +139,8 @@ async function startServer(): Promise<void> {
     };
     console.log(`Push/email notifications enabled (push=${!!channels.push}, email=${!!channels.email}).`);
   }
+  const { isAutoSyncEnabled, AutoSyncService, buildAutoSyncTasks } = await import('./server/services/autoSync.ts');
+  const autoSyncOn = isAutoSyncEnabled();
   if (isSchedulerEnabled()) {
     try {
       const registry = app.locals.providerRegistry as
@@ -169,8 +171,9 @@ async function startServer(): Promise<void> {
           channelRadar: channelJobs?.radar ?? null,
           macro,
           fredSync: fred?.syncMacroSeries ? () => fred.syncMacroSeries!() : null,
+          // With auto-sync on, the auto-sync Yahoo task (30 min) replaces this 12 h job to avoid double runs.
           yahooHistorySync:
-            (process.env.YAHOO_ENABLED ?? '').trim().toLowerCase() === 'true' && typeof app.locals.runYahooHistory === 'function'
+            !autoSyncOn && (process.env.YAHOO_ENABLED ?? '').trim().toLowerCase() === 'true' && typeof app.locals.runYahooHistory === 'function'
               ? () => app.locals.runYahooHistory()
               : null,
           yahooIntradaySync:
@@ -196,6 +199,19 @@ async function startServer(): Promise<void> {
     } catch (err) {
       logger.error('Scheduler failed to start (continuing without it)', { error: err instanceof Error ? err.message : 'unknown error' });
     }
+  }
+  // B3: per-provider auto-sync (Yahoo 30 min, Twelve Data 60 min, Alpha Vantage 8 h, EIA/USDA 12 h; see docs/DATA_SOURCES.md).
+  if (autoSyncOn) {
+    const { providerRegistry } = await import('./server/providers/registry.ts');
+    const autoSync = new AutoSyncService(
+      buildAutoSyncTasks({
+        syncAll: (opts) => providerRegistry.syncAll(opts),
+        runYahooHistory: typeof app.locals.runYahooHistory === 'function' ? () => app.locals.runYahooHistory() : null,
+      }),
+    );
+    app.locals.autoSync = autoSync;
+    autoSync.start();
+    logger.info('Auto-sync enabled (AUTO_SYNC_ENABLED=false to disable).');
   }
   if (isSchedulerEnabled()) {
     // Pre-compute scorecard / market-pulse / cycle overview after startup and then on a timer, so requests are served

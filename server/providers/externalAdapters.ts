@@ -2220,6 +2220,8 @@ export async function syncConfiguredProviders(options: {
   timeframe?: Timeframe;
   historicalRange?: YahooHistoryRange;
   includePublicMacro?: boolean;
+  /** Auto-sync: only run these providers (default: all). Skipped providers produce no outcome. */
+  only?: ProviderId[];
   twelveData: TwelveDataAdapter;
   fmp: FmpCommoditiesAdapter;
   alphaVantage: AlphaVantageAdapter;
@@ -2253,6 +2255,7 @@ export async function syncConfiguredProviders(options: {
    */
   const benchmarkPool: InstrumentDefinition[] = options.symbol ? instruments : await instrumentRepository.list();
 
+  const want = (id: ProviderId): boolean => !options.only || options.only.includes(id);
   const outcomes: SyncProviderOutcome[] = [];
   const persistence: PersistOutcome[] = [];
   let totalCandlesDatasetsAdded = 0;
@@ -2291,7 +2294,7 @@ export async function syncConfiguredProviders(options: {
   };
 
   // 1. Twelve Data sync (priority real-time/intraday OHLCV)
-  if (envPresent('TWELVEDATA_API_KEY')) {
+  if (want('TWELVE_DATA') && envPresent('TWELVEDATA_API_KEY')) {
     // Free (basic) plan: spot metals only, and never more symbols than the per-minute credit budget (1 credit each).
     const basic = twelveDataPlan() === 'basic';
     const budget = Math.max(1, twelveDataCreditsPerMinute() - 1); // keep 1 credit for the USD/VND quote
@@ -2342,7 +2345,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 2. Financial Modeling Prep (FMP) sync (D1 Futures/Spot)
-  if (envPresent('FMP_API_KEY')) {
+  if (want('FMP_COMMODITIES') && envPresent('FMP_API_KEY')) {
     const targets = instruments.filter((i) => Boolean(i.providerMappings?.fmpSymbol)).slice(0, 5);
     const updated: string[] = [];
     let lastErr: string | undefined;
@@ -2382,7 +2385,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 3. Alpha Vantage D1 Benchmark sync
-  if (envPresent('ALPHAVANTAGE_API_KEY')) {
+  if (want('ALPHA_VANTAGE') && envPresent('ALPHAVANTAGE_API_KEY')) {
     // Free quota is 25 requests/day: at most 3 calls per sync (WTI, BRENT, NATURAL_GAS), cached for hours.
     const targets = benchmarkPool
       .filter((i) => ALPHA_VANTAGE_DAILY_FUNCTIONS.has(i.providerMappings?.alphaVantageFunction ?? ''))
@@ -2425,7 +2428,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 4. U.S. EIA Open Data v2 sync (Energy inventories + daily spot)
-  if (envPresent('EIA_API_KEY')) {
+  if (want('EIA_ENERGY') && envPresent('EIA_API_KEY')) {
     const energyTargets = benchmarkPool.filter((i) => Boolean(i.providerMappings?.eiaSeriesType)).slice(0, 3);
     // EIA answers slowly: run the inventory + spot requests concurrently instead of one after another.
     const [invRes, spotResults] = await Promise.all([
@@ -2467,7 +2470,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 5. USDA NASS QuickStats sync
-  if (envPresent('USDA_API_KEY')) {
+  if (want('USDA_QUICKSTATS') && envPresent('USDA_API_KEY')) {
     const usdaCommodities = Array.from(
       new Set(
         instruments
@@ -2502,7 +2505,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 6. MXV Official Member REST feed if configured
-  if (envPresent('MXV_API_KEY') && envPresent('MXV_API_URL')) {
+  if (want('MXV_OFFICIAL') && envPresent('MXV_API_KEY') && envPresent('MXV_API_URL')) {
     const updated: string[] = [];
     for (const inst of instruments.filter((i) => i.isMvxListed).slice(0, 4)) {
       const res = await options.mxvRest.getCandles(inst.exchangeSymbol, tf);
@@ -2524,7 +2527,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 7. Custom 3rd Party REST feed if configured
-  if (envPresent('MARKET_DATA_PROVIDER_URL') && envPresent('MARKET_DATA_PROVIDER_KEY')) {
+  if (want('THIRD_PARTY_FEED') && envPresent('MARKET_DATA_PROVIDER_URL') && envPresent('MARKET_DATA_PROVIDER_KEY')) {
     const updated: string[] = [];
     for (const inst of instruments.slice(0, 4)) {
       const res = await options.thirdPartyRest.getCandles(inst.exchangeSymbol, tf);
@@ -2546,7 +2549,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 8. Yahoo Finance UNOFFICIAL daily candles (opt-in, lowest priority; separate VENDOR_YAHOO series)
-  if (options.yahoo) {
+  if (options.yahoo && want('YAHOO_UNOFFICIAL')) {
     if (isYahooEnabled()) {
       const targets = instruments.filter((i) => options.yahoo!.supports(i));
       const updated: string[] = [];
@@ -2589,7 +2592,7 @@ export async function syncConfiguredProviders(options: {
   }
 
   // 9. Federal Reserve Economic Data (FRED) macro & commodity benchmark sync (API key OR explicit public CSV)
-  if (options.fred) {
+  if (options.fred && want('FRED_MACRO')) {
     if (envPresent('FRED_API_KEY')) {
       const fredRes = await options.fred.syncMacroSeries();
       const benchRes = await options.fred.syncPublicCommodityBenchmarks();
@@ -2641,7 +2644,7 @@ export async function syncConfiguredProviders(options: {
     syncedAt: new Date().toISOString(),
     totalCandlesDatasetsAdded,
     totalMacroAdded,
-    outcomes,
+    outcomes: outcomes.filter((o) => want(o.providerId)),
     persistence,
     persistenceEnabled: Boolean(options.persistCandles),
   };

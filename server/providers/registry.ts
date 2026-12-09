@@ -528,9 +528,13 @@ export class ProviderRegistry {
     timeframe?: Timeframe;
     historicalRange?: YahooHistoryRange;
     includePublicMacro?: boolean;
+    /** Auto-sync runs only the named providers and keeps the quote caches / negative cache (no explicit retry). */
+    only?: ProviderId[];
   }) {
-    this.liveQuoteCache.clear();
-    this.liveFailUntil.clear(); // manual Sync Feeds = explicit retry
+    if (!options?.only) {
+      this.liveQuoteCache.clear();
+      this.liveFailUntil.clear(); // manual Sync Feeds = explicit retry
+    }
     const fallbackRest = (id: ProviderId, name: string, urlEnv: string, keyEnv: string) =>
       new ConfigurableRestFeedAdapter({
         providerId: id,
@@ -545,6 +549,7 @@ export class ProviderRegistry {
       timeframe: options?.timeframe,
       historicalRange: options?.historicalRange,
       includePublicMacro: options?.includePublicMacro,
+      only: options?.only,
       twelveData: this.twelveData,
       fmp: this.fmp,
       alphaVantage: this.alphaVantage,

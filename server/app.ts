@@ -42,7 +42,7 @@ import { registerWeatherRoutes } from './routes/weather.ts';
 import { registerNewsRoutes } from './routes/news.ts';
 import type { ICandleRepository } from './storage/candleRepository.ts';
 import { getDefaultCandleRepository } from './storage/sqliteCandleRepository.ts';
-import type { ProviderHealth } from '../src/shared/types/market.ts';
+import type { ProviderHealth, ProviderId } from '../src/shared/types/market.ts';
 import { adminAuthStartupWarning, createRequireAdminToken } from './middleware/adminAuth.ts';
 import {
   createRateLimiter,
@@ -560,7 +560,16 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
   app.get('/api/providers/health', async (_req: Request, res: Response, next: NextFunction) => {
     try {
-      const providers = await providerRegistry.getAllHealth();
+      const base = await providerRegistry.getAllHealth();
+      // B3: auto-sync status per provider (null fields when no auto-sync task maps to it / auto-sync is off).
+      const autoSync = app.locals.autoSync as { healthFor: (id: ProviderId) => unknown } | undefined;
+      const providers = base.map((p) => ({
+        ...p,
+        lastAutoSyncAt: null as string | null,
+        nextAutoSyncAt: null as string | null,
+        lastResult: null as unknown,
+        ...((autoSync?.healthFor(p.providerId) as object | null | undefined) ?? {}),
+      }));
       res.json({
         retrievedAt: new Date().toISOString(),
         overallStatus: summarizeProviders(providers).overallStatus,

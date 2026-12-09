@@ -41,6 +41,25 @@ Ghi chú: Commodities-API không nằm trong danh sách ưu tiên vì gói miễ
 - Nguồn không chính thức có thẻ "Không chính thức" thứ hai. Nguồn API trả phí/freemium được gắn `LICENSED_VENDOR` (không hiện thẻ cảnh báo vì có điều khoản sử dụng rõ ràng).
 - Tiết kiệm lượt gọi: báo giá thành công được giữ 60 giây; nguồn lỗi hoặc hết hạn mức bị tạm nghỉ 5 phút cho từng mã; nút "Sync Feeds" xóa tạm nghỉ và chỉ gọi tối đa 4 mã Twelve Data, 5 mã FMP, 2 mã Alpha Vantage mỗi lần.
 
+## Tự động đồng bộ (không cần bấm "Sync Feeds")
+
+Máy chủ tự gọi từng nguồn theo lịch riêng, có độ lệch ngẫu nhiên (jitter), không chạy chồng, và lùi dần khi lỗi (5 phút, gấp đôi mỗi lần, tối đa 2 giờ). Chỉ nguồn đã có khóa mới chạy (Yahoo cần `YAHOO_ENABLED=true`). Lỗi chỉ được ghi lại trạng thái, không bao giờ tạo số liệu giả.
+
+| Nguồn | Chu kỳ mặc định | Tối đa lần chạy/24 giờ | Ghi chú hạn mức |
+| --- | --- | --- | --- |
+| Yahoo (không chính thức) | 30 phút | 60 | dùng bộ giới hạn sẵn có của Yahoo |
+| Twelve Data | 60 phút | 24 | gói miễn phí tối đa 8 credit/phút |
+| Alpha Vantage | 8 giờ | 3 | mỗi lần tối đa 3 lệnh gọi, hạn mức 25/ngày |
+| EIA | 12 giờ | 4 | |
+| USDA | 12 giờ | 4 | |
+
+FRED (CSV công khai), COT, WASDE, tỷ giá vẫn do bộ lập lịch `SCHEDULER_ENABLED` xử lý theo chu kỳ riêng.
+
+- `AUTO_SYNC_ENABLED=false` tắt hẳn (mặc định bật; luôn tắt khi chạy test và Playwright).
+- `AUTO_SYNC_INTERVALS="YAHOO=15,TWELVE_DATA=90"` đổi chu kỳ theo phút (tối thiểu 1). Mã: YAHOO, TWELVE_DATA, ALPHA_VANTAGE, EIA, USDA. Giới hạn số lần/24 giờ vẫn áp dụng.
+- Trạng thái: `GET /api/providers/health` có thêm `lastAutoSyncAt`, `nextAutoSyncAt`, `lastResult` cho từng nguồn (rỗng nếu nguồn không có lịch tự động). Trạng thái nằm trong bộ nhớ, mất khi khởi động lại; dữ liệu đã đồng bộ thì vẫn lưu như cũ.
+- Khi bật, tác vụ Yahoo 30 phút thay thế việc đồng bộ lịch sử Yahoo 12 giờ cũ của bộ lập lịch.
+
 ## Nguồn không cần khóa đã cân nhắc
 
 - Stooq (CSV): không triển khai. Chưa xác minh được điều khoản cho phép tải tự động; có báo cáo về hạn mức ngày rất thấp và yêu cầu khóa/CAPTCHA; dữ liệu có thể thuộc điều khoản của sàn gốc. Chỉ dùng thủ công, không tự động hóa.

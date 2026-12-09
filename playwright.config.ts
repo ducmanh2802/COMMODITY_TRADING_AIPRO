@@ -25,6 +25,7 @@ export default defineConfig({
       MARKET_DB_PATH: dbPath,
       YAHOO_ENABLED: '',
       SCHEDULER_ENABLED: 'false',
+      AUTO_SYNC_ENABLED: 'false',
       GEMINI_API_KEY: '',
       OPENROUTER_API_KEY: '',
       NODE_ENV: 'production',
