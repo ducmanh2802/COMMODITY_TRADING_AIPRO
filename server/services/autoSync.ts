@@ -9,6 +9,7 @@
  * - never writes data itself: a task only calls the existing sync paths (which write real provider data)
  */
 import { logger } from '../lib/logger.ts';
+import { sanitizeMessage } from '../lib/sanitizeMessage.ts';
 import { sanitizeError } from '../scheduler/scheduler.ts';
 import type { ProviderId } from '../../src/shared/types/market.ts';
 
@@ -228,7 +229,7 @@ export class AutoSyncService {
   }
 
   private record(st: TaskState, at: number, status: AutoSyncStatus, message: string | null): void {
-    st.last = { status, message, at };
+    st.last = { status, message: message === null ? null : sanitizeMessage(message), at };
   }
 
   private withTimeout(work: Promise<AutoSyncRunResult>): Promise<AutoSyncRunResult> {

@@ -485,6 +485,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   const portfolioLimiter = computeLimiter();
   const trendOutlookLimiter = computeLimiter();
   const trendBoardLimiter = computeLimiter();
+  const backtestLimiter = computeLimiter();
+  const healthReportLimiter = createRateLimiter({ windowMs: computeOpts.windowMs ?? 60_000, max: (computeOpts.max ?? 30) * 2, now: computeOpts.now });
   const { cot: aiCotOption, ...aiOptions } = options.aiAnalyst ?? {};
   let aiCot: AiCotQueryLike | null | undefined = aiCotOption;
   const getAiCot = (): AiCotQueryLike | null => {
@@ -811,7 +813,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     aiRateLimiter,
   });
 
-  app.get('/api/data/health-report', async (_req: Request, res: Response, next: NextFunction) => {
+  app.get('/api/data/health-report', healthReportLimiter, async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const report = await buildFullDataHealthReport({
         instruments: instrumentRepository,
@@ -1437,7 +1439,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     return { data: parsed.data, config, candles: candleRes.candles };
   };
 
-  app.post('/api/backtest/run', async (req: Request, res: Response, next: NextFunction) => {
+  app.post('/api/backtest/run', backtestLimiter, async (req: Request, res: Response, next: NextFunction) => {
     try {
       const prep = await prepareLabRequest(req.body, BacktestRequestSchema, res);
       if (!prep) return;

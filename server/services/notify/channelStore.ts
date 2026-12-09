@@ -19,7 +19,8 @@ export interface PushSubscriptionJson {
   keys: { p256dh: string; auth: string };
 }
 /** Known browser push services. The server POSTs to the endpoint, so arbitrary hosts would be an SSRF vector. */
-const PUSH_HOST_SUFFIXES = ['.googleapis.com', '.push.services.mozilla.com', '.notify.windows.com', '.push.apple.com', '.push.microsoft.com'];
+const PUSH_HOSTS_EXACT = ['fcm.googleapis.com'];
+const PUSH_HOST_SUFFIXES = ['.push.services.mozilla.com', '.notify.windows.com', '.push.apple.com', '.push.microsoft.com'];
 function isAllowedPushEndpoint(endpoint: string): boolean {
   let u: URL;
   try {
@@ -29,7 +30,7 @@ function isAllowedPushEndpoint(endpoint: string): boolean {
   }
   if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return false;
   const h = u.hostname.toLowerCase();
-  return PUSH_HOST_SUFFIXES.some((suf) => h.endsWith(suf));
+  return PUSH_HOSTS_EXACT.includes(h) || PUSH_HOST_SUFFIXES.some((suf) => h.endsWith(suf));
 }
 export function isValidPushSubscription(v: unknown): v is PushSubscriptionJson {
   const s = v as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null;

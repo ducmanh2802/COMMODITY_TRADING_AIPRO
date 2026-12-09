@@ -10,6 +10,7 @@ import type { TrendBoardResponse, TrendBoardRow } from '../../src/shared/types/a
 import { analyzeTrendOutlook } from '../engines/trendOutlook.ts';
 import type { EngineCandleResult } from '../services/engineCandles.ts';
 import { SwrCache } from '../services/swrCache.ts';
+import { sanitizeMessage } from '../lib/sanitizeMessage.ts';
 
 export const TREND_BOARD_TTL_MS = 5 * 60_000;
 const CONCURRENCY = 4;
@@ -88,7 +89,7 @@ export async function buildTrendRow(
       swingLow: outlook.keyLevels?.lastSwingLow?.price ?? null,
     };
   } catch (err) {
-    return { ...base, reason: `DATA_UNAVAILABLE - ${err instanceof Error ? err.message : 'load failed'}`, reasonCode: 'LOAD_FAILED' };
+    return { ...base, reason: `DATA_UNAVAILABLE - ${sanitizeMessage(err) || 'load failed'}`, reasonCode: 'LOAD_FAILED' };
   }
 }
 

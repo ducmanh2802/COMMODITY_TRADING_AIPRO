@@ -200,3 +200,15 @@ test('yahoo task fails when every instrument failed, skipped when disabled', asy
   const off = buildAutoSyncTasks({ env: {}, syncAll: async () => ({ outcomes: [] }) }).find((t) => t.id === 'YAHOO')!;
   assert.equal(off.enabled(), false);
 });
+
+test('lastResult message never exposes api keys or filesystem paths', async () => {
+  const c = fakeClock();
+  const svc = new AutoSyncService(
+    [task({ run: async () => ({ status: 'FAILED', message: 'GET https://x.test/q?api_key=SECRET123 failed at C:/Users/Bob/app/db.sqlite' }) })],
+    opts(c)
+  );
+  await svc.runTask('TWELVE_DATA');
+  const msg = svc.status().tasks[0].lastResult?.message ?? '';
+  assert.ok(!msg.includes('SECRET123'));
+  assert.ok(!msg.includes('Bob'));
+});
