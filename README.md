@@ -92,6 +92,17 @@ Tất cả đều **tùy chọn**. Không bao giờ commit file `.env`. Danh sá
 
 Cấu hình Firebase nằm ở `firebase-applet-config.json` (không dùng biến môi trường).
 
+## Bật thông báo đẩy (Web Push)
+
+Cảnh báo vùng giá và cảnh báo đổi xu hướng cần khóa VAPID (miễn phí, tự tạo):
+
+1. Chạy `npx tsx scripts/gen-vapid.ts` (chỉ in ra màn hình, không ghi file).
+2. Dán 3 dòng `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` vào `.env` (đổi subject thành `mailto:` email của bạn). Khóa riêng là bí mật, không commit.
+3. Khởi động lại server.
+4. Vào Giá & thị trường > Mã theo dõi, bấm "Bật thông báo trên trình duyệt" và cho phép thông báo.
+
+Chưa đặt khóa thì thẻ thông báo hiện "Chưa bật trên máy chủ". Cần HTTPS (hoặc localhost).
+
 ## Triển khai luật Firestore
 
 Database Firestore là database có tên (xem `firebase.json`), nên phải dùng:

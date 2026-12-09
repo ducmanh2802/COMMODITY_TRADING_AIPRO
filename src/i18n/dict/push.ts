@@ -2,7 +2,7 @@
 export const vi = {
   'push.title': 'Thông báo trên trình duyệt',
   'push.intro': 'Nhận nhắc khi giá đóng cửa/giá trễ vào vùng bạn đặt, kể cả khi đã đóng tab. Chỉ để theo dõi, không phải khuyến nghị.',
-  'push.off': 'Chưa bật trên máy chủ (thiếu khóa VAPID).',
+  'push.off': 'Chưa bật trên máy chủ (thiếu khóa VAPID). Người quản trị chạy `npx tsx scripts/gen-vapid.ts`, dán 3 dòng vào .env rồi khởi động lại server (xem README, mục "Bật thông báo đẩy").',
   'push.unsupported': 'Trình duyệt này không hỗ trợ thông báo đẩy.',
   'push.enable': 'Bật thông báo trên trình duyệt',
   'push.disable': 'Tắt thông báo trên trình duyệt',
@@ -25,7 +25,7 @@ export const vi = {
 export const en: Record<keyof typeof vi, string> = {
   'push.title': 'Browser notifications',
   'push.intro': 'Get reminded when the closing/delayed price enters a zone you set, even with the tab closed. For monitoring only, not advice.',
-  'push.off': 'Not enabled on the server (missing VAPID keys).',
+  'push.off': 'Not enabled on the server (missing VAPID keys). The admin runs `npx tsx scripts/gen-vapid.ts`, pastes the 3 lines into .env and restarts the server (see README, "Bật thông báo đẩy").',
   'push.unsupported': 'This browser does not support push notifications.',
   'push.enable': 'Enable browser notifications',
   'push.disable': 'Disable browser notifications',
