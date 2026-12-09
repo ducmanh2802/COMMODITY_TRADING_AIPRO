@@ -18,6 +18,8 @@ export const NEW_LESSON_IDS: ReadonlySet<string> = new Set([
   'l5-case-wti-negative',
   'l5-case-lme-nickel',
   'l5-case-cocoa-rally',
+  'l6-trend-vote',
+  'l6-trend-outlook',
 ]);
 
 type LessonMap = Record<string, { done?: boolean } | undefined>;

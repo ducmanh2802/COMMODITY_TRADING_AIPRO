@@ -73,6 +73,8 @@ export const PRACTICE: Readonly<Record<string, readonly PracticeTarget[]>> = {
   'l5-mistakes': [m('journal')],
   'l6-data-labels': [m('data-health')],
   'l6-indicators': [m('technical')],
+  'l6-trend-vote': [m('technical')],
+  'l6-trend-outlook': [m('technical')],
   'l7-swing': [m('paper')],
   'l7-backtest': [m('backtest')],
   'l9-expectancy': [m('journal')],

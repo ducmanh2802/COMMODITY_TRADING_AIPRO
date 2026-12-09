@@ -468,6 +468,20 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "minutes": 4
    },
    {
+    "id": "l6-trend-vote",
+    "title": "Đọc \"Xu hướng & triển vọng\" (1): bỏ phiếu xu hướng và sức mạnh ADX",
+    "objective": "Hiểu 7 quy tắc xu hướng được \"bỏ phiếu\" thế nào, vì sao các phiếu chồng chéo nhau và ADX đo gì.",
+    "quizCount": 5,
+    "minutes": 4
+   },
+   {
+    "id": "l6-trend-outlook",
+    "title": "Đọc \"Xu hướng & triển vọng\" (2): tần suất lịch sử, dải biến động và mức giá quan trọng",
+    "objective": "Đọc đúng phần \"những lần trước tình huống giống vậy\", dải biến động kỳ vọng và các mức giá, và hiểu vì sao đây không phải dự báo.",
+    "quizCount": 5,
+    "minutes": 5
+   },
+   {
     "id": "l6-process",
     "title": "Quy trình 7 bước nghiên cứu một mã",
     "objective": "Có một danh sách kiểm tra lặp lại được; mỗi bước dẫn tới màn hình tương ứng.",

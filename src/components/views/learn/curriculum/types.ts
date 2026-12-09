@@ -138,6 +138,7 @@ export const SRC = {
   lmeNotices: { label: 'LME – Thông báo (notices) và tin sàn', url: 'https://www.lme.com/en/news-and-events' },
   iceCocoa: { label: 'ICE – Cocoa Futures', url: 'https://www.ice.com/products/7/Cocoa-Futures' },
   icco: { label: 'ICCO – International Cocoa Organization', url: 'https://www.icco.org' },
+  moskowitz2012: { label: 'Moskowitz, Ooi & Pedersen (2012), Time Series Momentum, Journal of Financial Economics 104(2)', url: 'https://www.sciencedirect.com/journal/journal-of-financial-economics' },
   iceDxy: { label: 'ICE – US Dollar Index Futures (DXY)', url: 'https://www.ice.com/products/194/US-Dollar-Index-Futures' },
 } satisfies Record<string, Source>;
 
