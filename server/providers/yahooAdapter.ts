@@ -57,6 +57,17 @@ export interface YahooSymbolMapping {
    * When true, high/low are widened to include the close (labelled in the reason); open must still be in range.
    */
   settlementClose?: boolean;
+  /**
+   * No usable live quote: Yahoo's meta/spark price is stale or empty (TIO=F meta shows a 2021 trade) while the
+   * DAILY bars are current. Only daily candles and a "last daily close" quote (HISTORICAL, with bar date) are served.
+   */
+  dailyOnly?: boolean;
+  /**
+   * Yahoo's contract is NOT the instrument's own contract (e.g. NYMEX Brent for ICE BRN): the quote is a
+   * reference/proxy and this text is appended to every statusReason. Futures chain/curve/per-contract
+   * history are not built from a proxy.
+   */
+  referenceNote?: string;
 }
 
 /**
@@ -79,15 +90,36 @@ export const YAHOO_SYMBOL_MAP: Readonly<Record<string, YahooSymbolMapping>> = {
   PL: { yahooSymbol: 'PL=F', expectedExchangeName: 'NYM', fullExchangeName: 'NY Mercantile', expectedCurrency: 'USD', delayMinutes: 30 },
   CL: { yahooSymbol: 'CL=F', expectedExchangeName: 'NYM', fullExchangeName: 'NY Mercantile', expectedCurrency: 'USD', delayMinutes: 30 },
   NG: { yahooSymbol: 'NG=F', expectedExchangeName: 'NYM', fullExchangeName: 'NY Mercantile', expectedCurrency: 'USD', delayMinutes: 30 },
+  // Added 2026-12-10 (verified live): ICE US cotton resolves to exchangeName NYB / FUTURE / USX (the 2026-11-17 NYM result is gone).
+  CT: { yahooSymbol: 'CT=F', expectedExchangeName: 'NYB', fullExchangeName: 'ICE Futures', expectedCurrency: 'USX', delayMinutes: 30, settlementClose: true },
+  // NYMEX "Brent Last Day Financial" (exchangeName NYM, USD) is a REFERENCE for ICE Brent, not the ICE contract itself.
+  BRN: {
+    yahooSymbol: 'BZ=F',
+    expectedExchangeName: 'NYM',
+    fullExchangeName: 'NY Mercantile',
+    expectedCurrency: 'USD',
+    delayMinutes: 30,
+    referenceNote:
+      'THAM CHIẾU: BZ=F là Brent NYMEX (Last Day Financial, thanh toán bằng tiền), KHÔNG phải hợp đồng ICE Brent; giá có thể lệch nhẹ.',
+  },
+  // CME Iron Ore 62% Fe CFR China (TSI). Yahoo meta.regularMarketPrice is a 2021 trade (161.91) and spark is empty,
+  // but daily bars are current (~91 USD/t on 2026-12-09, consistent with IMF PIORECRUSDM), so daily only.
+  TIO: {
+    yahooSymbol: 'TIO=F',
+    expectedExchangeName: 'CMX',
+    fullExchangeName: 'COMEX (listing venue as reported by Yahoo)',
+    expectedCurrency: 'USD',
+    delayMinutes: 30,
+    dailyOnly: true,
+    referenceNote: 'Chỉ có giá đóng cửa theo ngày (Yahoo không có giá trực tiếp cho TIO=F); không phải hợp đồng SGX FEF.',
+  },
 };
 
 /** Instruments explicitly not served by this adapter, with the reason shown to the user. */
 const YAHOO_UNSUPPORTED: Readonly<Record<string, string>> = {
   RC: 'ICE Europe Robusta is not on Yahoo: RC=F returned HTTP 404 "No data found" (verified 2026-11-17).',
-  BRN: 'ICE Europe Brent is not on Yahoo: BZ=F is the NYMEX Brent contract (exchangeName NYM), not ICE BRN.',
-  TIO: 'CME Iron Ore (TIO) has no verified Yahoo continuous symbol.',
+  FEF: 'SGX iron ore (FEF) has no Yahoo symbol; TIO=F (CME) is a different contract and is deliberately NOT substituted. FEF keeps the monthly IMF benchmark.',
   TRU: 'Rubber (MXV TRU / OSE RSS3, Osaka Exchange) has no verified Yahoo continuous symbol.',
-  CT: 'Yahoo CT=F resolved to exchangeName NYM / instrumentType ALTSYMBOL (not ICE US cotton) at verification (2026-11-17); refused until re-verified.',
 };
 
 export function isYahooEnabled(): boolean {
@@ -297,6 +329,7 @@ export class YahooFinanceAdapter implements MarketDataProvider {
   private readonly metaTtlMs: number;
   private readonly useBatch: boolean;
   private readonly metaCache = new Map<string, MetaEntry>();
+  private readonly dailyQuoteCache = new Map<string, { quote: MarketQuote; expiresAtMs: number }>();
   /** Quotes refused by the spark/chart cross-check (or failed metadata validation), by Yahoo symbol. */
   private readonly refused = new Map<string, { reason: string; expiresAtMs: number }>();
   private batchInflight: Promise<void> | null = null;
@@ -350,6 +383,17 @@ export class YahooFinanceAdapter implements MarketDataProvider {
   supports(instrument: InstrumentDefinition): boolean {
     const m = YahooFinanceAdapter.mappingFor(instrument.exchangeSymbol);
     return Boolean(m) && yahooUnitConversion(m!.expectedCurrency, instrument.specification.quotationUnit).ok;
+  }
+
+  /** Supported AND has a usable live/delayed quote (excludes daily-only mappings such as TIO=F). */
+  supportsLiveQuote(instrument: InstrumentDefinition): boolean {
+    return this.supports(instrument) && !YahooFinanceAdapter.mappingFor(instrument.exchangeSymbol)!.dailyOnly;
+  }
+
+  /** True when intraday/curve/per-contract data may be requested (not daily-only, not a proxy contract). */
+  supportsIntraday(instrument: InstrumentDefinition): boolean {
+    const m = YahooFinanceAdapter.mappingFor(instrument.exchangeSymbol);
+    return this.supportsLiveQuote(instrument) && !m?.referenceNote;
   }
 
   private async throttle(): Promise<void> {
@@ -412,7 +456,7 @@ export class YahooFinanceAdapter implements MarketDataProvider {
 
   private async supportedInstruments(): Promise<InstrumentDefinition[]> {
     const all = await instrumentRepository.list();
-    return all.filter((i) => this.supports(i));
+    return all.filter((i) => this.supportsLiveQuote(i));
   }
 
   /**
@@ -557,7 +601,7 @@ export class YahooFinanceAdapter implements MarketDataProvider {
       timestamp: new Date(last.time * 1000).toISOString(),
       retrievedAt: new Date(this.now()).toISOString(),
       status: 'DELAYED',
-      statusReason: `UNOFFICIAL Yahoo Finance ${mapping.yahooSymbol} (${mapping.fullExchangeName}) last 1m close via batch spark, exchange delay ~${mapping.delayMinutes} min, ${YAHOO_CONTRACT_LABEL}${cm ? ` (currently ${cm.label})` : ''}; personal use only. ${conv.note}`,
+      statusReason: `UNOFFICIAL Yahoo Finance ${mapping.yahooSymbol} (${mapping.fullExchangeName}) last 1m close via batch spark, exchange delay ~${mapping.delayMinutes} min, ${YAHOO_CONTRACT_LABEL}${cm ? ` (currently ${cm.label})` : ''}; personal use only. ${conv.note}${mapping.referenceNote ? ` ${mapping.referenceNote}` : ''}`,
       delayMinutes: mapping.delayMinutes,
       sourceQuality: 'UNOFFICIAL',
       contract: YAHOO_CONTRACT_LABEL,
@@ -613,6 +657,8 @@ export class YahooFinanceAdapter implements MarketDataProvider {
     const conv = yahooUnitConversion(mapping.expectedCurrency, unit);
     if (!conv.ok) return unavailable(`UNSUPPORTED — ${conv.reason}`, source);
 
+    if (mapping.dailyOnly) return this.getDailyCloseQuote(inst, mapping);
+
     const cached = this.quoteCache.get(mapping.yahooSymbol);
     if (cached && cached.expiresAtMs > this.now()) {
       // Re-evaluate freshness on every read; the cached market timestamp keeps ageing.
@@ -647,6 +693,69 @@ export class YahooFinanceAdapter implements MarketDataProvider {
     this.lastSyncAt = parsedQuote.quote.retrievedAt;
     this.lastError = null;
     return parsedQuote.quote;
+  }
+
+  /**
+   * Quote for daily-only mappings: the last COMPLETE daily bar (HISTORICAL, timestamp = bar date), never Yahoo's
+   * meta price. Refused when the newest bar is older than 14 days (a dead series must not look alive).
+   */
+  async getDailyCloseQuote(inst: InstrumentDefinition, mapping: YahooSymbolMapping): Promise<MarketQuote> {
+    const source = `${this.providerId}:${mapping.yahooSymbol}`;
+    const unavailable = (reason: string, status?: DataQualityStatus): MarketQuote => ({
+      ...createUnavailableQuote({
+        symbol: inst.exchangeSymbol,
+        exchange: inst.exchange,
+        contractMonth: null,
+        currency: inst.specification.tradingCurrency,
+        unit: inst.specification.quotationUnit,
+        source,
+        reason,
+      }),
+      ...(status ? { status } : {}),
+    });
+    const cached = this.dailyQuoteCache.get(mapping.yahooSymbol);
+    if (cached && cached.expiresAtMs > this.now()) return cached.quote;
+    const fetched = await this.fetchChart(mapping.yahooSymbol, '1mo', '1d');
+    if (!fetched.ok) {
+      this.lastError = fetched.error;
+      return unavailable(`Yahoo request failed: ${fetched.error}`);
+    }
+    const parsed = parseYahooDailyCandles(fetched.result, inst, mapping, this.now());
+    if (!parsed.ok) {
+      this.lastError = parsed.reason;
+      return unavailable(parsed.reason, 'INVALID');
+    }
+    const last = parsed.candles[parsed.candles.length - 1];
+    if (!last) return unavailable(`Yahoo ${mapping.yahooSymbol} returned no complete daily bar.`);
+    const ageDays = (this.now() - Date.parse(last.timestamp)) / 86_400_000;
+    if (ageDays > 14) {
+      return unavailable(`Yahoo ${mapping.yahooSymbol}: newest daily bar ${last.timestamp.slice(0, 10)} is older than 14 days; refused.`, 'STALE');
+    }
+    const quote: MarketQuote = {
+      symbol: inst.exchangeSymbol,
+      exchange: inst.exchange,
+      contractMonth: null,
+      price: last.close,
+      bid: null,
+      ask: null,
+      volume: last.volume,
+      openInterest: null,
+      currency: inst.specification.tradingCurrency,
+      unit: inst.specification.quotationUnit,
+      source,
+      timestamp: last.timestamp,
+      retrievedAt: new Date(this.now()).toISOString(),
+      status: 'HISTORICAL',
+      statusReason: `UNOFFICIAL Yahoo Finance ${mapping.yahooSymbol}: last COMPLETE daily close dated ${last.timestamp.slice(0, 10)} (not a live quote), ${YAHOO_CONTRACT_LABEL}, NOT roll-adjusted; personal use only.${mapping.referenceNote ? ` ${mapping.referenceNote}` : ''}`,
+      delayMinutes: null,
+      sourceQuality: 'UNOFFICIAL',
+      contract: YAHOO_CONTRACT_LABEL,
+      tradingPeriod: null,
+    };
+    this.dailyQuoteCache.set(mapping.yahooSymbol, { quote, expiresAtMs: this.now() + 30 * 60_000 });
+    this.lastSyncAt = quote.retrievedAt;
+    this.lastError = null;
+    return quote;
   }
 
   private buildValidatedQuoteFromMeta(
@@ -700,7 +809,7 @@ export class YahooFinanceAdapter implements MarketDataProvider {
       timestamp,
       retrievedAt: new Date(this.now()).toISOString(),
       status: 'DELAYED',
-      statusReason: `UNOFFICIAL Yahoo Finance ${mapping.yahooSymbol} (${mapping.fullExchangeName}), exchange delay ~${mapping.delayMinutes} min, ${YAHOO_CONTRACT_LABEL}${cm ? ` (currently ${cm.label})` : ''}; personal use only. ${unitConv.note}`,
+      statusReason: `UNOFFICIAL Yahoo Finance ${mapping.yahooSymbol} (${mapping.fullExchangeName}), exchange delay ~${mapping.delayMinutes} min, ${YAHOO_CONTRACT_LABEL}${cm ? ` (currently ${cm.label})` : ''}; personal use only. ${unitConv.note}${mapping.referenceNote ? ` ${mapping.referenceNote}` : ''}`,
       delayMinutes: mapping.delayMinutes,
       sourceQuality: 'UNOFFICIAL',
       contract: YAHOO_CONTRACT_LABEL,
@@ -728,6 +837,27 @@ export class YahooFinanceAdapter implements MarketDataProvider {
     if (!isYahooEnabled() || !mapping || !yahooUnitConversion(mapping.expectedCurrency, inst.specification.quotationUnit).ok) {
       // No network involved: the regular path returns the disabled/unsupported quote immediately.
       return { quote: await this.getQuoteForInstrument(inst), refreshPending: false };
+    }
+    if (mapping.dailyOnly) {
+      const cachedDaily = this.dailyQuoteCache.get(mapping.yahooSymbol);
+      if (cachedDaily && cachedDaily.expiresAtMs > this.now()) return { quote: cachedDaily.quote, refreshPending: false };
+      const q = await Promise.race([
+        this.getDailyCloseQuote(inst, mapping),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), Math.max(0, waitMs))),
+      ]);
+      if (q) return { quote: q, refreshPending: false };
+      return {
+        quote: createUnavailableQuote({
+          symbol: inst.exchangeSymbol,
+          exchange: inst.exchange,
+          contractMonth: null,
+          currency: inst.specification.tradingCurrency,
+          unit: inst.specification.quotationUnit,
+          source: `${this.providerId}:${mapping.yahooSymbol}`,
+          reason: 'DATA_UNAVAILABLE — Yahoo (UNOFFICIAL) daily close is being fetched in the background; refresh shortly.',
+        }),
+        refreshPending: true,
+      };
     }
     const cached = this.quoteCache.get(mapping.yahooSymbol);
     if (cached && cached.expiresAtMs > this.now()) {
@@ -923,7 +1053,7 @@ export class YahooFinanceAdapter implements MarketDataProvider {
       return { candles: [], status: 'INVALID', reason: this.lastError };
     }
     // Warm quoteCache from validated chart metadata so startup history sync also delivers live delayed quotes without extra API calls.
-    const warmedQuote = this.buildValidatedQuoteFromMeta(fetched.result.meta, inst, mapping);
+    const warmedQuote = mapping.dailyOnly ? { ok: false as const, reason: 'daily-only' } : this.buildValidatedQuoteFromMeta(fetched.result.meta, inst, mapping);
     if (warmedQuote.ok) {
       this.metaCache.set(mapping.yahooSymbol, { expiresAtMs: this.now() + this.metaTtlMs, error: null, meta: fetched.result.meta });
       this.quoteCache.set(mapping.yahooSymbol, {
@@ -937,7 +1067,7 @@ export class YahooFinanceAdapter implements MarketDataProvider {
     const out = {
       candles: validation.validCandles,
       status: 'HISTORICAL' as const,
-      reason: `UNOFFICIAL Yahoo ${mapping.yahooSymbol} ${tfUpper} (${range}${cfg.resampleFrom ? `, resampled from ${cfg.resampleFrom}` : ''}), ${YAHOO_CONTRACT_LABEL}; personal use only.${parsed.dropped ? ` ${parsed.dropped} incomplete/null bar(s) dropped.` : ''}${droppedOhlc ? ` ${droppedOhlc} bar(s) with inconsistent OHLC dropped.` : ''}${widened ? ` ${widened} bar(s): high/low widened to include the settlement close.` : ''}`,
+      reason: `UNOFFICIAL Yahoo ${mapping.yahooSymbol} ${tfUpper} (${range}${cfg.resampleFrom ? `, resampled from ${cfg.resampleFrom}` : ''}), ${YAHOO_CONTRACT_LABEL}; personal use only.${mapping.referenceNote ? ` ${mapping.referenceNote}` : ''}${parsed.dropped ? ` ${parsed.dropped} incomplete/null bar(s) dropped.` : ''}${droppedOhlc ? ` ${droppedOhlc} bar(s) with inconsistent OHLC dropped.` : ''}${widened ? ` ${widened} bar(s): high/low widened to include the settlement close.` : ''}`,
     };
     if (tfUpper !== 'D1' && out.candles.length > 0) {
       this.candleCache.set(cacheKey, { value: out, expiresAtMs: this.now() + 120_000 });

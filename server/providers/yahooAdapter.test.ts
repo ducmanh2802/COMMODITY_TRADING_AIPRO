@@ -15,7 +15,7 @@ import {
   yahooUnitConversion,
   type YahooAdapterOptions,
 } from './yahooAdapter.ts';
-import { ProviderRegistry } from './registry.ts';
+import { labelBrentSpot, ProviderRegistry } from './registry.ts';
 import { InMemoryCandleRepository } from '../storage/candleRepository.ts';
 import { INITIAL_INSTRUMENTS } from '../data/instruments.ts';
 import { historicalCandleStore } from '../services/candleStore.ts';
@@ -225,11 +225,11 @@ test('unit conversion: cents vs dollars per symbol, explicit refusal otherwise',
   });
 });
 
-test('unsupported instruments (RC, BRN, TIO, CT) are refused with a reason and never fetched', async () => {
+test('unsupported instruments (RC, FEF) are refused with a reason and never fetched', async () => {
   await withEnv({ YAHOO_ENABLED: 'true' }, async () => {
     const h = harness(() => json(fixture()));
     const adapter = new YahooFinanceAdapter(h.options);
-    for (const sym of ['RC', 'BRN', 'TIO', 'CT']) {
+    for (const sym of ['RC', 'FEF']) {
       const q = await adapter.getQuote(sym);
       assert.equal(q.status, 'UNAVAILABLE', sym);
       assert.equal(q.price, null);
@@ -239,8 +239,106 @@ test('unsupported instruments (RC, BRN, TIO, CT) are refused with a reason and n
     }
     assert.match(YahooFinanceAdapter.unsupportedReason('RC'), /404/);
     assert.match(YahooFinanceAdapter.unsupportedReason('TRU'), /Rubber/);
+    assert.match(YahooFinanceAdapter.unsupportedReason('FEF'), /NOT substituted/);
     assert.equal(h.calls.length, 0);
   });
+});
+
+const fx = (name: string) =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`./__fixtures__/yahoo/${name}`, import.meta.url)), 'utf8'));
+/** 2026-12-10T11:20Z: NYMEX/ICE session in progress, last complete daily bar is 2026-12-09. */
+const NOW_1210_MS = Date.parse('2026-12-10T11:20:00Z');
+
+test('mapping: BZ=F -> BRN (reference), CT=F -> CT, TIO=F -> TIO (daily only); FEF never uses TIO=F', () => {
+  assert.equal(YAHOO_SYMBOL_MAP.BRN.yahooSymbol, 'BZ=F');
+  assert.match(YAHOO_SYMBOL_MAP.BRN.referenceNote ?? '', /KHÔNG phải hợp đồng ICE Brent/);
+  assert.equal(YAHOO_SYMBOL_MAP.CT.yahooSymbol, 'CT=F');
+  assert.equal(YAHOO_SYMBOL_MAP.CT.expectedExchangeName, 'NYB');
+  assert.equal(YAHOO_SYMBOL_MAP.TIO.yahooSymbol, 'TIO=F');
+  assert.equal(YAHOO_SYMBOL_MAP.TIO.dailyOnly, true);
+  assert.equal(YahooFinanceAdapter.mappingFor('FEF'), null);
+  const a = new YahooFinanceAdapter({});
+  const by = (s: string) => INITIAL_INSTRUMENTS.find((i) => i.exchangeSymbol === s)!;
+  assert.ok(a.supports(by('TIO')) && !a.supportsLiveQuote(by('TIO')) && !a.supportsIntraday(by('TIO')));
+  assert.ok(a.supportsLiveQuote(by('BRN')) && !a.supportsIntraday(by('BRN')));
+  assert.ok(a.supportsIntraday(by('CT')));
+  assert.equal(a.supports(by('FEF')), false);
+});
+
+test('BRN: BZ=F quote is UNOFFICIAL, delayed and labelled as a NYMEX reference, not ICE Brent', async () => {
+  await withEnv({ YAHOO_ENABLED: 'true' }, async () => {
+    const body = fx('BZ_F_1mo_1d.json');
+    const h = harness(() => json(body), body.chart.result[0].meta.regularMarketTime * 1000 + 5 * MIN);
+    const q = await new YahooFinanceAdapter(h.options).getQuote('BRN');
+    assert.equal(q.source, 'YAHOO_UNOFFICIAL:BZ=F');
+    assert.equal(q.sourceQuality, 'UNOFFICIAL');
+    assert.equal(q.status, 'DELAYED');
+    assert.equal(q.price, body.chart.result[0].meta.regularMarketPrice);
+    assert.ok((q.price ?? 0) < 100, 'futures price, not the Dated Brent spot 101.36');
+    assert.match(q.statusReason ?? '', /BZ=F là Brent NYMEX/);
+  });
+});
+
+test('CT: CT=F fixture (NYB / USX) maps to ICE cotton in cents/lb', async () => {
+  await withEnv({ YAHOO_ENABLED: 'true' }, async () => {
+    const body = fx('CT_F_1mo_1d.json');
+    const h = harness(() => json(body), body.chart.result[0].meta.regularMarketTime * 1000 + 5 * MIN);
+    const q = await new YahooFinanceAdapter(h.options).getQuote('CT');
+    assert.equal(q.price, body.chart.result[0].meta.regularMarketPrice);
+    assert.equal(q.unit, 'cents/lb');
+    assert.equal(q.status, 'DELAYED');
+    // Yahoo flipping CT=F back to another exchange (as on 2026-11-17) is refused, not guessed.
+    const wrong = fx('CT_F_1mo_1d.json');
+    wrong.chart.result[0].meta.exchangeName = 'NYM';
+    const h2 = harness(() => json(wrong), body.chart.result[0].meta.regularMarketTime * 1000 + 5 * MIN);
+    const q2 = await new YahooFinanceAdapter(h2.options).getQuote('CT');
+    assert.equal(q2.status, 'INVALID');
+  });
+});
+
+test('TIO: stale meta price (161.91, 2021) is never used; quote is the last complete daily close, HISTORICAL', async () => {
+  await withEnv({ YAHOO_ENABLED: 'true' }, async () => {
+    const body = fx('TIO_F_1mo_1d.json');
+    assert.equal(body.chart.result[0].meta.regularMarketPrice, 161.91);
+    const h = harness(() => json(body), NOW_1210_MS);
+    const adapter = new YahooFinanceAdapter(h.options);
+    const q = await adapter.getQuote('TIO');
+    assert.notEqual(q.price, 161.91);
+    assert.ok(Math.abs((q.price ?? 0) - 91.46) < 0.01, `got ${q.price}`);
+    assert.equal(q.status, 'HISTORICAL');
+    assert.equal(q.timestamp, '2026-12-09T00:00:00.000Z');
+    assert.equal(q.sourceQuality, 'UNOFFICIAL');
+    assert.match(q.statusReason ?? '', /last COMPLETE daily close dated 2026-12-09/);
+    assert.match(q.statusReason ?? '', /không phải hợp đồng SGX FEF/);
+    // Too old (a dead series) is refused.
+    const h2 = harness(() => json(body), Date.parse('2027-01-20T00:00:00Z'));
+    const q2 = await new YahooFinanceAdapter(h2.options).getQuote('TIO');
+    assert.equal(q2.price, null);
+  });
+});
+
+test('precedence: TIO daily Yahoo close outranks the monthly benchmark; BRN spot from EIA/FRED is labelled', async () => {
+  await withEnv({ YAHOO_ENABLED: 'true' }, async () => {
+    historicalCandleStore.clearAll();
+    const body = fx('TIO_F_1mo_1d.json');
+    const h = harness(() => json(body), NOW_1210_MS);
+    const registry = new ProviderRegistry({ yahoo: h.options });
+    const tio = INITIAL_INSTRUMENTS.find((i) => i.exchangeSymbol === 'TIO')!;
+    const q = await registry.getQuoteForInstrument(tio);
+    assert.equal(q.source, 'YAHOO_UNOFFICIAL:TIO=F');
+    assert.notEqual(q.kind, 'BENCHMARK');
+    assert.equal(q.timestamp, '2026-12-09T00:00:00.000Z');
+  });
+  const brn = INITIAL_INSTRUMENTS.find((i) => i.exchangeSymbol === 'BRN')!;
+  const spot = labelBrentSpot(brn, {
+    symbol: 'BRN', exchange: 'ICE', contractMonth: null, price: 101.36, bid: null, ask: null, volume: null,
+    openInterest: null, currency: 'USD', unit: 'USD/barrel', source: 'EIA_V2:BRENT',
+    timestamp: '2026-12-08T00:00:00.000Z', retrievedAt: '2026-12-10T11:00:00.000Z', status: 'HISTORICAL',
+    statusReason: 'Last close from imported D1 CSV dataset (not a live feed).',
+  });
+  assert.match(spot.statusReason ?? '', /Brent SPOT/);
+  assert.equal(spot.price, 101.36);
+  assert.equal(labelBrentSpot(brn, { ...spot, source: 'YAHOO_UNOFFICIAL:BZ=F', statusReason: 'x' }).statusReason, 'x');
 });
 
 test('polite rate limit (≤1 req/s, serialised) and retry with backoff on 429/5xx', async () => {

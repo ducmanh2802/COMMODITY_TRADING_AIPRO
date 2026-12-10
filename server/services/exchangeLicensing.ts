@@ -69,14 +69,14 @@ export const EXCHANGE_LICENSING_MATRIX: readonly ExchangeProviderAssessment[] = 
     requiresPaidLicense: true,
     publicApiAvailable: false,
     supportedFreeSources: [
-      'Yahoo Finance Delayed Continuous (KC=F, SB=F, CC=F ~30m delay; KHÔNG hỗ trợ RC=F Robusta & CT=F chính xác)',
+      'Yahoo Finance Delayed Continuous (KC=F, SB=F, CC=F ~30m delay; CT=F (NYB) dùng được từ 2026-12-10; BZ=F chỉ là tham chiếu Brent NYMEX; KHÔNG có RC=F Robusta)',
       'Commodities-API / FMP (yêu cầu API key riêng)',
       'CFTC COT cho ICE US (KC, SB, CC, CT)',
     ],
-    rateLimitNote: 'ICE Data Services yêu cầu hợp đồng doanh nghiệp; Robusta (RC) và Cotton (CT) không có feed Yahoo hợp lệ -> cần FMP/Commodities-API/CSV.',
+    rateLimitNote: 'ICE Data Services yêu cầu hợp đồng doanh nghiệp; Robusta (RC) không có feed Yahoo hợp lệ -> cần FMP/Commodities-API/CSV.',
     contractRollPolicy: 'Đọc tháng hợp đồng ICE (H/K/N/U/Z cho Coffee/Sugar; F/H/K/N/U/X cho Robusta) từ contractCode chuẩn.',
     csvImportTemplateHint: 'Robusta ICE Europe tính theo USD/metric ton (timezone Europe/London); KC/SB/CT theo US cents/lb (America/New_York).',
-    legalAndComplianceNote: 'ICE không cung cấp API giá miễn phí công khai. Không tự suy diễn giá RC từ KC hay BZ từ BRN.',
+    legalAndComplianceNote: 'ICE không cung cấp API giá miễn phí công khai. Không tự suy diễn giá RC từ KC; BZ=F (NYMEX) chỉ hiển thị là giá THAM CHIẾU cho BRN, có nhãn rõ.',
   },
   {
     id: 'COMEX_METALS_GROUP',

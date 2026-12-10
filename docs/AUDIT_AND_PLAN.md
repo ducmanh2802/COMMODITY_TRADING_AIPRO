@@ -213,7 +213,7 @@ Ghi chú phạm vi: app **chỉ mô phỏng giao dịch** cho mục đích học
 | T101 | Web Push (VAPID, service worker có sẵn) + email (SMTP qua env, opt-in) cho cảnh báo vùng giá/Radar | Bổ sung kênh ngoài Telegram |
 | T63 | Cuộc đua Giao dịch thử theo mùa: khớp giá phía server, điểm kỷ luật, bảng xếp hạng ẩn danh, rules Firestore + test emulator | Cần T85 (đã có test:rules) |
 | T53 | Lưu trữ bền vững khi deploy: sao lưu/khôi phục SQLite sang Cloud Storage theo lịch (opt-in), hướng dẫn gắn volume Cloud Run | Tránh mất dữ liệu khi container khởi động lại |
-Chặn bởi nguồn trả phí / chưa có nguồn hợp lệ: giá futures cho RC, CT, BRN, TIO, FEF, JRU (cần MXV_API_URL / ICE_API_KEY / CME_DATAMINE_API_KEY hoặc nhập CSV); T99 nguồn tự động giá nội địa (chưa tìm thấy nguồn có cấu trúc được phép — giữ nhập tay có nguồn).
+Chặn bởi nguồn trả phí / chưa có nguồn hợp lệ: giá futures cho RC, FEF, JRU (CT, BRN, TIO đã có nguồn Yahoo UNOFFICIAL trễ, xem docs/DATA_SOURCES_MISSING.md: CT=F giá trễ ICE US; BZ=F là Brent NYMEX nhãn "tham chiếu"; TIO=F chỉ có giá đóng cửa ngày; FEF vẫn dùng benchmark IMF) (cần MXV_API_URL / ICE_API_KEY / CME_DATAMINE_API_KEY hoặc nhập CSV); T99 nguồn tự động giá nội địa (chưa tìm thấy nguồn có cấu trúc được phép — giữ nhập tay có nguồn).
 
 ### Wave 13b–13d (24/11/2026) — đã xong
 
@@ -233,7 +233,7 @@ Chặn bởi nguồn trả phí / chưa có nguồn hợp lệ: giá futures cho
 - Safari: popup đăng nhập sau khi `await` import auth có thể bị chặn — chưa test trên trình duyệt Safari thật.
 - Mã hợp đồng cao su MXV: đã chốt là TRU (OSE RSS3 Rubber; JRU là mã RIC của Refinitiv, giữ làm bí danh cũ, id nội bộ vẫn MXV:JRU) theo https://en.mxv.com.vn/product/softs-and-other-raw-material/rss3-rubber.html (đọc 2026-12-09). Còn mở: múi giờ giờ giao dịch (trang MXV ghi 07:00-13:45 & 15:00-17:00, không nêu múi giờ) và ngày giao dịch cuối cùng (trang MXV tự mâu thuẫn) — cần xác nhận với MXV.
 - 5 thông số hợp đồng CME/SGX vẫn ở trạng thái UNVERIFIED (chờ nguồn sàn chính thức).
-- Chưa có nguồn dữ liệu trả phí hợp lệ cho RC, CT, BRN, TIO, FEF, JRU (cần MXV_API_URL / ICE_API_KEY / CME_DATAMINE_API_KEY hoặc nhập CSV).
+- Chưa có nguồn dữ liệu hợp lệ cho RC, FEF, JRU (CT, BRN, TIO: Yahoo UNOFFICIAL, xem DATA_SOURCES_MISSING.md) (cần MXV_API_URL / ICE_API_KEY / CME_DATAMINE_API_KEY hoặc nhập CSV).
 - Email: vùng giá (zones) cố định lúc đăng ký — muốn đổi phải hủy rồi đăng ký lại.
 
 > Ghi chú trạng thái: T53, T101, T63 (Wave 13 Đợt 2) và T72 (Wave 8) đã hoàn thành — xem các mục ở trên. Các bảng task gốc không có cột trạng thái nên giữ nguyên cấu trúc.

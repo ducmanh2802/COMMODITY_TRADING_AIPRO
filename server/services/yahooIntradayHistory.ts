@@ -21,6 +21,8 @@ const YAHOO_INTRADAY_TIMEFRAMES: readonly YahooIntradayTimeframe[] = ['M15', 'H1
 
 export interface YahooIntradayAdapterLike {
   supports(instrument: InstrumentDefinition): boolean;
+  /** Optional stricter check (excludes daily-only / proxy mappings); falls back to supports(). */
+  supportsIntraday?(instrument: InstrumentDefinition): boolean;
   getCandles(
     symbol: string,
     timeframe: string
@@ -55,7 +57,7 @@ export async function syncYahooIntraday(deps: {
   const results: YahooIntradayResult[] = [];
   let requests = 0;
   for (const inst of deps.instruments) {
-    if (!deps.adapter.supports(inst)) continue;
+    if (!(deps.adapter.supportsIntraday ? deps.adapter.supportsIntraday(inst) : deps.adapter.supports(inst))) continue;
     for (const timeframe of timeframes) {
       const base = { symbol: inst.exchangeSymbol, timeframe };
       try {

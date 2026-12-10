@@ -344,7 +344,8 @@ export class ProviderRegistry {
         return { quote: q, staleFallback: null };
       }
       if (!candidate.unofficial) this.liveFailUntil.set(failKey, Date.now() + this.liveFailCooldownMs);
-      if (candidate.unofficial && q.price !== null && q.status === 'STALE' && q.timestamp) {
+      // A STALE delayed price or an UNOFFICIAL last daily close (daily-only, e.g. TIO=F) beats the monthly FRED/IMF benchmark.
+      if (candidate.unofficial && q.price !== null && (q.status === 'STALE' || q.status === 'HISTORICAL') && q.timestamp) {
         staleFallback = q;
       }
     }
@@ -379,7 +380,7 @@ export class ProviderRegistry {
     if (staleFallback) candidates.push({ ...staleFallback, exchange: instrument.exchange });
     if (candidates.length > 0) {
       candidates.sort((a, b) => (b.timestamp ?? '').localeCompare(a.timestamp ?? ''));
-      return candidates[0];
+      return labelBrentSpot(instrument, candidates[0]);
     }
 
     // 2.5. Official FRED commodity spot benchmark when synced via FRED Public CSV (e.g., DCOILBRENTEU daily spot for BRN).
@@ -597,3 +598,17 @@ export class ProviderRegistry {
 }
 
 export const providerRegistry = new ProviderRegistry();
+
+/**
+ * EIA RBRTE / FRED DCOILBRENTEU is Europe Brent SPOT FOB (Dated Brent, physical cargoes), not the ICE Brent futures
+ * settlement. It can sit several USD above the front-month future (e.g. 101.36 vs ~90 on 2026-12-08), so a BRN quote
+ * taken from it must say so; with Yahoo enabled the daily futures source wins first and this label is not reached.
+ */
+export const BRENT_SPOT_NOTE =
+  'Giá Brent SPOT (Dated Brent, EIA/FRED), không phải giá hợp đồng tương lai ICE; có thể cao/thấp hơn giá tương lai vài USD.';
+export function labelBrentSpot(instrument: InstrumentDefinition, quote: MarketQuote): MarketQuote {
+  if (instrument.exchangeSymbol !== 'BRN') return quote;
+  if (!/EIA_V2:BRENT|DCOILBRENTEU|ALPHA_VANTAGE.*BRENT/i.test(quote.source ?? '')) return quote;
+  if (quote.statusReason?.includes(BRENT_SPOT_NOTE)) return quote;
+  return { ...quote, statusReason: `${quote.statusReason ?? ''} ${BRENT_SPOT_NOTE}`.trim() };
+}

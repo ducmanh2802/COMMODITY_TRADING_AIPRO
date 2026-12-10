@@ -95,6 +95,7 @@ async function compute(
 
   const mapping = YahooFinanceAdapter.mappingFor(instrument.exchangeSymbol);
   if (!mapping) return unavailable(YahooFinanceAdapter.unsupportedReason(instrument.exchangeSymbol));
+  if (mapping.dailyOnly || mapping.referenceNote) return unavailable('Yahoo symbol is a daily-only/reference proxy for this instrument; no futures curve is built from it.');
   const conv = yahooUnitConversion(mapping.expectedCurrency, instrument.specification.quotationUnit);
   if (!conv.ok) return unavailable(conv.reason);
 

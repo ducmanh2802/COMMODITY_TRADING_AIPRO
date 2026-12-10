@@ -10,10 +10,10 @@ technical/scorecard/brief engines as a futures bar.
 | Instrument | Shown now | Free options checked | Result |
 |---|---|---|---|
 | RC (ICE Europe Robusta) | IMF monthly benchmark `PCOFFROBUSDM` (US cents/lb) converted to USD/MT with the exact factor 22.0462 (1 t = 2,204.62 lb); original value kept in `benchmark.nativeValue` | Yahoo `RC=F` | Not found. ICE Europe data is licensed. |
-| CT (ICE US Cotton No.2) | IMF `PCOTTINDUSDM` (Cotlook A index, cents/lb, native unit). Cotlook A is not ICE CT. | Yahoo `CT=F` | Resolves to exchange NYM at 79.55 USX (not ICE US); rejected. |
-| BRN (ICE Brent) | EIA daily Europe Brent **spot FOB** `DCOILBRENTEU` (USD/barrel), via FRED. A spot price, not the ICE futures settlement. | Yahoo `BZ=F` | NYMEX "Brent Last Day Financial", not ICE Brent; rejected. |
-| TIO (CME iron ore 62% Fe CFR) | IMF `PIORECRUSDM` (China import iron ore fines 62% Fe, USD/MT, native unit; the contract is quoted per DMT, so no conversion is claimed) | Yahoo `TIO=F` | COMEX at 161.91 USD, which does not match iron ore (about 100 USD/t); rejected. |
-| FEF (SGX iron ore) | Same IMF series as TIO | Yahoo `FEF` / `SGX:FEF` | Not found. |
+| CT (ICE US Cotton No.2) | IMF `PCOTTINDUSDM` (Cotlook A index, cents/lb, native unit). Cotlook A is not ICE CT. | Yahoo `CT=F` | Yahoo `CT=F` | Re-verified 2026-12-10: exchange NYB (ICE Futures), USX, FUTURE. Now used (UNOFFICIAL, ~30 min delay, continuous front month, not roll-adjusted); outranks the monthly IMF benchmark, which stays as fallback. |
+| BRN (ICE Brent) | EIA daily Europe Brent **spot FOB** `DCOILBRENTEU` (USD/barrel), via FRED. A spot price, not the ICE futures settlement. | Yahoo `BZ=F` | Yahoo `BZ=F` | NYMEX Brent Last Day Financial (NYM), not ICE Brent. Used only as a labelled REFERENCE (UNOFFICIAL, ~30 min delay, no curve/chain). The EIA/FRED 101.36 (2026-12-08) is genuine Dated Brent spot (same value in FRED), several USD above the front-month future; when shown it is labelled as spot. |
+| TIO (CME iron ore 62% Fe CFR) | IMF `PIORECRUSDM` (China import iron ore fines 62% Fe, USD/MT, native unit; the contract is quoted per DMT, so no conversion is claimed) | Yahoo `TIO=F` | Yahoo `TIO=F` | Yahoo meta price 161.91 is a stale 2021 trade and spark is empty, but daily bars are current (~91 USD/t on 2026-12-09, consistent with IMF). Used as daily close only (HISTORICAL with bar date, no live quote, no intraday). |
+| FEF (SGX iron ore) | Same IMF series as TIO | Yahoo `FEF` / `SGX:FEF` | Yahoo `FEF` / `SGX:FEF` | Not found. TIO=F (CME) is a different contract and is deliberately NOT used for FEF; FEF keeps the IMF monthly benchmark. |
 | JRU (Osaka rubber, JPY/kg) | IMF `PRUBBUSDM` (Singapore RSS3, USD cents/lb, native). No JPY/kg conversion (would need an FX rate and a different grade). | none on Yahoo | Not available. |
 
 FRED series were verified through `https://fred.stlouisfed.org/graph/fredgraph.csv?id=<ID>` (no key
@@ -39,8 +39,8 @@ close may be indicative; a month with no bar or a stale bar is listed in `exclud
 If Yahoo stops serving contract months (or Yahoo is disabled with `YAHOO_ENABLED=false`), the term-structure view
 shows the reason and points to the CSV import path: **Data > Import CSV** with per-contract codes such as `ZCH27`
 (see [DATA_IMPORT.md](DATA_IMPORT.md)). Imported per-contract candles are the authoritative source and can also
-rebuild a curve for a historical date. Instruments with no verified Yahoo symbol mapping (RC, CT, BRN, TIO, FEF,
-JRU) still have no per-contract-month source; only the benchmark/CSV paths above apply.
+rebuild a curve for a historical date. Instruments with no verified Yahoo symbol mapping (RC, FEF,
+JRU; BRN and TIO are proxy/daily-only and build no curve) still have no per-contract-month source; only the benchmark/CSV paths above apply.
 
 ## Paid / licensed options (not implemented)
 

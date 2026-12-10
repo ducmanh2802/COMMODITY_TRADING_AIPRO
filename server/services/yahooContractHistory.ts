@@ -55,6 +55,7 @@ export async function getContractD1(
   if (!isYahooEnabled()) return unavailable('Yahoo adapter disabled (YAHOO_ENABLED is not true).');
   const mapping = YahooFinanceAdapter.mappingFor(inst.exchangeSymbol);
   if (!mapping) return unavailable(YahooFinanceAdapter.unsupportedReason(inst.exchangeSymbol));
+  if (mapping.dailyOnly || mapping.referenceNote) return unavailable('Yahoo symbol is a daily-only/reference proxy for this instrument; no per-contract history is built from it.');
   if (!yahooUnitConversion(mapping.expectedCurrency, inst.specification.quotationUnit).ok) return unavailable('Unit conversion unsupported.');
   const symbol = buildYahooContractSymbol(inst.exchangeSymbol, contractMonth, mapping.expectedExchangeName);
   if (!symbol) return unavailable(`Invalid contract month "${contractMonth}".`);

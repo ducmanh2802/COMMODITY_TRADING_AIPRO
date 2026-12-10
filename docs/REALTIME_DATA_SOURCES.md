@@ -21,8 +21,8 @@ Bảng ký quỹ MXV (QĐ 644/QĐ/TGĐ-MXV ngày 22/08/2025 và 638 ngày 21/08/
 | LRC | Robusta | ICE EU | RC | **không có** trên Yahoo (chưa xác minh) |
 | CPE / SIE | Đồng / Bạc | COMEX | HG / SI | HG=F / SI=F |
 | PLE | Bạch kim | NYMEX | PL | PL=F |
-| (Brent – mã MXV chưa xác minh) | Dầu Brent | ICE EU | BRN | BZ=F là Brent của NYMEX, không phải ICE (chưa xác minh) |
-| — | Quặng sắt | SGX (MXV mã FEF); CME TIO | TIO | chưa xác minh |
+| (Brent – mã MXV chưa xác minh) | Dầu Brent | ICE EU | BRN | BZ=F là Brent NYMEX (Last Day Financial); app dùng làm giá THAM CHIẾU có nhãn (xác minh 2026-12-10) |
+| — | Quặng sắt | SGX (MXV mã FEF); CME TIO | TIO | TIO=F: chỉ giá đóng cửa ngày (giá trực tiếp của Yahoo cũ từ 2021); FEF (SGX) không dùng chung |
 
 Ghi chú: MXV còn có hợp đồng Micro/Mini/Nano (MZS, MZL, SIL, MHG, SI5CO…) — cùng nguồn trên. Mã hợp đồng đầy đủ = mã gốc + ký hiệu tháng + 2 số năm, ví dụ ZCEZ26 — https://www.finhay.com.vn/cach-doc-ma-giao-dich-hang-hoa-phai-sinh
 
