@@ -9,6 +9,7 @@ import type {
   ProviderId,
 } from '../../src/shared/types/market.ts';
 import { FRED_BENCHMARK_DEFS, buildBenchmarkQuote, parseFredCsv } from './fredBenchmarks.ts';
+import { FRED_BENCHMARK_SNAPSHOT, FRED_BENCHMARK_SNAPSHOT_AT } from '../data/fredBenchmarkSnapshot.ts';
 import { resolveSymbolAlias } from '../../src/shared/utils/symbolAliases.ts';
 import { evaluateDataFreshness } from '../../src/shared/utils/time.ts';
 import type { PersistOutcome, PersistProviderCandles } from './syncPersistence.ts';
@@ -2223,6 +2224,7 @@ export class FredMacroAdapter implements MarketDataProvider {
 
   private benchmarkRefresh: Promise<unknown> | null = null;
   private benchmarkNextTryMs = 0;
+  private benchmarkWaitSkipUntilMs = 0;
 
   /**
    * FRED benchmark quotes (live refresh and snapshot fallback) are off under tests unless
@@ -2261,20 +2263,38 @@ export class FredMacroAdapter implements MarketDataProvider {
    * with an empty in-memory cache, so a fire-and-forget refresh never lands and RC/TRU stay "no price".
    * Only waits for symbols that actually have a benchmark definition.
    */
-  async ensureBenchmarkFor(symbol: string, timeoutMs = 8_000): Promise<MarketQuote | null> {
+  async ensureBenchmarkFor(symbol: string, timeoutMs = 3_000): Promise<MarketQuote | null> {
     const cached = this.getBenchmarkQuote(symbol);
     if (cached) return cached;
     if (!this.benchmarksAllowed()) return null;
     const sym = resolveSymbolAlias(symbol);
-    if (!FRED_BENCHMARK_DEFS.some((d) => d.symbols.includes(sym))) return null;
+    const def = FRED_BENCHMARK_DEFS.find((d) => d.symbols.includes(sym));
+    if (!def) return null;
     this.ensureBenchmarksInBackground();
     const pending = this.benchmarkRefresh;
-    if (pending) {
+    // After one timed-out wait, stop waiting for 10 min so a quotes list does not pay 3 s per symbol.
+    if (pending && Date.now() >= this.benchmarkWaitSkipUntilMs) {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([pending, new Promise<void>((r) => { timer = setTimeout(r, timeoutMs); })]);
+      const timedOut = await Promise.race([
+        pending.then(() => false, () => false),
+        new Promise<boolean>((r) => { timer = setTimeout(() => r(true), timeoutMs); }),
+      ]);
       if (timer) clearTimeout(timer);
+      if (timedOut) this.benchmarkWaitSkipUntilMs = Date.now() + 600_000;
     }
-    return this.getBenchmarkQuote(symbol);
+    return this.getBenchmarkQuote(symbol) ?? this.snapshotBenchmarkQuote(def, sym);
+  }
+
+  /** FRED does not answer from Vercel's regions: fall back to the committed snapshot (scripts/update-benchmark-snapshot.mts). */
+  private snapshotBenchmarkQuote(def: (typeof FRED_BENCHMARK_DEFS)[number], symbol: string): MarketQuote | null {
+    const obs = FRED_BENCHMARK_SNAPSHOT[def.seriesId];
+    if (!obs || obs.length === 0) return null;
+    const q = buildBenchmarkQuote(def, symbol, obs[obs.length - 1], new Date());
+    return {
+      ...q,
+      retrievedAt: FRED_BENCHMARK_SNAPSHOT_AT,
+      statusReason: `${q.statusReason ?? ''} (Bản lưu FRED ngày ${FRED_BENCHMARK_SNAPSHOT_AT.slice(0, 10)}.)`.trim(),
+    };
   }
 
   async getProviderStatus(): Promise<ProviderHealth> {
