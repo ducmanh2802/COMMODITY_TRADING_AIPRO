@@ -27,6 +27,7 @@ import {
 } from './scoring.ts';
 import { generateRulesNarrative } from './narrative.ts';
 import { SwrCache } from '../swrCache.ts';
+import { historyFallbackNote, stripUnconfiguredNote } from '../../lib/quoteReason.ts';
 import { computeValuationStats, scoreValuation } from './valuation.ts';
 
 export const SCORECARD_TTL_MS = 5 * 60_000;
@@ -129,10 +130,11 @@ export function computeScorecard(x: ScorecardInputs): Scorecard {
       sourceQuality: quote.sourceQuality ?? qualityFromSource(quote.source, 'LICENSED_VENDOR'),
       asOf: quote.timestamp,
       changePct: null,
-      note: quote.statusReason ?? null,
+      note: stripUnconfiguredNote(quote.statusReason),
     };
   } else if (lastBar) {
-    price = { value: lastBar.close, status: 'HISTORICAL', source: src, sourceQuality: history.quality, asOf: lastBar.timestamp, changePct: null, note: x.quoteError ?? quote?.statusReason ?? null };
+    // The quote had no price, so its "key not configured" reason must not describe this stored close.
+    price = { value: lastBar.close, status: 'HISTORICAL', source: src, sourceQuality: history.quality, asOf: lastBar.timestamp, changePct: null, note: historyFallbackNote(src, lastBar.timestamp.slice(0, 10)) };
   } else {
     price = { value: null, status: 'UNAVAILABLE', source: quote?.source ?? 'NONE', sourceQuality: null, asOf: null, changePct: null, note: x.quoteError ?? quote?.statusReason ?? 'No quote and no stored history.' };
   }

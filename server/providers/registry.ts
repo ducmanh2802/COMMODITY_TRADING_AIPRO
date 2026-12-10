@@ -13,6 +13,7 @@ import { syncYahooHistory } from '../services/yahooHistory.ts';
 import { syncYahooIntraday } from '../services/yahooIntradayHistory.ts';
 import { historicalCandleStore } from '../services/candleStore.ts';
 import { CsvHistoricalProvider } from './csvHistorical.ts';
+import { stripUnconfiguredNote } from '../lib/quoteReason.ts';
 import {
   AlphaVantageAdapter,
   CommoditiesApiAdapter,
@@ -408,7 +409,12 @@ export class ProviderRegistry {
       });
     }
 
-    const quote = await provider.getQuote(instrument.exchangeSymbol);
+    const rawQuote = await provider.getQuote(instrument.exchangeSymbol);
+    // A priced quote must not carry the "API key not configured" note of an unconfigured feed.
+    const quote =
+      rawQuote.price !== null && rawQuote.statusReason
+        ? { ...rawQuote, statusReason: stripUnconfiguredNote(rawQuote.statusReason) ?? undefined }
+        : rawQuote;
     const yahooNote =
       isYahooEnabled() && !this.yahoo.supports(instrument)
         ? ` | Yahoo (UNOFFICIAL): UNSUPPORTED — ${YahooFinanceAdapter.unsupportedReason(instrument.exchangeSymbol)}`

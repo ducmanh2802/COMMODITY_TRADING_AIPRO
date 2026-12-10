@@ -207,3 +207,28 @@ test('quotes are not stale while every market is closed (weekend)', () => {
   });
   assert.equal(rows.find((r) => r.id === 'quotes:p')?.status, 'FRESH');
 });
+
+test('monthly FRED/IMF series stay FRESH ~2 months after obs date; daily series do not', () => {
+  const now = Date.UTC(2026, 11, 10);
+  const mk = (dataset: string, source: string, obs: string) => ({ dataset, source, publicationTimestamp: new Date(now).toISOString(), observationDate: obs, dataPeriod: obs });
+  const rows = computeFreshness({
+    now,
+    fundamentals: [
+      mk('IMF_FRED_ROBUSTA_BENCHMARK', 'FRED Public CSV (PCOFFROBUSDM)', '2026-11-01'),
+      mk('FRED_US_CPI_INDEX', 'FRED Public CSV (CPIAUCSL)', '2026-10-01'),
+      mk('FRED_FED_FUNDS_RATE', 'FRED (FEDFUNDS)', '2026-11-01'),
+      mk('FRED_DXY_BROAD_USD', 'FRED Public CSV (DTWEXBGS)', '2026-11-20'),
+    ],
+  });
+  const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  assert.equal(by['fred:IMF_FRED_ROBUSTA_BENCHMARK'].status, 'FRESH');
+  assert.equal(by['fred:IMF_FRED_ROBUSTA_BENCHMARK'].cadence, 'monthly');
+  assert.equal(by['fred:FRED_US_CPI_INDEX'].status, 'FRESH');
+  assert.equal(by['fred:FRED_FED_FUNDS_RATE'].cadence, 'monthly');
+  assert.equal(by['fred:FRED_DXY_BROAD_USD'].status, 'STALE'); // daily series, 20 days old
+  assert.equal(by['fred:FRED_DXY_BROAD_USD'].cadence, 'daily');
+  // a monthly series is STALE once it is far past its next release + grace
+  const old = computeFreshness({ now, fundamentals: [mk('FRED_US_CPI_INDEX', 'FRED (CPIAUCSL)', '2026-06-01')] });
+  assert.equal(old.find((r) => r.id === 'fred:FRED_US_CPI_INDEX')?.status, 'STALE');
+  assert.equal(compactFreshness(rows).sources[0].cadence !== undefined, true);
+});

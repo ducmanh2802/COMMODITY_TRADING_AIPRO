@@ -10,6 +10,7 @@
  */
 import type { Express, NextFunction, Request, Response } from 'express';
 import { resolveHolidays, type HolidayCalendarId } from '../../src/shared/contracts/holidays/index.ts';
+import { FRED_BENCHMARK_DEFS } from '../providers/fredBenchmarks.ts';
 import { evaluateVietnamTradingSessions, MARKET_HOLIDAYS } from '../../src/shared/utils/vietnamCalendar.ts';
 
 export type FreshnessStatus = 'FRESH' | 'STALE' | 'UNAVAILABLE';
@@ -34,6 +35,8 @@ export interface FreshnessRow {
   /** Age with weekends removed for trading-day sources. */
   effectiveAgeMs: number | null;
   cadenceMs: number;
+  /** Human cadence label derived from cadenceMs (intraday < 1 day, daily, weekly, monthly, quarterly). */
+  cadence: 'intraday' | 'daily' | 'weekly' | 'monthly' | 'quarterly';
   tradingDaysOnly: boolean;
   /** effectiveAge / cadence (null when never succeeded). */
   ratio: number | null;
@@ -144,7 +147,8 @@ export const CADENCE = {
   candlesD1: { ms: 2 * DAY, tradingDaysOnly: true },
   cotWeekly: { ms: 7 * DAY, tradingDaysOnly: false },
   fredDaily: { ms: 3 * DAY, tradingDaysOnly: true },
-  fredMonthly: { ms: 45 * DAY, tradingDaysOnly: false },
+  /** Monthly obs is dated the 1st of its month and released ~2-5 weeks later: FRESH until ~112 days from obs date (next release + grace). */
+  fredMonthly: { ms: 75 * DAY, tradingDaysOnly: false },
   fredQuarterly: { ms: 120 * DAY, tradingDaysOnly: false },
   eia: { ms: 7 * DAY, tradingDaysOnly: false },
   news: { ms: 6 * HOUR, tradingDaysOnly: false },
@@ -196,6 +200,14 @@ export interface FreshnessInput {
   observed?: Record<string, string>;
 }
 
+export function cadenceName(ms: number): FreshnessRow['cadence'] {
+  if (ms < DAY) return 'intraday';
+  if (ms >= 100 * DAY) return 'quarterly';
+  if (ms >= 28 * DAY) return 'monthly';
+  if (ms >= 7 * DAY) return 'weekly';
+  return 'daily';
+}
+
 function makeRow(
   now: number,
   r: { id: string; group: FreshnessRow['group']; label: string; last: string | null; cadence: CadenceSpec; alertable?: boolean; forceUnavailable?: boolean; holidays?: ReadonlySet<string>; marketClosed?: boolean },
@@ -213,10 +225,49 @@ function makeRow(
     ageMs: has ? Math.max(0, now - lastMs) : null,
     effectiveAgeMs: eff,
     cadenceMs: r.cadence.ms,
+    cadence: cadenceName(r.cadence.ms),
     tradingDaysOnly: r.cadence.tradingDaysOnly,
     ratio: eff === null ? null : eff / r.cadence.ms,
     alertable: r.alertable ?? true,
   };
+}
+
+export type CadenceName = 'daily' | 'weekly' | 'monthly' | 'quarterly';
+
+/** Expected release cadence per FRED/IMF series id (monthly = one value per month, published weeks later). */
+const SERIES_CADENCE: Record<string, CadenceName> = {
+  DTWEXBGS: 'daily',
+  DGS10: 'daily',
+  DCOILBRENTEU: 'daily',
+  FEDFUNDS: 'monthly',
+  CPIAUCSL: 'monthly',
+  ...Object.fromEntries(FRED_BENCHMARK_DEFS.map((d) => [d.seriesId, d.periodicity === 'MONTHLY' ? 'monthly' : 'daily'])),
+};
+/** Dataset names (FRED_BENCHMARK_DEFS + macro series) -> series id, for rows that only carry the dataset. */
+const DATASET_SERIES: Record<string, string> = {
+  FRED_DXY_BROAD_USD: 'DTWEXBGS',
+  FRED_FED_FUNDS_RATE: 'FEDFUNDS',
+  FRED_US_10Y_YIELD: 'DGS10',
+  FRED_US_CPI_INDEX: 'CPIAUCSL',
+  ...Object.fromEntries(FRED_BENCHMARK_DEFS.map((d) => [d.dataset, d.seriesId])),
+};
+
+function cadenceForName(name: CadenceName): CadenceSpec {
+  return name === 'monthly' ? CADENCE.fredMonthly : name === 'quarterly' ? CADENCE.fredQuarterly : CADENCE.fredDaily;
+}
+
+/** Series id from a source like "FRED Public CSV (FEDFUNDS)" or a known dataset name; null when unknown. */
+export function fredSeriesId(dataset: string, source?: string): string | null {
+  const m = source?.match(/\(([A-Z0-9]+)\)\s*$/);
+  if (m && SERIES_CADENCE[m[1]]) return m[1];
+  return DATASET_SERIES[dataset] ?? null;
+}
+
+/** Explicit per-series cadence first (a full-date dataPeriod says nothing about periodicity), then period text. */
+export function fredCadenceFor(dataset: string, source: string | undefined, period: string | undefined): CadenceSpec {
+  const id = fredSeriesId(dataset, source);
+  if (id) return cadenceForName(SERIES_CADENCE[id]);
+  return fredCadence(period);
 }
 
 function fredCadence(period: string | undefined): CadenceSpec {
@@ -280,16 +331,16 @@ export function computeFreshness(input: FreshnessInput): FreshnessRow[] {
   }
 
   // FRED per dataset: age of the latest observation (falls back to publication time).
-  const fred = new Map<string, { last: number; period?: string }>();
+  const fred = new Map<string, { last: number; period?: string; source: string }>();
   for (const f of input.fundamentals ?? []) {
     if (!/FRED/i.test(f.source)) continue;
     const t = Date.parse(f.observationDate ?? f.publicationTimestamp);
     if (!Number.isFinite(t)) continue;
     const cur = fred.get(f.dataset);
-    if (!cur || t > cur.last) fred.set(f.dataset, { last: t, period: f.dataPeriod });
+    if (!cur || t > cur.last) fred.set(f.dataset, { last: t, period: f.dataPeriod, source: f.source });
   }
   for (const [dataset, v] of fred) {
-    rows.push(makeRow(now, { id: `fred:${dataset}`, group: 'fred', label: `FRED: ${dataset}`, last: new Date(v.last).toISOString(), cadence: fredCadence(v.period) }));
+    rows.push(makeRow(now, { id: `fred:${dataset}`, group: 'fred', label: `FRED: ${dataset}`, last: new Date(v.last).toISOString(), cadence: fredCadenceFor(dataset, v.source, v.period) }));
   }
 
   const obs = input.observed ?? {};
@@ -376,7 +427,7 @@ export function compactFreshness(rows: FreshnessRow[]) {
   return {
     overall: counts.UNAVAILABLE + counts.STALE > 0 ? (counts.STALE > 0 ? 'STALE' : 'DEGRADED') : 'FRESH',
     counts,
-    sources: rows.map((r) => ({ id: r.id, status: r.status, lastSuccessAt: r.lastSuccessAt, ageSec: r.ageMs === null ? null : Math.round(r.ageMs / 1000) })),
+    sources: rows.map((r) => ({ id: r.id, status: r.status, cadence: r.cadence, lastSuccessAt: r.lastSuccessAt, ageSec: r.ageMs === null ? null : Math.round(r.ageMs / 1000) })),
   };
 }
 
