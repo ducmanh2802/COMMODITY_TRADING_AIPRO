@@ -4,30 +4,30 @@
   --font-sans: "Be Vietnam Pro", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-terminal-bg: #15131F;
-  --color-terminal-panel: #201D30;
-  --color-terminal-panel-alt: #29253D;
-  --color-terminal-border: #3A3454;
+  --color-terminal-bg: #141518;
+  --color-terminal-panel: #1D1F23;
+  --color-terminal-panel-alt: #25282D;
+  --color-terminal-border: #393D44;
   --color-terminal-primary: #7B93B8;
   --color-terminal-bullish: #60A5FA;
   --color-terminal-bearish: #FB923C;
   --color-terminal-warning: #FBBF24;
-  --color-terminal-text: #E4E1F0;
+  --color-terminal-text: #E6E7EA;
 }
 
 /* Design tokens. Dark is the default; light via <html data-theme="light">. Use var(--token) or src/components/ui.
    Calm palette: NO green/red. Up/positive = blue, down/negative = apricot (colour-blind friendly). */
 :root {
   color-scheme: dark;
-  --bg: #15131F;
-  --surface: #201D30;
-  --surface-2: #29253D;
-  --surface-3: #2F2A45;
-  --border: #3A3454;
-  --text: #E4E1F0;
+  --bg: #141518;
+  --surface: #1D1F23;
+  --surface-2: #25282D;
+  --surface-3: #2C2F35;
+  --border: #393D44;
+  --text: #E6E7EA;
   --text-strong: #FFFFFF;
-  --muted: rgba(228, 225, 240, 0.76);
-  --faint: rgba(228, 225, 240, 0.60);
+  --muted: rgba(230, 231, 234, 0.76);
+  --faint: rgba(230, 231, 234, 0.60);
   --accent: #566F96;
   --on-accent: #FFFFFF;
   --on-positive: #05210F;
@@ -36,7 +36,7 @@
   --positive: #60A5FA;
   --negative: #FB923C;
   --warning: #FBBF24;
-  /* Categorical (identity) - fixed order, never cycled, 6 slots. Validated with dataviz validate_palette.js (dark surface #201D30, light #FFFFFF): all checks pass. */
+  /* Categorical (identity) - fixed order, never cycled, 6 slots. Validated with dataviz validate_palette.js (dark surface #1D1F23, light #FFFFFF): all checks pass. */
   --series-1: #2F86E0;
   --series-2: #D06E1C;
   --series-3: #8FA3C4;
@@ -51,11 +51,11 @@
   --seq-4: #8FA3C4;
   --seq-5: #C2D0E6;
   /* Diverging (polarity): --positive <-> neutral gray <-> --negative. */
-  --div-mid: #353049;
+  --div-mid: #33363C;
   /* Chart furniture */
-  --chart-grid: rgba(228, 225, 240, 0.07);
-  --chart-axis: rgba(228, 225, 240, 0.16);
-  --chart-crosshair: rgba(228, 225, 240, 0.45);
+  --chart-grid: rgba(230, 231, 234, 0.07);
+  --chart-axis: rgba(230, 231, 234, 0.16);
+  --chart-crosshair: rgba(230, 231, 234, 0.45);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -65,15 +65,15 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #F7F5FC;
+  --bg: #F6F7F8;
   --surface: #FFFFFF;
-  --surface-2: #F0ECFA;
-  --surface-3: #E6E0F5;
-  --border: #E4DFF2;
-  --text: #241F36;
-  --text-strong: #120E20;
-  --muted: rgba(36, 31, 54, 0.76);
-  --faint: rgba(36, 31, 54, 0.68);
+  --surface-2: #EFF1F3;
+  --surface-3: #E5E8EB;
+  --border: #E1E4E8;
+  --text: #22252A;
+  --text-strong: #0F1114;
+  --muted: rgba(34, 37, 42, 0.76);
+  --faint: rgba(34, 37, 42, 0.68);
   --accent: #4F6A8F;
   --on-accent: #FFFFFF;
   --on-positive: #FFFFFF;
@@ -94,10 +94,10 @@
   --seq-3: #8FA5C6;
   --seq-4: #5B7396;
   --seq-5: #34496A;
-  --div-mid: #E1DCEE;
-  --chart-grid: rgba(36, 31, 54, 0.07);
-  --chart-axis: rgba(36, 31, 54, 0.18);
-  --chart-crosshair: rgba(36, 31, 54, 0.45);
+  --div-mid: #DFE2E6;
+  --chart-grid: rgba(34, 37, 42, 0.07);
+  --chart-axis: rgba(34, 37, 42, 0.18);
+  --chart-crosshair: rgba(34, 37, 42, 0.45);
   --shadow-card: 0 1px 2px rgba(20, 28, 40, 0.06), 0 4px 14px -6px rgba(20, 28, 40, 0.12);
 }
 /* Light theme: soften translucent-white helpers that assumed a dark background. */
@@ -215,9 +215,9 @@ html[data-text-size] body { overflow-wrap: anywhere; }
 html[data-contrast="high"] {
   --text: #FFFFFF;
   --text-strong: #FFFFFF;
-  --muted: #E9E5F7;
+  --muted: #E8E9EC;
   --faint: #D4CEEA;
-  --border: #8A82B0;
+  --border: #8A8F98;
   --accent-text: #D3DEF0;
   --positive: #8FC3FF;
   --negative: #FFB070;
@@ -226,18 +226,18 @@ html[data-contrast="high"] {
   --chart-grid: rgba(255, 255, 255, 0.18);
 }
 html[data-contrast="high"][data-theme="light"] {
-  --text: #0B0816;
+  --text: #0A0B0D;
   --text-strong: #000000;
-  --muted: #1F1A33;
+  --muted: #1C1F24;
   --faint: #2E2847;
-  --border: #5B5380;
+  --border: #555B66;
   --accent: #2E4668;
   --accent-text: #2E4668;
   --positive: #1E3A8A;
   --negative: #7C2D05;
   --warning: #5C3704;
-  --chart-axis: rgba(11, 8, 22, 0.55);
-  --chart-grid: rgba(11, 8, 22, 0.2);
+  --chart-axis: rgba(10, 11, 13, 0.55);
+  --chart-grid: rgba(10, 11, 13, 0.2);
 }
 html[data-contrast="high"] :focus-visible {
   outline: 3px solid var(--text-strong);

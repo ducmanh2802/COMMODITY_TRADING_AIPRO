@@ -18,7 +18,7 @@ export function lwBase(opts: { timeVisible?: boolean; secondsVisible?: boolean }
   return {
     autoSize: true,
     layout: {
-      background: { type: ColorType.Solid, color: cssVar('--surface', '#201D30') },
+      background: { type: ColorType.Solid, color: cssVar('--surface', '#1D1F23') },
       textColor: cssVar('--muted', 'rgba(228,231,236,0.68)'),
       fontSize: 11,
       attributionLogo: false,

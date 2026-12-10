@@ -35,7 +35,7 @@ export function chartPalette() {
     warning: cssVar('--warning', '#FACC15'),
     accent: cssVar('--accent', '#7B93B8'),
     accentText: cssVar('--accent-text', '#AEB6FF'),
-    surface: cssVar('--surface', '#201D30'),
+    surface: cssVar('--surface', '#1D1F23'),
     text: cssVar('--text', '#E6EAF2'),
     border: cssVar('--border', '#243045'),
     series: [1, 2, 3, 4, 5, 6].map((i) => cssVar(`--series-${i}`, '#7FB2E5')),
