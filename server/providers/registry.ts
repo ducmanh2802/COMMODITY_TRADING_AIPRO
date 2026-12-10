@@ -384,8 +384,8 @@ export class ProviderRegistry {
     }
 
     // 2.5. Official FRED commodity spot benchmark when synced via FRED Public CSV (e.g., DCOILBRENTEU daily spot for BRN).
-    const fredBenchmark = this.fred.getBenchmarkQuote(instrument.exchangeSymbol);
-    if (!fredBenchmark) this.fred.ensureBenchmarksInBackground();
+    // Awaited (bounded) rather than fire-and-forget: on serverless a background refresh is frozen after the response.
+    const fredBenchmark = await this.fred.ensureBenchmarkFor(instrument.exchangeSymbol);
     if (fredBenchmark) {
       return {
         ...fredBenchmark,

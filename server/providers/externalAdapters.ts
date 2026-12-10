@@ -2245,6 +2245,27 @@ export class FredMacroAdapter implements MarketDataProvider {
       });
   }
 
+  /**
+   * Like ensureBenchmarksInBackground, but waits (up to timeoutMs) for the refresh to finish. Needed on
+   * serverless hosts (Vercel): work left running after the response is frozen, and each cold instance starts
+   * with an empty in-memory cache, so a fire-and-forget refresh never lands and RC/TRU stay "no price".
+   * Only waits for symbols that actually have a benchmark definition.
+   */
+  async ensureBenchmarkFor(symbol: string, timeoutMs = 8_000): Promise<MarketQuote | null> {
+    const cached = this.getBenchmarkQuote(symbol);
+    if (cached) return cached;
+    const sym = resolveSymbolAlias(symbol);
+    if (!FRED_BENCHMARK_DEFS.some((d) => d.symbols.includes(sym))) return null;
+    this.ensureBenchmarksInBackground();
+    const pending = this.benchmarkRefresh;
+    if (pending) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([pending, new Promise<void>((r) => { timer = setTimeout(r, timeoutMs); })]);
+      if (timer) clearTimeout(timer);
+    }
+    return this.getBenchmarkQuote(symbol);
+  }
+
   async getProviderStatus(): Promise<ProviderHealth> {
     const configured = Boolean(this.getApiKey()) || Boolean(this.lastSyncAt);
     const hasKey = Boolean(this.getApiKey());
