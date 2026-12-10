@@ -20,3 +20,4 @@ playwright-report/
 
 # Vercel build output (scripts/vercel-build.mjs)
 .vercel
+*_DONE.md
