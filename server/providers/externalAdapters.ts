@@ -2225,13 +2225,23 @@ export class FredMacroAdapter implements MarketDataProvider {
   private benchmarkNextTryMs = 0;
 
   /**
+   * FRED benchmark quotes (live refresh and snapshot fallback) are off under tests unless
+   * FRED_PUBLIC_CSV_ENABLED=true, so tests never hit the network. `npm test` does not set NODE_ENV,
+   * so the node:test child marker NODE_TEST_CONTEXT is checked too. FRED_PUBLIC_CSV_ENABLED=false disables them.
+   */
+  private benchmarksAllowed(): boolean {
+    const flag = getEnvTrimmed('FRED_PUBLIC_CSV_ENABLED').toLowerCase();
+    if (flag === 'false') return false;
+    return flag === 'true' || (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT);
+  }
+
+  /**
    * Fire-and-forget refresh used when a quote is requested but no benchmark is cached yet (the scheduler may
    * be off). Deduplicated; retries at most every 6 h after success / 10 min after failure. Off under tests
    * unless FRED_PUBLIC_CSV_ENABLED=true; FRED_PUBLIC_CSV_ENABLED=false disables it.
    */
   ensureBenchmarksInBackground(): void {
-    const flag = getEnvTrimmed('FRED_PUBLIC_CSV_ENABLED').toLowerCase();
-    if (flag === 'false' || (flag !== 'true' && process.env.NODE_ENV === 'test')) return;
+    if (!this.benchmarksAllowed()) return;
     if (this.benchmarkRefresh || Date.now() < this.benchmarkNextTryMs) return;
     this.benchmarkRefresh = this.syncPublicCommodityBenchmarks()
       .then((r) => {
@@ -2254,6 +2264,7 @@ export class FredMacroAdapter implements MarketDataProvider {
   async ensureBenchmarkFor(symbol: string, timeoutMs = 8_000): Promise<MarketQuote | null> {
     const cached = this.getBenchmarkQuote(symbol);
     if (cached) return cached;
+    if (!this.benchmarksAllowed()) return null;
     const sym = resolveSymbolAlias(symbol);
     if (!FRED_BENCHMARK_DEFS.some((d) => d.symbols.includes(sym))) return null;
     this.ensureBenchmarksInBackground();

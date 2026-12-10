@@ -37,6 +37,7 @@ function toInstrumentTrend(dir: TrendDirection): InstrumentTrend {
   if (dir === 'up') {
     return {
       direction: 'up',
+      level: null,
       labelVi: 'Xu hướng Tăng',
       labelEn: 'Bullish trend',
       shortVi: 'Tăng',
@@ -47,6 +48,7 @@ function toInstrumentTrend(dir: TrendDirection): InstrumentTrend {
   if (dir === 'down') {
     return {
       direction: 'down',
+      level: null,
       labelVi: 'Xu hướng Giảm',
       labelEn: 'Bearish trend',
       shortVi: 'Giảm',
@@ -57,6 +59,7 @@ function toInstrumentTrend(dir: TrendDirection): InstrumentTrend {
   if (dir === 'flat') {
     return {
       direction: 'flat',
+      level: null,
       labelVi: 'Đi ngang / Tích luỹ',
       labelEn: 'Sideways',
       shortVi: 'Ngang',
@@ -66,6 +69,7 @@ function toInstrumentTrend(dir: TrendDirection): InstrumentTrend {
   }
   return {
     direction: 'unavailable',
+    level: null,
     labelVi: 'Chưa đủ dữ liệu',
     labelEn: 'Unavailable',
     shortVi: '—',
