@@ -17,3 +17,6 @@ coverage/
 # Playwright output
 test-results/
 playwright-report/
+
+# Vercel build output (scripts/vercel-build.mjs)
+.vercel
