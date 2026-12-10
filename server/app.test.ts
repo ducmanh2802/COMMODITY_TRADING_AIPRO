@@ -658,3 +658,17 @@ test('GET /api/analysis/trend-board lists every instrument: rows with data carry
     assert.equal(typeof cl.reason, 'string');
   });
 });
+
+test('GET /api/fundamental/stream returns 204 on Vercel so EventSource stops and the client polls', async () => {
+  const prev = process.env.VERCEL;
+  process.env.VERCEL = '1';
+  try {
+    await withTestServer(async (baseUrl) => {
+      const res = await fetch(`${baseUrl}/api/fundamental/stream`);
+      assert.equal(res.status, 204);
+    });
+  } finally {
+    if (prev === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prev;
+  }
+});

@@ -1687,6 +1687,12 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   });
 
   app.get('/api/fundamental/stream', (req: Request, res: Response) => {
+    // Serverless (Vercel): a held-open stream bills function time for every open tab and is cut at
+    // maxDuration anyway. 204 tells EventSource not to reconnect; the client falls back to polling.
+    if (process.env.VERCEL) {
+      res.status(204).end();
+      return;
+    }
     const asOfRaw = typeof req.query.asOf === 'string' && req.query.asOf.trim() ? req.query.asOf.trim() : undefined;
     if (asOfRaw && !Number.isFinite(Date.parse(asOfRaw))) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid asOf timestamp parameter.' });

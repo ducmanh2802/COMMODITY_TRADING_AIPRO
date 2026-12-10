@@ -132,7 +132,9 @@ export function useFundamentalNews() {
 
     es.onerror = () => {
       if (!mountedRef.current) return;
-      setStreamState(es.readyState === window.EventSource.CLOSED ? 'ERROR' : 'POLLING');
+      // CLOSED = server declined the stream (e.g. 204 on serverless hosts): polling takes over, which is
+      // a working mode, not an error. Fetch failures still surface through refetch().
+      setStreamState('POLLING');
       ensureFallbackPolling();
     };
 
