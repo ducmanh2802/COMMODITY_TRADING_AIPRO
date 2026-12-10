@@ -60,6 +60,18 @@ export interface Lesson {
   figureAt?: Record<string, number>;
   /** Inline SVG diagram shown after the body. */
   diagram?: DiagramId;
+  /** Collapsible "Kiến thức chuyên sâu" sections: content of lessons merged into this one. */
+  deep?: DeepSection[];
+}
+
+export interface DeepSection {
+  title: string;
+  body: string[];
+  figures?: string[];
+  figureAt?: Record<string, number>;
+  textExample?: string;
+  example?: { caption: string; calc: ExampleCalc };
+  diagram?: DiagramId;
 }
 
 export interface Level {

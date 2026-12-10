@@ -25,13 +25,11 @@ const LESSON_SYMBOL_AFFINITY: Record<string, readonly string[]> = {
   'l3-soy': ['ZS', 'ZM', 'ZL'],
   'l3-coffee': ['KC', 'RC'],
   'l3-softs': ['SB', 'CC', 'CT'],
-  'l3-precious': ['GC', 'SI', 'PL'],
-  'l3-industrial': ['HG', 'TIO', 'FEF'],
-  'l3-oil': ['CL', 'BRN'],
-  'l3-gas': ['NG'],
+  'l3-precious': ['GC', 'SI', 'PL', 'HG', 'TIO', 'FEF'],
+  'l3-oil': ['CL', 'BRN', 'NG'],
   'l10-corn': ['ZC'],
   'l10-robusta': ['RC'],
-  'l10-contract': ['ZC', 'RC', 'KC'],
+  'l1-contract': ['ZC', 'RC', 'KC'],
 };
 
 const LESSON_CATEGORY_AFFINITY: Record<string, readonly ProductCategory[]> = {
@@ -40,25 +38,21 @@ const LESSON_CATEGORY_AFFINITY: Record<string, readonly ProductCategory[]> = {
   'l3-coffee': ['SOFT_COMMODITIES'],
   'l3-softs': ['SOFT_COMMODITIES'],
   'l3-precious': ['METALS'],
-  'l3-industrial': ['METALS'],
   'l3-oil': ['ENERGY'],
-  'l3-gas': ['ENERGY'],
 };
 
 const OPEN_POSITION_CORE_LESSONS = new Set([
   'l1-margin',
   'l1-expiry-roll',
   'l5-sizing',
-  'l9-risk',
-  'l10-margin',
-  'l10-costs-roll',
+  'l2-margin-call',
 ]);
 
 const SEARCH_RESEARCH_CORE_LESSONS = new Set([
   'l4-fundamental',
   'l4-cot',
   'l4-curve',
-  'l7-process',
+  'l6-process',
 ]);
 
 function buildInstrumentLookup(instruments: readonly InstrumentDefinition[]): Map<string, InstrumentDefinition> {

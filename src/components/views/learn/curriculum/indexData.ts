@@ -26,19 +26,21 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "id": "l1-contract",
     "title": "Đặc tả hợp đồng: khối lượng, tick, tháng đáo hạn",
     "objective": "Đọc được đặc tả một hợp đồng và tính giá trị một tick.",
-    "quizCount": 6,
-    "minutes": 2,
+    "quizCount": 8,
+    "minutes": 3,
     "instrumentIds": [
      "CBOT:ZC",
      "COMEX:GC",
-     "NYMEX:CL"
+     "NYMEX:CL",
+     "ICE:RC",
+     "ICE:KC"
     ]
    },
    {
     "id": "l1-margin",
     "title": "Ký quỹ ban đầu, duy trì và đòn bẩy",
     "objective": "Hiểu ký quỹ, gọi ký quỹ và vì sao đòn bẩy khuếch đại cả lãi lẫn lỗ.",
-    "quizCount": 5,
+    "quizCount": 8,
     "minutes": 3
    },
    {
@@ -52,7 +54,7 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "id": "l1-expiry-roll",
     "title": "Đáo hạn, chuyển kỳ (roll), FND và LTD",
     "objective": "Hiểu LTD, FND và vì sao nhà đầu cơ phải đóng hoặc roll sớm.",
-    "quizCount": 5,
+    "quizCount": 8,
     "minutes": 3
    },
    {
@@ -72,17 +74,10 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
   "lessons": [
    {
     "id": "l2-mxv",
-    "title": "MXV là gì?",
+    "title": "MXV và các thành viên môi giới",
     "objective": "Biết MXV, loại hợp đồng giao dịch và mối liên thông với sàn quốc tế.",
-    "quizCount": 5,
-    "minutes": 3
-   },
-   {
-    "id": "l2-brokers",
-    "title": "Thành viên môi giới của MXV",
-    "objective": "Biết vì sao phải giao dịch qua thành viên được cấp phép và cách kiểm tra.",
-    "quizCount": 5,
-    "minutes": 3
+    "quizCount": 8,
+    "minutes": 4
    },
    {
     "id": "l2-hours",
@@ -196,23 +191,14 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l3-precious",
-    "title": "Kim loại quý: vàng, bạc, bạch kim",
+    "title": "Kim loại: vàng, bạc, bạch kim, đồng và quặng sắt",
     "objective": "Hiểu vì sao kim loại quý được xem là tài sản trú ẩn và khác nhau ở đâu.",
-    "quizCount": 5,
+    "quizCount": 8,
     "minutes": 3,
     "instrumentIds": [
      "COMEX:GC",
      "COMEX:SI",
-     "NYMEX:PL"
-    ]
-   },
-   {
-    "id": "l3-industrial",
-    "title": "Kim loại công nghiệp: đồng và quặng sắt",
-    "objective": "Hiểu vì sao đồng được xem như phong vũ biểu kinh tế và vai trò của quặng sắt.",
-    "quizCount": 5,
-    "minutes": 2,
-    "instrumentIds": [
+     "NYMEX:PL",
      "COMEX:HG",
      "CME:TIO",
      "SGX:FEF"
@@ -220,22 +206,13 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l3-oil",
-    "title": "Năng lượng: dầu WTI và Brent",
+    "title": "Năng lượng: dầu WTI, Brent và khí tự nhiên",
     "objective": "Phân biệt WTI và Brent, nắm các yếu tố và báo cáo EIA.",
-    "quizCount": 5,
-    "minutes": 2,
+    "quizCount": 8,
+    "minutes": 3,
     "instrumentIds": [
      "NYMEX:CL",
-     "ICE:BRN"
-    ]
-   },
-   {
-    "id": "l3-gas",
-    "title": "Năng lượng: khí tự nhiên",
-    "objective": "Hiểu tính mùa vụ và thời tiết của khí tự nhiên (NG).",
-    "quizCount": 5,
-    "minutes": 2,
-    "instrumentIds": [
+     "ICE:BRN",
      "NYMEX:NG"
     ]
    }
@@ -245,7 +222,7 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
   "id": "l4",
   "number": 4,
   "title": "Cấp 4 — Phân tích",
-  "goal": "Biết các cách nhìn thị trường: cơ bản, kỹ thuật, cấu trúc kỳ hạn, COT, mùa vụ, tương quan, và xem chúng trong ứng dụng.",
+  "goal": "Biết các cách nhìn thị trường: cơ bản, báo cáo, vĩ mô, kỹ thuật, cấu trúc kỳ hạn và spread, COT, mùa vụ và tương quan.",
   "lessons": [
    {
     "id": "l4-fundamental",
@@ -291,17 +268,10 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l4-curve",
-    "title": "Cấu trúc kỳ hạn: contango và backwardation",
+    "title": "Cấu trúc kỳ hạn và calendar spread",
     "objective": "Đọc đường cong giá các tháng và hiểu ý nghĩa với roll.",
-    "quizCount": 5,
-    "minutes": 2
-   },
-   {
-    "id": "l4-calendar-spread",
-    "title": "Calendar spread: mua tháng này, bán tháng kia",
-    "objective": "Hiểu calendar spread (chênh lệch kỳ hạn), liên hệ với contango/backwardation và roll yield, và vì sao spread không phải giao dịch không rủi ro.",
-    "quizCount": 5,
-    "minutes": 5
+    "quizCount": 8,
+    "minutes": 4
    },
    {
     "id": "l4-inter-spreads",
@@ -312,31 +282,17 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l4-cot",
-    "title": "COT: vị thế của các nhóm lớn",
+    "title": "COT: vị thế các nhóm lớn và áp lực phòng hộ",
     "objective": "Hiểu báo cáo COT của CFTC và giới hạn của nó.",
-    "quizCount": 5,
-    "minutes": 3
-   },
-   {
-    "id": "l4-cot-positioning",
-    "title": "Đọc vị thế COT và áp lực phòng hộ",
-    "objective": "Phân biệt các nhóm trong báo cáo COT, đọc vị thế ròng theo lịch sử của chính nhóm đó (chỉ số COT) thay vì theo dấu âm/dương, và biết giới hạn của cách đọc này.",
-    "quizCount": 5,
-    "minutes": 6
+    "quizCount": 8,
+    "minutes": 5
    },
    {
     "id": "l4-seasonal",
-    "title": "Mùa vụ",
+    "title": "Mùa vụ và tương quan giữa các mã",
     "objective": "Dùng mùa vụ như bối cảnh, không phải quy luật chắc chắn.",
-    "quizCount": 5,
-    "minutes": 2
-   },
-   {
-    "id": "l4-correlation",
-    "title": "Tương quan giữa các mã",
-    "objective": "Hiểu tương quan và vì sao nhiều vị thế \"khác nhau\" có thể là một rủi ro.",
-    "quizCount": 5,
-    "minutes": 2
+    "quizCount": 8,
+    "minutes": 3
    }
   ]
  },
@@ -379,15 +335,18 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
  {
   "id": "l5",
   "number": 6,
-  "title": "Cấp 6 — Quản trị rủi ro và tâm lý",
-  "goal": "Biết đo rủi ro bằng tiền, cắt lỗ như một công cụ quản trị, ghi nhật ký, tránh sai lầm của người mới và nhận diện lừa đảo.",
+  "title": "Cấp 6 — Quản trị rủi ro, phòng hộ và tâm lý",
+  "goal": "Biết đo rủi ro bằng tiền, cắt lỗ, quản lý vốn, ghi và đọc nhật ký, tránh bẫy tâm lý, hiểu phòng hộ, học từ các sự cố lớn và nhận diện lừa đảo.",
   "lessons": [
    {
     "id": "l5-sizing",
-    "title": "Khối lượng vị thế theo % vốn",
+    "title": "Khối lượng vị thế và quản lý vốn",
     "objective": "Tính số hợp đồng sao cho mức lỗ nếu sai nằm trong ngân sách rủi ro.",
-    "quizCount": 5,
-    "minutes": 3
+    "quizCount": 8,
+    "minutes": 3,
+    "instrumentIds": [
+     "CBOT:ZC"
+    ]
    },
    {
     "id": "l5-stop",
@@ -398,17 +357,17 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l5-journal",
-    "title": "Nhật ký giao dịch",
+    "title": "Nhật ký giao dịch và tự đánh giá",
     "objective": "Ghi lại quyết định để học từ chính mình.",
-    "quizCount": 5,
-    "minutes": 2
+    "quizCount": 8,
+    "minutes": 3
    },
    {
     "id": "l5-mistakes",
-    "title": "Sai lầm phổ biến của người mới",
+    "title": "Sai lầm phổ biến và bẫy tâm lý",
     "objective": "Nhận diện những lỗi thường gặp để tránh.",
-    "quizCount": 5,
-    "minutes": 2
+    "quizCount": 8,
+    "minutes": 3
    },
    {
     "id": "l5-who-profits",
@@ -419,38 +378,17 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l5-basis-hedge",
-    "title": "Basis: vì sao giá phòng hộ không khớp giá thực tế",
+    "title": "Phòng hộ: basis và cách doanh nghiệp Việt bán trước, mua trước",
     "objective": "Hiểu basis (cơ sở) = giá tiền mặt − giá futures, basis mạnh lên/yếu đi, rủi ro basis, và vì sao vị thế phòng hộ \"lỗ\" ở sàn vẫn có thể bảo vệ biên lợi nhuận.",
-    "quizCount": 5,
-    "minutes": 5
-   },
-   {
-    "id": "l5-hedge-vn-firms",
-    "title": "Phòng hộ cho doanh nghiệp Việt: bán trước và mua trước",
-    "objective": "Phân biệt phòng hộ bán (nhà xuất khẩu cà phê) và phòng hộ mua (nhà nhập khẩu thức ăn chăn nuôi), tính số hợp đồng cơ bản và biết cách tiếp cận qua MXV.",
-    "quizCount": 5,
-    "minutes": 5
+    "quizCount": 8,
+    "minutes": 7
    },
    {
     "id": "l5-case-wti-negative",
-    "title": "Ca nghiên cứu: dầu WTI giá âm (tháng 4/2020)",
-    "objective": "Hiểu vì sao hợp đồng WTI tháng 5/2020 thanh toán ở giá âm và rút ra kỷ luật đáo hạn, roll và thanh khoản.",
-    "quizCount": 5,
-    "minutes": 4
-   },
-   {
-    "id": "l5-case-lme-nickel",
-    "title": "Ca nghiên cứu: niken LME bị đình chỉ (tháng 3/2022)",
-    "objective": "Hiểu vì sao sàn có thể đình chỉ giao dịch và hủy lệnh, và vì sao điều đó ảnh hưởng mọi người tham gia.",
-    "quizCount": 5,
-    "minutes": 3
-   },
-   {
-    "id": "l5-case-cocoa-rally",
-    "title": "Ca nghiên cứu: ca cao tăng mạnh 2023–2024",
-    "objective": "Hiểu vì sao thiếu hụt nguồn cung và tăng ký quỹ có thể gây áp lực lên cả bên phòng hộ.",
-    "quizCount": 5,
-    "minutes": 3
+    "title": "Ba ca nghiên cứu: dầu WTI giá âm, niken LME, ca cao 2023–2024",
+    "objective": "Rút ra bài học rủi ro từ ba sự cố có thật: giá âm khi đáo hạn, sàn đình chỉ giao dịch và biến động cực mạnh.",
+    "quizCount": 8,
+    "minutes": 5
    },
    {
     "id": "l5-scam",
@@ -483,30 +421,16 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
    },
    {
     "id": "l6-trend-vote",
-    "title": "Đọc \"Xu hướng & triển vọng\" (1): bỏ phiếu xu hướng và sức mạnh ADX",
+    "title": "Đọc \"Xu hướng & triển vọng\": bỏ phiếu, ADX, tần suất lịch sử và mức giá quan trọng",
     "objective": "Hiểu 7 quy tắc xu hướng được \"bỏ phiếu\" thế nào, vì sao các phiếu chồng chéo nhau và ADX đo gì.",
-    "quizCount": 5,
-    "minutes": 4
-   },
-   {
-    "id": "l6-trend-outlook",
-    "title": "Đọc \"Xu hướng & triển vọng\" (2): tần suất lịch sử, dải biến động và mức giá quan trọng",
-    "objective": "Đọc đúng phần \"những lần trước tình huống giống vậy\", dải biến động kỳ vọng và các mức giá, và hiểu vì sao đây không phải dự báo.",
-    "quizCount": 5,
-    "minutes": 5
+    "quizCount": 8,
+    "minutes": 6
    },
    {
     "id": "l6-process",
-    "title": "Quy trình 7 bước nghiên cứu một mã",
+    "title": "Quy trình 7 bước nghiên cứu một mã, kèm ví dụ ngô (ZC)",
     "objective": "Có một danh sách kiểm tra lặp lại được; mỗi bước dẫn tới màn hình tương ứng.",
-    "quizCount": 3,
-    "minutes": 2
-   },
-   {
-    "id": "l6-example",
-    "title": "Ví dụ hoàn chỉnh: nghiên cứu ngô (ZC)",
-    "objective": "Đi qua 7 bước với số liệu giả định, để thấy cách ghép các chỉ số.",
-    "quizCount": 3,
+    "quizCount": 6,
     "minutes": 2
    }
   ]
@@ -514,37 +438,8 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
  {
   "id": "l7",
   "number": 8,
-  "title": "Cấp 8 — Lướt sóng cho người mới",
-  "goal": "Hiểu lướt sóng (giữ vài ngày đến vài tuần) một cách trung thực: rủi ro trước, khung 7 quy tắc, kiểm thử bằng backtest và lộ trình tập trên tài khoản giả lập. Giáo dục, không phải tư vấn đầu tư.",
-  "lessons": [
-   {
-    "id": "l7-swing",
-    "title": "Lướt sóng: rủi ro trước, rồi khung 7 quy tắc",
-    "objective": "Hiểu rủi ro đòn bẩy, khác biệt với lướt ngắn, và có khung quy tắc để kiểm thử.",
-    "quizCount": 5,
-    "minutes": 3
-   },
-   {
-    "id": "l7-backtest",
-    "title": "Kiểm thử khung này bằng công cụ backtest",
-    "objective": "Biết cấu hình và cách đọc kết quả, cùng các dấu hiệu đáng ngờ.",
-    "quizCount": 5,
-    "minutes": 3
-   },
-   {
-    "id": "l7-roadmap",
-    "title": "Lộ trình: tập trên tài khoản giả lập trước",
-    "objective": "Có kế hoạch từng bước trước khi dùng tiền thật.",
-    "quizCount": 3,
-    "minutes": 2
-   }
-  ]
- },
- {
-  "id": "l9",
-  "number": 9,
-  "title": "Cấp 9 — Làm chủ kỹ năng trading",
-  "goal": "Đi từ \"biết đọc biểu đồ\" đến \"giao dịch như một nghề\": kỳ vọng toán học, quản lý vốn, setup cụ thể, đa khung thời gian, tâm lý, kế hoạch giao dịch và tự đánh giá bằng nhật ký. Mọi số liệu trong ví dụ là giả định để học, không phải dữ liệu hiện tại hay lời khuyên đầu tư.",
+  "title": "Cấp 8 — Trading thực hành",
+  "goal": "Đi từ \"biết đọc biểu đồ\" đến tự tập giao dịch có kỷ luật: vốn và kỳ vọng thực tế, setup, đa khung thời gian, kiểm thử, đặt lệnh, hai ví dụ từ A đến Z và checklist trước khi dùng tiền thật. Mọi số liệu là giả định để học, không phải lời khuyên đầu tư.",
   "lessons": [
    {
     "id": "l9-living",
@@ -554,27 +449,10 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "minutes": 3
    },
    {
-    "id": "l9-expectancy",
-    "title": "Kỳ vọng toán học (Expectancy) và R-multiple",
-    "objective": "Hiểu vì sao tỷ lệ thắng không quan trọng bằng kỳ vọng, và cách tính kỳ vọng từ nhật ký.",
-    "quizCount": 4,
-    "minutes": 3
-   },
-   {
-    "id": "l9-money",
-    "title": "Quản lý vốn: khối lượng, drawdown và giới hạn ngày",
-    "objective": "Tính khối lượng chính xác theo rủi ro, hiểu toán học của drawdown và đặt \"cầu dao\" bảo vệ tài khoản.",
-    "quizCount": 4,
-    "minutes": 2,
-    "instrumentIds": [
-     "CBOT:ZC"
-    ]
-   },
-   {
-    "id": "l9-setups",
-    "title": "3 setup cụ thể: Pullback, Breakout–Retest, Range",
-    "objective": "Có 3 mẫu giao dịch rõ ràng với điều kiện vào, stop, mục tiêu và điều kiện huỷ.",
-    "quizCount": 4,
+    "id": "l7-swing",
+    "title": "Lướt sóng: khung 7 quy tắc và 3 setup cụ thể",
+    "objective": "Hiểu rủi ro đòn bẩy, khác biệt với lướt ngắn, và có khung quy tắc để kiểm thử.",
+    "quizCount": 8,
     "minutes": 3
    },
    {
@@ -585,10 +463,10 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "minutes": 3
    },
    {
-    "id": "l9-psychology",
-    "title": "Tâm lý giao dịch: 6 cái bẫy và cách thoát",
-    "objective": "Nhận ra những sai lầm cảm xúc phổ biến và có quy tắc cụ thể để chặn chúng.",
-    "quizCount": 4,
+    "id": "l7-backtest",
+    "title": "Kỳ vọng toán học và kiểm thử bằng backtest",
+    "objective": "Biết cấu hình và cách đọc kết quả, cùng các dấu hiệu đáng ngờ.",
+    "quizCount": 8,
     "minutes": 3
    },
    {
@@ -599,43 +477,9 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "minutes": 3
    },
    {
-    "id": "l9-review",
-    "title": "Tự đánh giá: đọc nhật ký như một nhà quản lý quỹ",
-    "objective": "Biết các chỉ số cần tính từ nhật ký và cách quyết định khi nào sẵn sàng tăng vốn.",
-    "quizCount": 4,
-    "minutes": 3
-   }
-  ]
- },
- {
-  "id": "l10",
-  "number": 10,
-  "title": "Cấp 10 — Từ A đến Z: giao dịch phái sinh hàng hóa trên MXV",
-  "goal": "Đi trọn một vòng thực tế: mở tài khoản, đọc thông số hợp đồng, tính lãi lỗ và ký quỹ, làm một lệnh mua ngô và một lệnh bán cà phê Robusta từ đầu đến cuối, hiểu chi phí, đáo hạn và các cách kiếm lợi nhuận. Mọi giá, ký quỹ và phí trong ví dụ là SỐ GIẢ ĐỊNH để học; số thật phải lấy từ MXV và công ty môi giới.",
-  "lessons": [
-   {
     "id": "l10-account",
     "title": "Đặt lệnh: Long, Short và các loại lệnh",
     "objective": "Biết cách mở/đóng vị thế và dùng đúng lệnh giới hạn, lệnh thị trường, lệnh dừng.",
-    "quizCount": 4,
-    "minutes": 2
-   },
-   {
-    "id": "l10-contract",
-    "title": "Đọc thông số hợp đồng và tính tiền lãi lỗ",
-    "objective": "Từ khối lượng hợp đồng và bước giá, tính được 1 cent / 1 USD thay đổi giá bằng bao nhiêu tiền.",
-    "quizCount": 4,
-    "minutes": 2,
-    "instrumentIds": [
-     "CBOT:ZC",
-     "ICE:RC",
-     "ICE:KC"
-    ]
-   },
-   {
-    "id": "l10-margin",
-    "title": "Ký quỹ, đòn bẩy và margin call",
-    "objective": "Hiểu ký quỹ ban đầu, ký quỹ duy trì, cách tính đòn bẩy và khi nào bị gọi ký quỹ.",
     "quizCount": 4,
     "minutes": 2
    },
@@ -660,13 +504,6 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     ]
    },
    {
-    "id": "l10-costs",
-    "title": "Chi phí, tỷ giá, đáo hạn và chuyển kỳ hạn (roll)",
-    "objective": "Biết các khoản làm giảm lợi nhuận và cách tránh rủi ro giao nhận khi đáo hạn.",
-    "quizCount": 4,
-    "minutes": 2
-   },
-   {
     "id": "l10-ways",
     "title": "4 cách kiếm lợi nhuận và khi nào dùng",
     "objective": "Phân biệt lướt sóng xu hướng, giao dịch theo cung cầu, theo mùa vụ và giao dịch chênh lệch (spread).",
@@ -674,10 +511,10 @@ export const CURRICULUM_INDEX: readonly LevelMeta[] = [
     "minutes": 3
    },
    {
-    "id": "l10-ready",
-    "title": "Trước khi dùng tiền thật: checklist cuối",
-    "objective": "Tự kiểm tra mình đã sẵn sàng chưa và bắt đầu tiền thật đúng cách.",
-    "quizCount": 3,
+    "id": "l7-roadmap",
+    "title": "Lộ trình và checklist trước khi dùng tiền thật",
+    "objective": "Có kế hoạch từng bước trước khi dùng tiền thật.",
+    "quizCount": 6,
     "minutes": 2
    }
   ]

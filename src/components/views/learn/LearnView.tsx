@@ -14,7 +14,7 @@ import type { LessonMeta, LevelMeta } from './curriculum/types';
 import { ExamCard, type ExamTarget } from './exam/ExamView';
 import { gateCounts, isPendingNew } from './newLessons';
 import { EXAM_PASS_PCT, examUnlocked, LEVEL_EXAM_SIZE, loadExams, type ExamStore } from './exam/examLogic';
-import { MONEY_WAYS, RISK_WARNINGS, type MoneyWay, type RiskStat } from './learnContent';
+import { RISK_WARNINGS } from './learnContent';
 import { LearnGoalCard } from './LearnGoalCard';
 import { loadGoal, type LearnGoal } from './learnPaths';
 import { useAcademyProgress, type LearnProgress, type LessonProgress } from './progress';
@@ -28,8 +28,8 @@ const ExamRunner = lazy(() => import('./exam/ExamRunner').then((m) => ({ default
 
 type Page = { kind: 'home' } | { kind: 'lesson'; id: string } | { kind: 'exam'; target: ExamTarget };
 
-const ACADEMY_TABS: readonly AcademyTab[] = ['lessons', 'bookmarks', 'sandbox', 'glossary', 'exams'];
-const STATUS_FILTERS: readonly LessonStatusFilter[] = ['ALL', 'TODO', 'DONE'];
+const ACADEMY_TABS: readonly AcademyTab[] = ['lessons', 'sandbox', 'glossary'];
+const STATUS_FILTERS: readonly LessonStatusFilter[] = ['ALL', 'TODO', 'DONE', 'SAVED'];
 
 const segBtn = (active: boolean) =>
   `min-h-9 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
@@ -60,12 +60,6 @@ function levelExamState(level: LevelMeta, lessons: LearnProgress['lessons'], exa
 /** Short level name without the "Cấp N —" prefix (the number is shown separately). */
 function shortLevelTitle(title: string): string {
   return title.replace(/^Cấp\s*\d+\s*[—–:·.-]\s*/i, '');
-}
-
-/** First three words of a level name for compact tiles (full name stays in the tooltip / aria-label). */
-function clipWords(text: string, n = 3): string {
-  const w = text.split(/\s+/);
-  return w.length <= n ? text : `${w.slice(0, n).join(' ')}…`;
 }
 
 /** Long explanatory text kept one click away. */
@@ -223,203 +217,27 @@ function LevelExamRow({ level, doneCount, lessonMap, exams, onStart }: { level: 
   );
 }
 
-/** Loss share reads as apricot (negative); the retail-share number is a caution, so gold. */
-const statTone = (stat: RiskStat) => (stat.id === 'esma' ? 'var(--negative)' : 'var(--warning)');
-
-/** Donut for a percentage already stated in the content; a range draws `low` solid and low→high as a lighter band. */
-function StatDonut({ stat, size = 72 }: { stat: RiskStat; size?: number }) {
-  const stroke = 9;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const lo = (stat.low / 100) * c;
-  const hi = stat.high !== undefined ? (stat.high / 100) * c : lo;
+/** Collapsed risk warning kept at the bottom of the lessons tab. */
+function RiskWarnings() {
+  const { t } = useI18n();
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90 shrink-0">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
-      {hi > lo && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={statTone(stat)} strokeOpacity={0.4} strokeWidth={stroke} strokeDasharray={`${hi} ${c}`} />}
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={statTone(stat)} strokeWidth={stroke} strokeDasharray={`${lo} ${c}`} />
-    </svg>
-  );
-}
-
-function fmtPct(n: number, lang: string) {
-  return n.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN', {
-    maximumFractionDigits: 1,
-  });
-}
-
-/** Headline-number tile for a warning; the full warning text + sources stay one click away. */
-function RiskStatTile({ stat, text, sources }: { stat: RiskStat; text: string; sources?: { label: string; url: string }[] }) {
-  const { t, lang } = useI18n();
-  const value = stat.high !== undefined ? `${fmtPct(stat.low, lang)}–${fmtPct(stat.high, lang)}%` : `${stat.id === 'mxvRetail' ? '~' : ''}${fmtPct(stat.low, lang)}%`;
-  return (
-    <Card className="!p-3 space-y-2" data-testid={`risk-stat-${stat.id}`}>
-      <div className="flex items-center gap-3">
-        <StatDonut stat={stat} />
-        <div className="min-w-0">
-          <p className="text-2xl font-semibold tabular-nums leading-tight" style={{ color: statTone(stat) }}>
-            {value}
-          </p>
-          <p className="text-xs text-[var(--text-strong)]">{t(`ac.risk.stat.${stat.id}` as TKey)}</p>
-          <p className="text-[11px] text-[var(--muted)]">{t(`ac.risk.stat.${stat.id}Note` as TKey)}</p>
-        </div>
-      </div>
-      <details className="text-xs">
-        <summary className="cursor-pointer select-none text-[var(--accent-text)]">{t('ac.risk.details')}</summary>
-        <p className="mt-1.5 text-[var(--text)] leading-relaxed">{text}</p>
-        {sources && <SourceLinks sources={sources} />}
+    <Card tone="warning" className="!p-3" data-testid="academy-risk">
+      <details>
+        <summary className="cursor-pointer select-none flex items-center gap-1.5 text-sm font-semibold">
+          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <h2 className="inline">{t('ac.risk.warnTitle')}</h2>
+          <span className="ml-auto rounded-full border border-[var(--warning)]/40 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">{t('acl.warnCount', { n: RISK_WARNINGS.length })}</span>
+        </summary>
+        <ul className="list-disc pl-4 space-y-1.5 text-xs mt-2">
+          {RISK_WARNINGS.map((w) => (
+            <li key={w.text}>
+              {w.text}
+              {w.sources && <SourceLinks sources={w.sources} />}
+            </li>
+          ))}
+        </ul>
       </details>
     </Card>
-  );
-}
-
-function RiskMeter({ level }: { level: MoneyWay['riskLevel'] }) {
-  const { t } = useI18n();
-  const tone = level >= 4 ? 'var(--negative)' : level === 3 ? 'var(--warning)' : 'var(--accent)';
-  const label = t('ac.risk.meter', { n: level });
-  return (
-    <span role="img" aria-label={label} title={label} className="inline-flex items-center gap-1 shrink-0 pt-1">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className="h-2 w-2 rounded-full" style={{ background: i <= level ? tone : 'var(--border)' }} />
-      ))}
-    </span>
-  );
-}
-
-function MoneyWayCard({ way }: { way: MoneyWay }) {
-  const { t } = useI18n();
-  return (
-    <Card className="!p-3 space-y-1.5">
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[var(--text-strong)] min-w-0">{way.name}</h3>
-        <RiskMeter level={way.riskLevel} />
-      </div>
-      <Explain label={t('acl.explain')}>
-        <p>{way.description}</p>
-        <dl className="text-[11px] leading-relaxed space-y-0.5">
-          <div>
-            <dt className="inline font-semibold text-[var(--muted)]">{t('ac.risk.fit')}: </dt>
-            <dd className="inline text-[var(--text)]">{way.fit}</dd>
-          </div>
-          <div>
-            <dt className="inline font-semibold text-[var(--muted)]">{t('ac.risk.caution')}: </dt>
-            <dd className="inline text-[var(--text)]">{way.risk}</dd>
-          </div>
-        </dl>
-      </Explain>
-    </Card>
-  );
-}
-
-function ExamsAndRiskSection({ progress, onStartExam }: { progress: LearnProgress; onStartExam: (target: ExamTarget) => void }) {
-  const { t } = useI18n();
-  const allLessons = useMemo(() => CURRICULUM_INDEX.flatMap((l) => l.lessons), []);
-  const exams = useMemo(() => loadExams(), []);
-  const [picked, setPicked] = useState<string | null>(null);
-  const pickedLevel = CURRICULUM_INDEX.find((l) => l.id === picked);
-  const statWarnings = RISK_WARNINGS.filter((w) => w.stat);
-  const otherWarnings = RISK_WARNINGS.filter((w) => !w.stat);
-
-  return (
-    <div className="space-y-6" data-testid="academy-exams-risk">
-      <section className="space-y-3">
-        <SectionHeader title={t('ac.examsHub.title')} />
-        <Explain label={t('acl.explain')}>
-          <p>{t('ac.examsHub.subtitle')}</p>
-        </Explain>
-        <ExamCard target={{ kind: 'final' }} doneLessons={gateCounts(allLessons, progress.lessons).done} totalLessons={gateCounts(allLessons, progress.lessons).total} onStart={() => onStartExam({ kind: 'final' })} />
-        <ul aria-label={t('ac.examsHub.gridAria')} className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {CURRICULUM_INDEX.map((lvl) => {
-            const done = lvl.lessons.filter((l) => progress.lessons[l.id]?.done).length;
-            const state = levelExamState(lvl, progress.lessons, exams);
-            const { Icon, cls, key } = EXAM_BADGE[state];
-            const active = picked === lvl.id;
-            return (
-              <li key={lvl.id} className="min-w-0">
-                <button
-                  type="button"
-                  aria-expanded={active}
-                  aria-controls="academy-exam-detail"
-                  data-testid={`exam-tile-${lvl.id}`}
-                  onClick={() => setPicked(active ? null : lvl.id)}
-                  className={`w-full h-full text-left rounded-lg border p-2.5 space-y-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                    active ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-2)]'
-                  }`}
-                >
-                  <span className="sr-only">
-                    {t('ac.examsHub.tileLabel', {
-                      n: lvl.number,
-                      title: shortLevelTitle(lvl.title),
-                      d: done,
-                      t: lvl.lessons.length,
-                      status: t(key),
-                    })}
-                  </span>
-                  <span aria-hidden="true" className="contents">
-                    <span className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-semibold text-[var(--text-strong)]">{t('ac.lesson.levelTag', { n: lvl.number })}</span>
-                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full border ${cls}`}>
-                        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                      </span>
-                    </span>
-                    <span className="block text-[11px] text-[var(--muted)] truncate" title={shortLevelTitle(lvl.title)}>
-                      {clipWords(shortLevelTitle(lvl.title))}
-                    </span>
-                    <span className="block text-[10px] font-mono tabular-nums text-[var(--muted)]">{t('ac.levels.count', { d: done, t: lvl.lessons.length })}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div id="academy-exam-detail">
-          {pickedLevel ? (
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-[var(--text-strong)]">{pickedLevel.title}</p>
-              <ExamCard
-                key={pickedLevel.id}
-                target={{ kind: 'level', levelId: pickedLevel.id }}
-                doneLessons={gateCounts(pickedLevel.lessons, progress.lessons).done}
-                totalLessons={gateCounts(pickedLevel.lessons, progress.lessons).total}
-                onStart={() => onStartExam({ kind: 'level', levelId: pickedLevel.id })}
-              />
-            </div>
-          ) : (
-            <p className="text-xs text-[var(--muted)]">{t('ac.examsHub.pick')}</p>
-          )}
-        </div>
-      </section>
-
-      <section className="space-y-3">
-        <SectionHeader title={t('ac.risk.title')} />
-        <div className="grid gap-3 sm:grid-cols-2">{statWarnings.map((w) => w.stat && <RiskStatTile key={w.stat.id} stat={w.stat} text={w.text} sources={w.sources} />)}</div>
-        <div className="grid gap-2 sm:grid-cols-2" data-testid="money-ways">
-          {MONEY_WAYS.map((w) => (
-            <MoneyWayCard key={w.name} way={w} />
-          ))}
-        </div>
-        <Explain label={t('acl.explain')}>
-          <p className="text-[11px] text-[var(--muted)]">{t('ac.risk.meterNote')}</p>
-        </Explain>
-        <Card tone="warning" className="!p-3">
-          <details>
-            <summary className="cursor-pointer select-none flex items-center gap-1.5 text-sm font-semibold">
-              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <h2 className="inline">{t('ac.risk.warnTitle')}</h2>
-              <span className="ml-auto rounded-full border border-[var(--warning)]/40 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">{t('acl.warnCount', { n: otherWarnings.length })}</span>
-            </summary>
-            <ul className="list-disc pl-4 space-y-1.5 text-xs mt-2">
-              {otherWarnings.map((w) => (
-                <li key={w.text}>
-                  {w.text}
-                  {w.sources && <SourceLinks sources={w.sources} />}
-                </li>
-              ))}
-            </ul>
-          </details>
-        </Card>
-      </section>
-    </div>
   );
 }
 
@@ -556,7 +374,6 @@ export default function LearnView() {
   }, []);
   const [goal, setGoal] = useState<LearnGoal | null>(() => loadGoal());
   const [query, setQuery] = useState('');
-  const [bookmarkQuery, setBookmarkQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<LessonStatusFilter>('ALL');
   const [goalOnly, setGoalOnly] = useState(false);
   // Per-level open/closed overrides; without one, only the current level starts open.
@@ -577,15 +394,6 @@ export default function LearnView() {
         goalOnly: goalOnly && !!goal,
       }),
     [progress, query, statusFilter, goal, goalOnly]
-  );
-
-  const bookmarkedLevels = useMemo(
-    () =>
-      filterCurriculum(CURRICULUM_INDEX, progress, {
-        query: bookmarkQuery,
-        bookmarkedOnly: true,
-      }),
-    [progress, bookmarkQuery]
   );
 
   const bookmarkedSet = useMemo(() => new Set(bookmarked), [bookmarked]);
@@ -647,7 +455,7 @@ export default function LearnView() {
             levelNumber={level.number}
             progress={progress.lessons[lesson.id]}
             note={progress.notes?.[lesson.id] ?? ''}
-            highlightQuery={tab === 'bookmarks' ? bookmarkQuery : query}
+            highlightQuery={query}
             bookmarked={bookmarkedSet.has(lesson.id)}
             onToggleBookmark={() => toggleBookmark(lesson.id)}
             onChangeNote={(text) => setLessonNote(lesson.id, text)}
@@ -683,6 +491,7 @@ export default function LearnView() {
     ALL: stats.totalLessons,
     TODO: stats.todoLessons,
     DONE: stats.doneLessons,
+    SAVED: bookmarked.length,
   };
   const hasActiveFilters = query.trim().length > 0 || statusFilter !== 'ALL' || (goalOnly && !!goal);
 
@@ -754,98 +563,12 @@ export default function LearnView() {
           const active = tab === k;
           return (
             <button key={k} type="button" role="tab" aria-selected={active} data-testid={`academy-tab-${k}`} onClick={() => setTab(k)} className={segBtn(active)}>
-              {k === 'bookmarks' && <Bookmark className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" aria-hidden="true" />}
               {k === 'sandbox' && <Calculator className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" aria-hidden="true" />}
               {t(`ac.tab.${k}` as TKey)}
-              {k === 'bookmarks' && bookmarked.length > 0 && <span className="ml-1 font-mono tabular-nums opacity-80">({bookmarked.length})</span>}
             </button>
           );
         })}
       </div>
-
-      {tab === 'bookmarks' && (
-        <div className="space-y-4" data-testid="academy-bookmarks">
-          <SectionHeader title={t('ac.bookmarks.title')} subtitle={t('ac.bookmarks.subtitle', { n: bookmarked.length })} />
-
-          {bookmarked.length === 0 ? (
-            <Card className="space-y-3 py-6 text-center" data-testid="bookmarks-empty">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--muted)]" aria-hidden="true">
-                <Bookmark className="w-5 h-5" />
-              </div>
-              <div className="space-y-1 max-w-md mx-auto">
-                <p className="text-sm font-semibold text-[var(--text-strong)]">{t('ac.bookmarks.emptyTitle')}</p>
-                <p className="text-xs text-[var(--muted)] leading-relaxed">{t('ac.bookmarks.emptyDesc')}</p>
-              </div>
-              <div>
-                <button type="button" onClick={() => setTab('lessons')} className="min-h-9 px-3.5 py-1.5 rounded-md bg-[var(--accent)] text-white text-xs font-medium hover:brightness-110">
-                  {t('ac.bookmarks.browse')}
-                </button>
-              </div>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              <div className="relative">
-                <Search className="w-4 h-4 text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input
-                  type="text"
-                  role="searchbox"
-                  data-testid="bookmarks-search"
-                  value={bookmarkQuery}
-                  onChange={(e) => setBookmarkQuery(e.target.value)}
-                  placeholder={t('ac.bookmarks.searchPlaceholder')}
-                  aria-label={t('ac.bookmarks.searchPlaceholder')}
-                  className="w-full min-h-10 bg-[var(--surface)] border border-[var(--border)] rounded-lg pl-9 pr-9 py-2 text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
-                />
-                {bookmarkQuery && (
-                  <button
-                    type="button"
-                    aria-label={t('ac.search.clear')}
-                    data-testid="bookmarks-search-clear"
-                    onClick={() => setBookmarkQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 inline-flex items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--text-strong)] hover:bg-[var(--surface-2)]"
-                  >
-                    <X className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              {bookmarkedLevels.length === 0 ? (
-                <Card className="space-y-2 text-sm text-[var(--muted)]">
-                  <p>{t('ac.levels.empty')}</p>
-                  <button type="button" onClick={() => setBookmarkQuery('')} className={filterBtn(false)}>
-                    {t('ac.levels.resetFilter')}
-                  </button>
-                </Card>
-              ) : (
-                bookmarkedLevels.map(({ level, lessons }) => (
-                  <section key={level.id} className="space-y-2.5" aria-labelledby={`bm-${level.id}`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 id={`bm-${level.id}`} className="text-sm font-semibold text-[var(--text-strong)]">
-                        {level.title}
-                      </h2>
-                      <span className="text-xs font-mono tabular-nums text-[var(--muted)]">{lessons.length} bài</span>
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {lessons.map((l) => (
-                        <LessonCard
-                          key={l.id}
-                          lesson={l}
-                          progress={progress.lessons[l.id]}
-                          noteText={progress.notes?.[l.id] ?? ''}
-                          query={bookmarkQuery}
-                          bookmarked={bookmarkedSet.has(l.id)}
-                          onOpen={() => go({ kind: 'lesson', id: l.id })}
-                          onToggleBookmark={() => toggleBookmark(l.id)}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      )}
 
       {tab === 'sandbox' && (
         <Suspense fallback={<TabFallback />}>
@@ -858,8 +581,6 @@ export default function LearnView() {
           <GlossarySection focusTerm={focusTerm} />
         </Suspense>
       )}
-
-      {tab === 'exams' && <ExamsAndRiskSection progress={progress} onStartExam={(target) => go({ kind: 'exam', target })} />}
 
       {tab === 'lessons' && (
         <div className="space-y-6">
@@ -980,7 +701,22 @@ export default function LearnView() {
           )}
 
           {/* Curriculum Levels */}
-          {filteredLevels.length === 0 ? (
+          {filteredLevels.length === 0 && statusFilter === 'SAVED' && bookmarked.length === 0 ? (
+            <Card className="space-y-3 py-6 text-center" data-testid="bookmarks-empty">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--muted)]" aria-hidden="true">
+                <Bookmark className="w-5 h-5" />
+              </div>
+              <div className="space-y-1 max-w-md mx-auto">
+                <p className="text-sm font-semibold text-[var(--text-strong)]">{t('ac.bookmarks.emptyTitle')}</p>
+                <p className="text-xs text-[var(--muted)] leading-relaxed">{t('ac.bookmarks.emptyDesc')}</p>
+              </div>
+              <div>
+                <button type="button" onClick={() => setStatusFilter('ALL')} className="min-h-9 px-3.5 py-1.5 rounded-md bg-[var(--accent)] text-white text-xs font-medium hover:brightness-110">
+                  {t('ac.bookmarks.browse')}
+                </button>
+              </div>
+            </Card>
+          ) : filteredLevels.length === 0 ? (
             <Card className="space-y-2 text-sm text-[var(--muted)]">
               <p>{t('ac.levels.empty')}</p>
               <button
@@ -1105,6 +841,8 @@ export default function LearnView() {
           {!hasActiveFilters && (
             <ExamCard target={{ kind: 'final' }} doneLessons={stats.doneLessons} totalLessons={stats.totalLessons} onStart={() => go({ kind: 'exam', target: { kind: 'final' } })} />
           )}
+
+          <RiskWarnings />
         </div>
       )}
     </div>

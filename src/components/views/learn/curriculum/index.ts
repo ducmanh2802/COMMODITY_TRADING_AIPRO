@@ -9,10 +9,15 @@ import { LEVEL8 } from './level8';
 import { LEVEL9 } from './level9';
 import { LEVEL10 } from './level10';
 import { withExtras } from './extras';
-import type { Level } from './types';
+import { buildLevels, COURSE_LEVEL_IDS } from './structure';
+import type { Lesson, Level } from './types';
 
-export type { Level, Lesson, QuizQuestion, Source, CalculatorId, ExampleCalc } from './types';
-export const CURRICULUM: Level[] = [LEVEL1, LEVEL2, LEVEL3, LEVEL4, LEVEL8, LEVEL5, LEVEL6, LEVEL7, LEVEL9, LEVEL10].map((level) => ({
-  ...level,
-  lessons: level.lessons.map(withExtras),
-}));
+export type { Level, Lesson, QuizQuestion, Source, CalculatorId, ExampleCalc, DeepSection } from './types';
+
+/** All authored lessons (with extras), keyed by original id. */
+const RAW = new Map<string, Lesson>(
+  [LEVEL1, LEVEL2, LEVEL3, LEVEL4, LEVEL5, LEVEL6, LEVEL7, LEVEL8, LEVEL9, LEVEL10].flatMap((lvl) => lvl.lessons.map((l) => [l.id, withExtras(l)] as const)),
+);
+
+/** The course as shown to learners: 8 levels, related lessons merged (see structure.ts). */
+export const CURRICULUM: Level[] = buildLevels(COURSE_LEVEL_IDS, (id) => RAW.get(id));

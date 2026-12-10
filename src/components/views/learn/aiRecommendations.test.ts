@@ -112,7 +112,7 @@ test('rankCandidateLessons prioritizes lessons matching open positions and frequ
   assert.ok(ids.includes('l3-coffee'), 'Expected coffee lesson for RC position');
   assert.ok(ids.includes('l10-robusta'), 'Expected Robusta A-Z lesson for RC position');
   assert.ok(ids.includes('l3-oil'), 'Expected oil lesson for CL search');
-  assert.ok(ids.includes('l10-margin'), 'Expected margin lesson for open position');
+  assert.ok(ids.includes('l2-margin-call'), 'Expected margin lesson for open position');
 
   const oil = candidates.find((c) => c.id === 'l3-oil');
   assert.deepEqual(oil?.matchedSymbols, ['CL']);

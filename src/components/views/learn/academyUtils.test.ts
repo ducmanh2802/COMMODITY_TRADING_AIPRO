@@ -96,6 +96,16 @@ test('filterCurriculum matches Vietnamese accent-folded text, instrument symbols
     bookmarkedSearch.flatMap((g) => g.lessons.map((l) => l.id)),
     ['l1-spot-futures']
   );
+  const savedStatus = filterCurriculum(CURRICULUM, withBookmarks, { status: 'SAVED' });
+  assert.deepEqual(
+    savedStatus.flatMap((g) => g.lessons.map((l) => l.id)),
+    ['l1-spot-futures', 'l3-coffee']
+  );
+  const savedSearch = filterCurriculum(CURRICULUM, withBookmarks, { status: 'SAVED', query: 'mucnho-kyquy-2026' });
+  assert.deepEqual(
+    savedSearch.flatMap((g) => g.lessons.map((l) => l.id)),
+    ['l1-spot-futures']
+  );
 });
 
 test('SANDBOX_EXERCISES references valid lesson IDs and estimateLessonReadMinutes returns >= 2', () => {

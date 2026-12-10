@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LEVEL1 } from './level1';
+import { LEVEL2 } from './level2';
+import { LEVEL3 } from './level3';
+import { LEVEL4 } from './level4';
+import { LEVEL5 } from './level5';
+import { LEVEL6 } from './level6';
+import { LEVEL7 } from './level7';
+import { LEVEL8 } from './level8';
+import { LEVEL9 } from './level9';
+import { LEVEL10 } from './level10';
+import { CURRICULUM } from './index';
+import { LESSON_ALIASES, rawLevelsFor, resolveLessonId } from './structure';
+import { loadLevel } from './loader';
+import { migrateLessonIds } from '../../../../contexts/AcademyContext';
+import { parseReview } from '../review';
+
+const RAW_IDS = [LEVEL1, LEVEL2, LEVEL3, LEVEL4, LEVEL5, LEVEL6, LEVEL7, LEVEL8, LEVEL9, LEVEL10].flatMap((l) => l.lessons.map((x) => x.id));
+const COURSE_IDS = new Set(CURRICULUM.flatMap((l) => l.lessons.map((x) => x.id)));
+
+test('every authored lesson is either shown or merged into a shown lesson, exactly once', () => {
+  const placed = [...COURSE_IDS, ...Object.keys(LESSON_ALIASES)];
+  assert.equal(new Set(placed).size, placed.length, 'a lesson is placed twice');
+  assert.deepEqual([...placed].sort(), [...RAW_IDS].sort());
+  for (const [from, to] of Object.entries(LESSON_ALIASES)) assert.ok(COURSE_IDS.has(to), `${from} -> ${to} missing`);
+});
+
+test('merged lessons keep merged-in content as deep sections', () => {
+  const l = CURRICULUM.flatMap((x) => x.lessons).find((x) => x.id === 'l5-case-wti-negative');
+  assert.ok(l?.deep);
+  assert.equal(l.deep.length, 2);
+  assert.ok(l.deep.every((d) => d.body.length > 0));
+  assert.ok(l.quiz.length <= 8 && l.quiz.length >= 3);
+});
+
+test('lazy loader builds the same lessons as the eager curriculum', async () => {
+  for (const lvl of CURRICULUM) {
+    const lazy = await loadLevel(lvl.id);
+    assert.deepEqual(lazy.lessons.map((x) => x.id), lvl.lessons.map((x) => x.id));
+    assert.ok(rawLevelsFor(lvl.id).length >= 1);
+  }
+  assert.equal((await loadLevel('l9')).id, 'l7', 'old level ids resolve');
+});
+
+test('progress migration merges done, best, notes and bookmarks onto surviving ids', () => {
+  const out = migrateLessonIds({
+    lessons: { 'l9-money': { done: true, best: 60 }, 'l5-sizing': { best: 80 }, 'l1-commodity': { done: true } },
+    checklist: {},
+    notes: { 'l9-money': 'b', 'l5-sizing': 'a' },
+    bookmarked: ['l9-money', 'l5-sizing', 'l10-ready'],
+  });
+  assert.deepEqual(out.lessons['l5-sizing'], { done: true, best: 80 });
+  assert.equal(out.lessons['l9-money'], undefined);
+  assert.deepEqual(out.lessons['l1-commodity'], { done: true });
+  assert.ok(out.notes?.['l5-sizing']?.includes('a') && out.notes['l5-sizing'].includes('b'));
+  assert.deepEqual(out.bookmarked, ['l5-sizing', 'l7-roadmap']);
+  assert.deepEqual(migrateLessonIds(out), out, 'idempotent');
+});
+
+test('review items of merged lessons move to the surviving lesson', () => {
+  const raw = JSON.stringify({ version: 1, items: { 'l9-money:abc': { lessonId: 'l9-money', qHash: 'abc', box: 2, due: 5 } } });
+  const st = parseReview(raw);
+  assert.deepEqual(st, { 'l5-sizing:abc': { id: 'l5-sizing:abc', lessonId: 'l5-sizing', qHash: 'abc', box: 2, due: 5 } });
+  assert.equal(resolveLessonId('l1-pnl'), 'l1-pnl');
+});

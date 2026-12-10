@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { resolveLessonId } from '../components/views/learn/curriculum/structure';
 
 export interface LessonProgress {
   done?: boolean;
@@ -40,15 +41,42 @@ export function normalizeBookmarked(raw: unknown): string[] {
   return out;
 }
 
+/**
+ * Moves saved data of lessons that were merged into another lesson (see curriculum/structure.ts)
+ * onto the surviving lesson id: done if any part was done, best score = max, notes joined,
+ * bookmarks de-duplicated. Idempotent; data under current ids is untouched.
+ */
+export function migrateLessonIds(p: LearnProgress): LearnProgress {
+  const lessons: Record<string, LessonProgress> = {};
+  for (const [id, v] of Object.entries(p.lessons)) {
+    if (!v || typeof v !== 'object') continue;
+    const to = resolveLessonId(id);
+    const cur = lessons[to];
+    if (!cur) {
+      lessons[to] = { ...v };
+      continue;
+    }
+    const best = Math.max(cur.best ?? -1, v.best ?? -1);
+    lessons[to] = { ...(cur.done || v.done ? { done: true } : {}), ...(best >= 0 ? { best } : {}) };
+  }
+  const notes: Record<string, string> = {};
+  for (const [id, text] of Object.entries(p.notes ?? {})) {
+    if (typeof text !== 'string' || !text.trim()) continue;
+    const to = resolveLessonId(id);
+    notes[to] = notes[to] ? `${notes[to]}\n\n${text}` : text;
+  }
+  return { ...p, lessons, notes, bookmarked: normalizeBookmarked((p.bookmarked ?? []).map(resolveLessonId)) };
+}
+
 export function normalizeProgress(raw: unknown): LearnProgress {
   if (raw && typeof raw === 'object') {
     const p = raw as Partial<LearnProgress>;
-    return {
+    return migrateLessonIds({
       lessons: p.lessons && typeof p.lessons === 'object' && !Array.isArray(p.lessons) ? p.lessons : {},
       checklist: p.checklist && typeof p.checklist === 'object' && !Array.isArray(p.checklist) ? p.checklist : {},
       notes: p.notes && typeof p.notes === 'object' && !Array.isArray(p.notes) ? p.notes : {},
       bookmarked: normalizeBookmarked(p.bookmarked),
-    };
+    });
   }
   return createEmptyProgress();
 }

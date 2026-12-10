@@ -6,8 +6,8 @@ import type { SlangTerm as SlangEntry } from './glossarySlang';
 import { LEARN_PATHS, type LearnGoal } from './learnPaths';
 import type { LearnProgress } from './progress';
 
-export type AcademyTab = 'lessons' | 'bookmarks' | 'sandbox' | 'glossary' | 'exams';
-export type LessonStatusFilter = 'ALL' | 'TODO' | 'DONE';
+export type AcademyTab = 'lessons' | 'sandbox' | 'glossary';
+export type LessonStatusFilter = 'ALL' | 'TODO' | 'DONE' | 'SAVED';
 export type FlashcardSourceFilter = 'ALL' | 'FORMAL' | 'SLANG';
 
 export interface SandboxExerciseMeta {
@@ -52,6 +52,7 @@ export interface LessonLike {
   textExample?: string;
   examples?: { title: string; text: string }[];
   uncertain?: string[];
+  deep?: { title: string; body: string[] }[];
 }
 
 export interface LevelLike<L extends LessonLike = LessonLike> {
@@ -272,7 +273,7 @@ export function filterCurriculum<V extends LevelLike>(
   const q = normalizeText(options.query ?? '');
   const status = options.status ?? 'ALL';
   const goalSet = options.goalOnly && options.goal ? new Set(LEARN_PATHS[options.goal]) : null;
-  const bookmarkedSet = options.bookmarkedOnly ? new Set(progress.bookmarked ?? []) : null;
+  const bookmarkedSet = options.bookmarkedOnly || status === 'SAVED' ? new Set(progress.bookmarked ?? []) : null;
 
   const result: FilteredLevel<V>[] = [];
 
@@ -300,6 +301,7 @@ export function filterCurriculum<V extends LevelLike>(
           lesson.textExample ?? '',
           ...(lesson.examples ?? []).flatMap((e) => [e.title, e.text]),
           ...(lesson.uncertain ?? []),
+          ...(lesson.deep ?? []).flatMap((d) => [d.title, ...d.body]),
           noteText,
         ].join(' ')
       );

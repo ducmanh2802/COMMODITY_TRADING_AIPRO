@@ -73,7 +73,7 @@ export const PROGRAM: WeekSpec[] = [
   // Tháng 1: Nền tảng
   L(1, ['l1-commodity', 'l1-spot-futures', 'l1-hedger-spec', 'l1-contract'], [], ['lessons'], { review: false }),
   L(2, ['l1-margin', 'l1-pnl', 'l1-expiry-roll', 'l2-mxv'], [trades(2, 1)], ['lessons', 'trades']),
-  L(3, ['l2-brokers', 'l2-hours', 'l2-fx-fees', 'l2-account', 'l2-legal'], [trades(3, 3)], ['lessons', 'trades', 'stopPct']),
+  L(3, ['l2-hours', 'l2-fx-fees', 'l2-account', 'l2-legal'], [trades(3, 3)], ['lessons', 'trades', 'stopPct']),
   L(4, ['l4-technical', 'l4-fundamental', 'l3-grains', 'l3-precious'], [trades(4, 5), exam(4, 'l1')], ['lessons', 'trades', 'stopPct', 'avgRisk']),
   // Tháng 2: Phương pháp
   L(5, ['l8-dow', 'l8-price-action', 'l8-volume', 'l8-combine'], [stopTrades(5, 8), journal(5, 3)], ['trades', 'stopPct', 'avgRisk']),
@@ -86,12 +86,12 @@ export const PROGRAM: WeekSpec[] = [
     ['trades', 'stopPct', 'expectancy', 'drawdown']
   ),
   // Tháng 3: Kỷ luật & đánh giá
-  L(9, ['l6-process', 'l6-example', 'l7-roadmap', 'l9-living'], [stopTrades(9, 24), journal(9, 15), manual(9, 'contest', 'contest')], ['avgRisk', 'expectancy', 'discipline']),
-  L(10, ['l9-expectancy', 'l9-money', 'l9-setups', 'l9-mtf'], [stopTrades(10, 30), journal(10, 20), manual(10, 'weeklyReview', 'paper')], ['expectancy', 'drawdown', 'discipline']),
-  L(11, ['l9-psychology', 'l9-plan', 'l9-review', 'l10-account'], [stopTrades(11, 40), journal(11, 28), manual(11, 'weeklyReview', 'paper')], ['stopPct', 'expectancy', 'drawdown', 'discipline']),
+  L(9, ['l6-process', 'l7-roadmap', 'l9-living'], [stopTrades(9, 24), journal(9, 15), manual(9, 'contest', 'contest')], ['avgRisk', 'expectancy', 'discipline']),
+  L(10, ['l9-mtf', 'l6-trend-vote', 'l5-basis-hedge'], [stopTrades(10, 30), journal(10, 20), manual(10, 'weeklyReview', 'paper')], ['expectancy', 'drawdown', 'discipline']),
+  L(11, ['l9-plan', 'l10-account', 'l10-corn', 'l10-robusta'], [stopTrades(11, 40), journal(11, 28), manual(11, 'weeklyReview', 'paper')], ['stopPct', 'expectancy', 'drawdown', 'discipline']),
   L(
     12,
-    ['l10-contract', 'l10-margin', 'l10-costs', 'l10-ways', 'l10-ready'],
+    ['l10-ways', 'l5-case-wti-negative', 'l4-cot'],
     [stopTrades(12, 50), journal(12, 36), manual(12, 'weeklyReview', 'paper'), exam(12, 'final')],
     ['stopPct', 'avgRisk', 'expectancy', 'drawdown', 'discipline']
   ),

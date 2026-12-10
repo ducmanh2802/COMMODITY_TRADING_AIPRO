@@ -5,30 +5,6 @@ export type { Source };
 
 const MXV_OVERVIEW: Source = { label: 'MXV – tổng quan', url: 'https://en.mxv.com.vn/overview.html' };
 
-export interface MoneyWay {
-  name: string;
-  description: string;
-  fit: string;
-  risk: string;
-  /**
-   * Relative risk 1–5 for the dot meter. Editorial reading of the `risk` text above (leverage, tail risk,
-   * "no edge for individuals"...), not a measured statistic; the UI labels it as an estimate.
-   */
-  riskLevel: 1 | 2 | 3 | 4 | 5;
-}
-
-export const MONEY_WAYS: MoneyWay[] = [
-  { name: 'Đầu cơ theo xu hướng', description: 'Theo xu hướng trung/dài hạn, cắt lỗ sớm, để lãi chạy.', fit: 'Cá nhân có kỷ luật, vốn đủ chịu chuỗi thua.', risk: 'Thị trường đi ngang, chuỗi thua dài, đòn bẩy.', riskLevel: 4 },
-  { name: 'Đầu cơ spread', description: 'Calendar / inter-commodity spread.', fit: 'Người đã vững cấp 2–3.', risk: 'Spread có thể nới rộng mạnh; thanh khoản chân xa.', riskLevel: 3 },
-  { name: 'Đầu cơ mùa vụ', description: 'Dựa trên chu kỳ trồng/thu hoạch.', fit: 'Người có dữ liệu nhiều năm.', risk: 'Mùa vụ không lặp lại; thời tiết bất thường.', riskLevel: 3 },
-  { name: 'Phòng hộ cho doanh nghiệp', description: 'Nhà nhập khẩu đậu tương, chế biến cà phê khóa giá.', fit: 'Doanh nghiệp có hàng thật.', risk: 'Rủi ro basis và tỷ giá; cần dòng tiền ký quỹ.', riskLevel: 2 },
-  { name: 'Arbitrage', description: 'Khai thác chênh lệch giữa sàn/kỳ hạn.', fit: 'Tổ chức (chi phí thấp, hạ tầng nhanh).', risk: 'Cá nhân gần như không có lợi thế.', riskLevel: 3 },
-  { name: 'Bán quyền chọn', description: 'Thu phí premium đều đặn.', fit: 'Người hiểu sâu Greeks, vốn lớn.', risk: 'Rủi ro đuôi: lãi nhỏ nhiều lần, một biến cố có thể mất rất lớn.', riskLevel: 5 },
-  { name: 'Nghề nghiệp', description: 'Môi giới tại thành viên MXV, phân tích, quản trị rủi ro, trading desk doanh nghiệp.', fit: 'Người học bài bản.', risk: 'Thu nhập ổn định hơn tự giao dịch.', riskLevel: 1 },
-  { name: 'Sản phẩm / giáo dục', description: 'Công cụ phân tích, dữ liệu, khóa học.', fit: 'Người có kỹ năng xây dựng/giảng dạy.', risk: 'Phải tôn trọng bản quyền dữ liệu (MXV, Yahoo).', riskLevel: 1 },
-];
-
-/** A headline number already stated in the warning text, shown as a donut tile. `high` makes it a range. */
 export interface RiskStat {
   id: 'esma' | 'mxvRetail';
   low: number;

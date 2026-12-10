@@ -12,16 +12,10 @@ export const NEW_LESSON_IDS: ReadonlySet<string> = new Set([
   'l4-eia-weekly',
   'l4-dxy-fed',
   'l4-fx-vnd-pnl',
-  'l4-calendar-spread',
   'l4-inter-spreads',
-  'l4-cot-positioning',
   'l5-basis-hedge',
-  'l5-hedge-vn-firms',
   'l5-case-wti-negative',
-  'l5-case-lme-nickel',
-  'l5-case-cocoa-rally',
   'l6-trend-vote',
-  'l6-trend-outlook',
 ]);
 
 type LessonMap = Record<string, { done?: boolean } | undefined>;

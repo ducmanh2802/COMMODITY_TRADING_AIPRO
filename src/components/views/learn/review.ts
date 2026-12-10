@@ -1,4 +1,5 @@
 /** Spaced repetition (Leitner boxes) for quiz questions. Pure logic + guarded localStorage. */
+import { resolveLessonId } from './curriculum/structure';
 
 export const REVIEW_KEY = 'ctap.review.v1';
 const DAY_MS = 86_400_000;
@@ -66,7 +67,10 @@ export function parseReview(raw: string | null): ReviewState {
       const it = v as Partial<ReviewItem>;
       if (typeof it.lessonId !== 'string' || typeof it.qHash !== 'string' || typeof it.due !== 'number' || !Number.isFinite(it.due)) continue;
       const box = typeof it.box === 'number' ? Math.min(BOX_DAYS.length, Math.max(1, Math.round(it.box))) : 1;
-      out[id] = { id, lessonId: it.lessonId, qHash: it.qHash, box, due: it.due };
+      // Lessons merged into another lesson keep their questions under the surviving id.
+      const lessonId = resolveLessonId(it.lessonId);
+      const key = lessonId === it.lessonId ? id : `${lessonId}:${it.qHash}`;
+      out[key] = { id: key, lessonId, qHash: it.qHash, box, due: it.due };
     }
     return out;
   } catch {

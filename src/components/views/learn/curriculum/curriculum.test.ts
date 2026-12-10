@@ -15,8 +15,8 @@ const MODULE_IDS = new Set([...moduleBlock.matchAll(/'([^']+)'/g)].map((m) => m[
 
 const textOf = (l: Lesson): string[] => [...l.body, l.textExample ?? '', ...(l.examples ?? []).flatMap((e) => [e.title, e.text]), ...l.remember, ...l.quiz.flatMap((x) => [x.q, x.why, ...x.options])];
 
-test('10 levels numbered 1..10 in order', () => {
-  assert.equal(CURRICULUM.length, 10);
+test('8 levels numbered 1..8 in order', () => {
+  assert.equal(CURRICULUM.length, 8);
   CURRICULUM.forEach((l, i) => assert.equal(l.number, i + 1));
 });
 

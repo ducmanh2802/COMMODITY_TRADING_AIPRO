@@ -237,6 +237,32 @@ export function LessonPage({
       <LessonBody lessonId={lesson.id} body={lesson.body} figures={lesson.figures} figureAt={lesson.figureAt} query={highlightQuery} />
       {lesson.diagram && <LessonDiagram id={lesson.diagram} />}
       {restFigures.length > 0 && <LessonFigures ids={restFigures} />}
+      {lesson.deep && lesson.deep.length > 0 && (
+        <section className="space-y-2" aria-label="Kiến thức chuyên sâu" data-testid="lesson-deep">
+          <p className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Kiến thức chuyên sâu</p>
+          {lesson.deep.map((d, i) => {
+            const deepRest = figuresByParagraph(d.figureAt, d.figures, d.body.length).rest;
+            return (
+              <details key={d.title} className="group rounded-md border border-[var(--border)] bg-[var(--surface)]">
+                <summary className="cursor-pointer select-none px-3 py-2 min-h-10 flex items-center text-sm font-medium text-[var(--text-strong)] hover:text-[var(--accent-text)]">
+                  <HighlightedSpan text={d.title} query={highlightQuery} />
+                </summary>
+                <div className="px-3 pb-3 space-y-3">
+                  <LessonBody lessonId={`${lesson.id}~${i}`} body={d.body} figures={d.figures} figureAt={d.figureAt} query={highlightQuery} />
+                  {d.diagram && <LessonDiagram id={d.diagram} />}
+                  {deepRest.length > 0 && <LessonFigures ids={deepRest} />}
+                  {d.example && <ExampleBlock calc={d.example.calc} caption={d.example.caption} instruments={instruments} />}
+                  {d.textExample && (
+                    <p className="text-sm leading-relaxed rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-3">
+                      <HighlightedSpan text={d.textExample} query={highlightQuery} />
+                    </p>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </section>
+      )}
       {lesson.videos && lesson.videos.length > 0 && <LessonVideos videos={lesson.videos} />}
       {lesson.example && <ExampleBlock calc={lesson.example.calc} caption={lesson.example.caption} instruments={instruments} />}
       {lesson.textExample && (
