@@ -212,3 +212,20 @@ test('lastResult message never exposes api keys or filesystem paths', async () =
   assert.ok(!msg.includes('SECRET123'));
   assert.ok(!msg.includes('Bob'));
 });
+
+test('D2: SKIPPED_QUOTA is not a failure and delays the next run until retryAtMs', async () => {
+  const c = fakeClock();
+  const retryAt = c.now() + 6 * 60 * MIN;
+  let calls = 0;
+  const svc = new AutoSyncService([task({ run: async () => (calls++, { status: 'SKIPPED_QUOTA', message: 'Hết lượt', retryAtMs: retryAt }) })], opts(c));
+  svc.start();
+  await c.advance(2000);
+  assert.equal(calls, 1);
+  assert.equal(svc.status().tasks[0].consecutiveFailures, 0);
+  assert.equal(svc.status().tasks[0].lastResult?.status, 'SKIPPED_QUOTA');
+  await c.advance(5 * 60 * MIN);
+  assert.equal(calls, 1, 'no retry before quota resets');
+  await c.advance(61 * MIN);
+  assert.equal(calls, 2);
+  svc.stop();
+});

@@ -108,6 +108,24 @@ export function twelveDataCreditsPerMinute(): number {
 export function isTwelveDataFreeSymbol(sym: string | undefined): boolean {
   return Boolean(sym) && /^XAU\/[A-Z]{3}$|^(?!X[A-Z]{2}\/)[A-Z]{3}\/[A-Z]{3}$/.test(sym as string);
 }
+/** Daily credit budget (Twelve Data basic = 800/day). A 10% margin is kept so we stop before the provider does. */
+export function twelveDataDailyCredits(): number {
+  const raw = Number(process.env.TWELVEDATA_DAILY_CREDITS);
+  const limit = Number.isInteger(raw) && raw > 0 ? raw : 800;
+  return Math.max(1, Math.floor(limit * 0.9));
+}
+/** Next 00:00 UTC (= 07:00 giờ VN) after `nowMs`. */
+export function nextUtcMidnightMs(nowMs: number): number {
+  const d = new Date(nowMs);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+}
+export function twelveDataExhaustedMessage(): string {
+  return 'Hết lượt miễn phí hôm nay của Twelve Data, tự thử lại sau 07:00 giờ VN.';
+}
+/** "Quota API is not available" = the usage-lookup endpoint, not a data error: never counts as a failure. */
+const TD_USAGE_ENDPOINT_MSG = /quota api is not available/i;
+/** Daily (not per-minute) credit exhaustion. */
+const TD_DAILY_CREDIT_ERROR = /(for the day|daily|per day|credits? (?:limit )?for today)/i;
 const TD_PLAN_ERROR = /(available starting with|upgrade|\bplan\b|premium|\bgrow\b|\bpro\b|\bultra\b|\benterprise\b|not available|access denied)/i;
 const TD_CREDIT_ERROR = /(run out of api credits|api credits|rate limit|too many requests)/i;
 
@@ -120,6 +138,8 @@ export interface SyncProviderOutcome {
   symbolsUpdated: string[];
   message: string;
   error?: string;
+  /** ISO time until which the provider's daily quota is exhausted (auto-sync waits for it, no retries). */
+  quotaExhaustedUntil?: string;
 }
 
 /**
@@ -136,6 +156,33 @@ export class TwelveDataAdapter implements MarketDataProvider {
   /** Timestamps (ms) of credits spent in the last minute (local budget guard). */
   private creditLog: number[] = [];
   private creditCooldownUntil = 0;
+  private readonly nowFn: () => number;
+  /** Credits reserved in the current UTC day (in memory; resets at 00:00 UTC). */
+  private dayKey = '';
+  private creditsToday = 0;
+  /** Provider reported (or local guard reached) the daily limit: no request until this UTC-midnight timestamp. */
+  private exhaustedUntil = 0;
+  private readonly quoteCache = new Map<string, { quote: MarketQuote; until: number }>();
+  private fxCache: { value: { rate: number; timestamp: string; source: string }; until: number } | null = null;
+
+  private rollDay(): void {
+    const key = new Date(this.nowFn()).toISOString().slice(0, 10);
+    if (key !== this.dayKey) {
+      this.dayKey = key;
+      this.creditsToday = 0;
+    }
+    if (this.exhaustedUntil && this.nowFn() >= this.exhaustedUntil) this.exhaustedUntil = 0;
+  }
+
+  /** Non-null while the daily quota is exhausted (until next UTC midnight). */
+  public exhaustedInfo(): { untilMs: number; message: string } | null {
+    this.rollDay();
+    return this.exhaustedUntil ? { untilMs: this.exhaustedUntil, message: twelveDataExhaustedMessage() } : null;
+  }
+  public creditsUsedToday(): number {
+    this.rollDay();
+    return this.creditsToday;
+  }
 
   /** Returns a reason when a request for `sym` must NOT be sent (plan/budget), else null; spends 1 credit when allowed. */
   private reserveCredit(sym: string): string | null {
@@ -144,6 +191,12 @@ export class TwelveDataAdapter implements MarketDataProvider {
     }
     const blocked = this.planBlocked.get(sym);
     if (blocked) return blocked;
+    this.rollDay();
+    if (this.exhaustedUntil) return twelveDataExhaustedMessage();
+    if (this.creditsToday >= twelveDataDailyCredits()) {
+      this.exhaustedUntil = nextUtcMidnightMs(this.nowFn());
+      return twelveDataExhaustedMessage();
+    }
     const now = Date.now();
     if (now < this.creditCooldownUntil) {
       return 'Twelve Data đang giới hạn số lượt gọi mỗi phút; thử lại sau ít phút.';
@@ -153,13 +206,19 @@ export class TwelveDataAdapter implements MarketDataProvider {
       return `Đã dùng hết ${twelveDataCreditsPerMinute()} credit Twelve Data trong phút này; chờ phút sau để đồng bộ tiếp.`;
     }
     this.creditLog.push(now);
+    this.creditsToday += 1;
     return null;
   }
 
   /** Classifies a Twelve Data error body: plan errors block the symbol, credit errors start a cooldown. */
   private noteApiError(sym: string, msg: string): boolean {
+    if (TD_USAGE_ENDPOINT_MSG.test(msg)) return true; // informational: no cooldown, no plan block, no lastError
     if (TD_CREDIT_ERROR.test(msg)) {
-      this.creditCooldownUntil = Date.now() + 60_000;
+      if (TD_DAILY_CREDIT_ERROR.test(msg)) {
+        this.exhaustedUntil = nextUtcMidnightMs(this.nowFn());
+      } else {
+        this.creditCooldownUntil = Date.now() + 60_000;
+      }
       return false;
     }
     if (TD_PLAN_ERROR.test(msg)) {
@@ -169,8 +228,9 @@ export class TwelveDataAdapter implements MarketDataProvider {
     return false;
   }
 
-  constructor(fetchFn: FetchLike = globalThis.fetch) {
+  constructor(fetchFn: FetchLike = globalThis.fetch, nowFn: () => number = () => Date.now()) {
     this.fetchFn = fetchFn;
+    this.nowFn = nowFn;
   }
 
   private getApiKey(): string {
@@ -216,6 +276,8 @@ export class TwelveDataAdapter implements MarketDataProvider {
       });
     }
 
+    const cachedQ = this.quoteCache.get(tdSymbol);
+    if (cachedQ && cachedQ.until > Date.now()) return cachedQ.quote;
     const skip = this.reserveCredit(tdSymbol);
     if (skip) {
       return createUnavailableQuote({
@@ -306,6 +368,8 @@ export class TwelveDataAdapter implements MarketDataProvider {
 
       this.lastSyncAt = quote.retrievedAt;
       this.lastError = null;
+      // Free plan: 800 credits/day. A quote every 60 s would burn 1440/day, so reuse one for 5 minutes.
+      if (twelveDataPlan() === 'basic') this.quoteCache.set(tdSymbol, { quote, until: Date.now() + 5 * 60_000 });
       return quote;
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : 'Network error';
@@ -438,21 +502,25 @@ export class TwelveDataAdapter implements MarketDataProvider {
   async fetchUsdVndRate(): Promise<{ rate: number; timestamp: string; source: string } | null> {
     const apiKey = this.getApiKey();
     if (!apiKey) return null;
+    if (this.fxCache && this.fxCache.until > Date.now()) return this.fxCache.value;
     if (this.reserveCredit('USD/VND')) return null;
     try {
       const url = `https://api.twelvedata.com/exchange_rate?symbol=USD/VND&apikey=${encodeURIComponent(
         apiKey
       )}`;
       const res = await this.fetchFn(url, { signal: AbortSignal.timeout(8_000) });
-      const data = (await res.json()) as { rate?: number | string; timestamp?: number; status?: string };
+      const data = (await res.json()) as { rate?: number | string; timestamp?: number; status?: string; message?: string };
+      if (data.status === 'error' && typeof data.message === 'string') this.noteApiError('USD/VND', data.message);
       const rate = Number(data.rate);
       // merge fix: an FX rate without a provider timestamp is not reported as CURRENT.
       if (!res.ok || !Number.isFinite(rate) || rate <= 0 || typeof data.timestamp !== 'number') return null;
-      return {
+      const value = {
         rate,
         timestamp: new Date(data.timestamp * 1000).toISOString(),
         source: 'TWELVE_DATA:USD/VND',
       };
+      this.fxCache = { value, until: Date.now() + 30 * 60_000 }; // one credit per 30 min, not per page view
+      return value;
     } catch {
       return null;
     }
@@ -2299,16 +2367,22 @@ export async function syncConfiguredProviders(options: {
     // Free (basic) plan: spot metals only, and never more symbols than the per-minute credit budget (1 credit each).
     const basic = twelveDataPlan() === 'basic';
     const budget = Math.max(1, twelveDataCreditsPerMinute() - 1); // keep 1 credit for the USD/VND quote
+    const seenTd = new Set<string>();
     const targets = benchmarkPool
       .filter((i) => {
         const sym = i.providerMappings?.twelveDataSymbol;
-        return Boolean(sym) && (!basic || isTwelveDataFreeSymbol(sym));
+        if (!sym || (basic && !isTwelveDataFreeSymbol(sym)) || seenTd.has(sym)) return false;
+        seenTd.add(sym); // one request per provider symbol per sync
+        return true;
       })
       .slice(0, Math.min(budget, basic ? 8 : 12));
     const updated: string[] = [];
     let lastErr: string | undefined;
+    let exhausted = options.twelveData.exhaustedInfo();
     for (const inst of targets) {
+      if (exhausted) break; // quota gone: abort remaining Twelve Data requests in this sync
       const res = await options.twelveData.getCandles(inst.exchangeSymbol, tf);
+      exhausted = options.twelveData.exhaustedInfo();
       if (res.candles.length > 0) {
         await store('TWELVE_DATA', inst, tf, res.candles, res.reason ? [res.reason] : []);
         updated.push(inst.exchangeSymbol);
@@ -2333,6 +2407,12 @@ export async function syncConfiguredProviders(options: {
           : `${lastErr ?? 'No candles returned for mapped symbols.'}${tdNote}`,
       error: updated.length === 0 ? lastErr : undefined,
     });
+    if (exhausted && updated.length === 0) {
+      const last = outcomes[outcomes.length - 1];
+      last.message = exhausted.message;
+      last.error = exhausted.message;
+      last.quotaExhaustedUntil = new Date(exhausted.untilMs).toISOString();
+    }
   } else {
     outcomes.push({
       providerId: 'TWELVE_DATA',

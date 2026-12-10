@@ -23,8 +23,10 @@ export type AutoSyncStatus = 'SUCCESS' | 'FAILED' | 'SKIPPED_UNCONFIGURED' | 'SK
 
 export interface AutoSyncRunResult {
   /** SUCCESS = real data synced; FAILED = tried and failed (backoff); SKIPPED_UNCONFIGURED = nothing to do. */
-  status: 'SUCCESS' | 'FAILED' | 'SKIPPED_UNCONFIGURED';
+  status: 'SUCCESS' | 'FAILED' | 'SKIPPED_UNCONFIGURED' | 'SKIPPED_QUOTA';
   message?: string;
+  /** Epoch ms: do not run this task again before (provider daily quota exhausted). Not a failure. */
+  retryAtMs?: number;
 }
 
 export interface AutoSyncTask {
@@ -79,6 +81,7 @@ interface TaskState {
   nextAt: number | null;
   last: { status: AutoSyncStatus; message: string | null; at: number } | null;
   failures: number;
+  retryAtMs: number;
   runStamps: number[];
   timer: unknown;
 }
@@ -137,7 +140,7 @@ export class AutoSyncService {
     this.maxBackoffMs = options.maxBackoffMs ?? 2 * HOUR;
     this.log = options.log ?? ((m) => logger.warn(m));
     for (const task of tasks) {
-      this.states.set(task.id, { task, running: false, lastAutoSyncAt: null, nextAt: null, last: null, failures: 0, runStamps: [], timer: null });
+      this.states.set(task.id, { task, running: false, lastAutoSyncAt: null, nextAt: null, last: null, failures: 0, retryAtMs: 0, runStamps: [], timer: null });
     }
   }
 
@@ -205,6 +208,7 @@ export class AutoSyncService {
       st.runStamps.push(at);
       st.lastAutoSyncAt = at;
       const res = await this.withTimeout(st.task.run());
+      st.retryAtMs = res.status === 'SKIPPED_QUOTA' && res.retryAtMs ? res.retryAtMs : 0;
       if (res.status === 'FAILED') {
         this.fail(st, at, res.message ?? 'Sync failed.');
       } else {
@@ -258,7 +262,8 @@ export class AutoSyncService {
       base = Math.max(base, Math.min(...recent) + DAY - this.now());
     }
     const backoff = st.failures > 0 ? Math.min(this.backoffBaseMs * 2 ** (st.failures - 1), this.maxBackoffMs) : 0;
-    return Math.max(base, backoff) + this.random() * t.intervalMs * this.jitterRatio;
+    const quotaWait = st.retryAtMs > this.now() ? st.retryAtMs - this.now() : 0;
+    return Math.max(base, backoff, quotaWait) + this.random() * t.intervalMs * this.jitterRatio;
   }
 
   private arm(st: TaskState, delayMs: number): void {
@@ -284,7 +289,7 @@ function safe(fn: () => boolean): boolean {
 export interface AutoSyncDeps {
   /** providerRegistry.syncAll-compatible (called with `only`). */
   syncAll: (opts: { only: ProviderId[]; includePublicMacro?: boolean }) => Promise<{
-    outcomes: Array<{ providerId: ProviderId; status: string; message: string; error?: string }>;
+    outcomes: Array<{ providerId: ProviderId; status: string; message: string; error?: string; quotaExhaustedUntil?: string }>;
   }>;
   runYahooHistory?: (() => Promise<{ enabled?: boolean; results: Array<{ status: string }> }>) | null;
   env?: Record<string, string | undefined>;
@@ -322,6 +327,9 @@ export function buildAutoSyncTasks(deps: AutoSyncDeps): AutoSyncTask[] {
     const o = res.outcomes.find((x) => x.providerId === providerId);
     if (!o || o.status === 'UNCONFIGURED') return { status: 'SKIPPED_UNCONFIGURED', message: o?.message };
     if (o.status === 'CONNECTED') return { status: 'SUCCESS', message: o.message };
+    if (o.quotaExhaustedUntil) {
+      return { status: 'SKIPPED_QUOTA', message: o.message, retryAtMs: Date.parse(o.quotaExhaustedUntil) + 60_000 };
+    }
     return { status: 'FAILED', message: o.error ?? o.message };
   };
   return DEFAULT_AUTO_SYNC_SCHEDULE.map((d) => ({
