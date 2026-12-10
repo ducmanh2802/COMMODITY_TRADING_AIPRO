@@ -6,6 +6,7 @@
  */
 
 export type TradeOutcome = 'win' | 'loss' | 'breakeven';
+export type TradePeriodFilter = '7D' | '30D' | '90D' | 'ALL';
 
 export interface NormalizedJournalTrade {
   id: string;
@@ -58,6 +59,28 @@ export interface OutcomeSlice {
   pct: number;
 }
 
+export interface DirectionPerformance {
+  direction: 'LONG' | 'SHORT';
+  trades: number;
+  wins: number;
+  losses: number;
+  breakeven: number;
+  winRatePct: number;
+  netPnl: number;
+  avgR: number | null;
+}
+
+export interface StrategyPerformance {
+  strategy: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  breakeven: number;
+  winRatePct: number;
+  netPnl: number;
+  avgR: number | null;
+}
+
 export interface TradePerformanceSummary {
   totalTrades: number;
   winCount: number;
@@ -92,6 +115,8 @@ export interface TradePerformanceSummary {
   points: TradePerformancePoint[];
   outcomes: OutcomeSlice[];
   byInstrument: InstrumentPerformance[];
+  byDirection: DirectionPerformance[];
+  byStrategy: StrategyPerformance[];
 }
 
 const roundTo = (value: number, decimals: number): number => {
@@ -113,6 +138,17 @@ export function parseJournalTimestampMs(exitTimestamp: string, entryTimestamp: s
   if (!raw) return 0;
   const parsed = Date.parse(raw);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function filterTradesByPeriod(
+  trades: readonly NormalizedJournalTrade[],
+  period: TradePeriodFilter,
+  nowMs: number = Date.now()
+): NormalizedJournalTrade[] {
+  if (period === 'ALL') return [...trades];
+  const days = period === '7D' ? 7 : period === '30D' ? 30 : 90;
+  const cutoffMs = nowMs - days * 24 * 60 * 60 * 1000;
+  return trades.filter((t) => Number.isFinite(t.timestampMs) && t.timestampMs >= cutoffMs);
 }
 
 export function computeTradePerformance(
@@ -176,6 +212,8 @@ export function computeTradePerformance(
         { outcome: 'breakeven', count: 0, totalPnl: 0, pct: 0 },
       ],
       byInstrument: [],
+      byDirection: [],
+      byStrategy: [],
     };
   }
 
@@ -196,6 +234,14 @@ export function computeTradePerformance(
   let rCount = 0;
 
   const bySymbol = new Map<
+    string,
+    { trades: number; wins: number; losses: number; breakeven: number; netPnl: number; rSum: number; rCount: number }
+  >();
+  const byDir = new Map<
+    'LONG' | 'SHORT',
+    { trades: number; wins: number; losses: number; breakeven: number; netPnl: number; rSum: number; rCount: number }
+  >();
+  const byStrat = new Map<
     string,
     { trades: number; wins: number; losses: number; breakeven: number; netPnl: number; rSum: number; rCount: number }
   >();
@@ -269,6 +315,47 @@ export function computeTradePerformance(
       rCount: prev.rCount + (rVal !== null ? 1 : 0),
     });
 
+    if (t.direction === 'LONG' || t.direction === 'SHORT') {
+      const prevDir = byDir.get(t.direction) ?? {
+        trades: 0,
+        wins: 0,
+        losses: 0,
+        breakeven: 0,
+        netPnl: 0,
+        rSum: 0,
+        rCount: 0,
+      };
+      byDir.set(t.direction, {
+        trades: prevDir.trades + 1,
+        wins: prevDir.wins + (outcome === 'win' ? 1 : 0),
+        losses: prevDir.losses + (outcome === 'loss' ? 1 : 0),
+        breakeven: prevDir.breakeven + (outcome === 'breakeven' ? 1 : 0),
+        netPnl: prevDir.netPnl + pnl,
+        rSum: prevDir.rSum + (rVal ?? 0),
+        rCount: prevDir.rCount + (rVal !== null ? 1 : 0),
+      });
+    }
+
+    const stratKey = (t.strategy ?? '').trim();
+    const prevStrat = byStrat.get(stratKey) ?? {
+      trades: 0,
+      wins: 0,
+      losses: 0,
+      breakeven: 0,
+      netPnl: 0,
+      rSum: 0,
+      rCount: 0,
+    };
+    byStrat.set(stratKey, {
+      trades: prevStrat.trades + 1,
+      wins: prevStrat.wins + (outcome === 'win' ? 1 : 0),
+      losses: prevStrat.losses + (outcome === 'loss' ? 1 : 0),
+      breakeven: prevStrat.breakeven + (outcome === 'breakeven' ? 1 : 0),
+      netPnl: prevStrat.netPnl + pnl,
+      rSum: prevStrat.rSum + (rVal ?? 0),
+      rCount: prevStrat.rCount + (rVal !== null ? 1 : 0),
+    });
+
     return {
       index: i + 1,
       id: t.id,
@@ -334,6 +421,35 @@ export function computeTradePerformance(
     },
   ];
 
+  const byDirection: DirectionPerformance[] = (['LONG', 'SHORT'] as const)
+    .filter((d) => byDir.has(d))
+    .map((direction) => {
+      const row = byDir.get(direction)!;
+      return {
+        direction,
+        trades: row.trades,
+        wins: row.wins,
+        losses: row.losses,
+        breakeven: row.breakeven,
+        winRatePct: row.trades > 0 ? roundTo((row.wins / row.trades) * 100, 1) : 0,
+        netPnl: roundTo(row.netPnl, 2),
+        avgR: row.rCount > 0 ? roundTo(row.rSum / row.rCount, 2) : null,
+      };
+    });
+
+  const byStrategy: StrategyPerformance[] = Array.from(byStrat.entries())
+    .map(([strategy, row]) => ({
+      strategy,
+      trades: row.trades,
+      wins: row.wins,
+      losses: row.losses,
+      breakeven: row.breakeven,
+      winRatePct: row.trades > 0 ? roundTo((row.wins / row.trades) * 100, 1) : 0,
+      netPnl: roundTo(row.netPnl, 2),
+      avgR: row.rCount > 0 ? roundTo(row.rSum / row.rCount, 2) : null,
+    }))
+    .sort((a, b) => b.netPnl - a.netPnl);
+
   return {
     totalTrades,
     winCount,
@@ -361,5 +477,7 @@ export function computeTradePerformance(
     points,
     outcomes,
     byInstrument,
+    byDirection,
+    byStrategy,
   };
 }

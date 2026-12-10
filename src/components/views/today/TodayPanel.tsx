@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, ChevronDown, ChevronRight, Clock, Minus, Sparkles, TrendingDown, TrendingUp, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarClock, ChevronDown, ChevronRight, Clock, Sparkles, Zap } from 'lucide-react';
 import { useTerminal } from '../../../contexts/TerminalContext';
 import { useI18n } from '../../../i18n';
 import type { CycleMarketOverview } from '../../../shared/types/cycle';
@@ -7,11 +7,13 @@ import type { Scorecard, ScorecardListResponse } from '../../../shared/types/sco
 import type { TodayResponse } from '../../../shared/types/today';
 import { fetchJsonWithRetry } from '../../../shared/utils/http';
 import { clearTodayCache, readTodayCache, writeTodayCache } from '../../../shared/utils/todayCache';
+import { countTrendDirections, resolveInstrumentTrend } from '../../../shared/utils/trendDirection';
 import { buildVietnamEconomicCalendar } from '../../../shared/utils/vietnamCalendar';
 import { fmtDateTime } from '../../../i18n';
 import { LazySection } from '../../common/LazySection';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
 import { SessionCountdownTimer } from '../../common/SessionCountdownTimer';
+import { TrendDirectionIcon } from '../../common/TrendDirectionIcon';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { SectionHeader } from '../../ui/SectionHeader';
@@ -30,15 +32,6 @@ const FLAT = 0.002; // |change| below 0.2% counts as "flat"
 function pctText(v: number): string {
   const s = (v * 100).toFixed(2);
   return `${v > 0 ? '+' : ''}${s}%`;
-}
-
-/** Trend direction from the scorecard's trend dimension: 1 up, -1 down, 0 sideways/unknown. */
-function trendDir(c: Scorecard): -1 | 0 | 1 {
-  const d = c.dimensions.find((x) => x.id === 'trend');
-  const lvl = String((d as { level?: string } | undefined)?.level ?? '');
-  if (lvl.includes('UP')) return 1;
-  if (lvl.includes('DOWN')) return -1;
-  return 0;
 }
 
 /** "Hôm nay nên chú ý gì": visual, neutral pointers built only from existing endpoints. */
@@ -98,10 +91,13 @@ export function TodayPanel() {
         sym: c.exchangeSymbol,
         name: nameOf(c),
         clarity: c.overall.trendClarity.score ?? 0,
-        dir: trendDir(c),
-        dirLabel: (c.dimensions.find((x) => x.id === 'trend') as { label?: { vi: string; en: string } } | undefined)?.label?.[lang] ?? '',
+        trend: resolveInstrumentTrend({ scorecard: c, changePct: c.price.changePct }),
         volHigh: c.overall.volatilityRisk.level === 'HIGH',
       }));
+
+    const trendBreadth = countTrendDirections(
+      cards.map((c) => resolveInstrumentTrend({ scorecard: c, changePct: c.price.changePct }).direction)
+    );
 
     const phases: { sym: string; name: string; phase: 2 | 4 }[] = [];
     const seen = new Set<string>();
@@ -136,7 +132,7 @@ export function TodayPanel() {
       if (bad) quality.set(c.exchangeSymbol, { sym: c.exchangeSymbol, text: t(bad, { name: nameOf(c) }) });
     }
 
-    return { up, down, flat, total: priced.length, moves, maxAbs, trends, phases: phases.slice(0, 6), events, quality: [...quality.values()] };
+    return { up, down, flat, total: priced.length, trendBreadth, moves, maxAbs, trends, phases: phases.slice(0, 6), events, quality: [...quality.values()] };
   }, [score, cycle, lang, t]);
 
   const open = (sym: string | null) => sym && openInstrumentIn(sym, 'instrument');
@@ -196,6 +192,21 @@ export function TodayPanel() {
               <div className="rounded-[4px] bg-[var(--div-mid)]" title={`${view.flat} →`} style={{ width: `${(view.flat / view.total) * 100}%` }} />
               <div className="rounded-[4px] bg-[var(--negative)] hover:brightness-110" title={`${view.down} ↓`} style={{ width: `${(view.down / view.total) * 100}%` }} />
             </div>
+            {view.trendBreadth.up + view.trendBreadth.flat + view.trendBreadth.down > 0 && (
+              <div
+                data-testid="today-trend-breadth"
+                className="mt-2 pt-2 border-t border-[var(--border)]/60 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]"
+              >
+                <span>{t('trend.today.breadthLabel')}</span>
+                <span className="tabular-nums font-medium">
+                  <span className="text-[var(--positive)]">{t('trend.breadth.up', { n: view.trendBreadth.up })}</span>
+                  {' · '}
+                  <span>{t('trend.breadth.flat', { n: view.trendBreadth.flat })}</span>
+                  {' · '}
+                  <span className="text-[var(--negative)]">{t('trend.breadth.down', { n: view.trendBreadth.down })}</span>
+                </span>
+              </div>
+            )}
           </Card>
         )}
 
@@ -285,14 +296,7 @@ export function TodayPanel() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-[var(--text-strong)] truncate">{x.name}</span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                        x.dir > 0 ? 'bg-[var(--positive)]/15 text-[var(--positive)]' : x.dir < 0 ? 'bg-[var(--negative)]/15 text-[var(--negative)]' : 'bg-[var(--surface-2)] text-[var(--muted)]'
-                      }`}
-                    >
-                      {x.dir > 0 ? <TrendingUp className="w-3.5 h-3.5" /> : x.dir < 0 ? <TrendingDown className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
-                      {x.dirLabel || '—'}
-                    </span>
+                    <TrendDirectionIcon trend={x.trend} size="sm" showLabel />
                   </div>
                   <div className="mt-3 flex items-center justify-end text-xs text-[var(--muted)]" title={t('n2.td.clarity')}>
                     <span className="font-semibold text-[var(--text)] tabular-nums">{x.clarity}/100</span>

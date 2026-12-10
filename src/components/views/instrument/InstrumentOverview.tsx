@@ -5,13 +5,14 @@ import { AlertTriangle, ChevronDown, CircleAlert, CircleCheck, CircleSlash, Exte
 import { LineSeries, createChart, type UTCTimestamp } from 'lightweight-charts';
 import { useTerminal } from '../../../contexts/TerminalContext';
 import { fmtDate, fmtDateTime, fmtFixed, fmtInt, fmtNum, useI18n, type TKey } from '../../../i18n';
-import { atr } from '../../../shared/analytics';
+import { atr, candlesToCloseSeries, ema } from '../../../shared/analytics';
 import { getCommodityVisual } from '../../../shared/data/commodityVisuals';
 import { LINE_WIDTH, lwBase, seriesColor } from '../../../shared/theme/chartTheme';
 import type { CommodityProfileDossier, CycleTimeframeKey } from '../../../shared/types/cycle';
 import type { DriversResponse } from '../../../shared/types/drivers';
 import type { MarketCandle } from '../../../shared/types/market';
 import { fetchJsonWithRetry } from '../../../shared/utils/http';
+import { evaluateTrendConsensus, type TechnicalTrendInput } from '../../../shared/utils/marketTrendEngine';
 import { CyclePhaseBadge } from '../../common/CyclePhaseBadge';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
 import { DataFlagLines } from '../../common/DataFlagExplain';
@@ -20,13 +21,14 @@ import { SourceChip } from '../../common/SourceChip';
 import { WatchButton } from '../../watchlist/WatchButton';
 import { Card } from '../../ui/Card';
 import { Skeleton } from '../../ui/Skeleton';
-import { CandleChart } from '../charts/CandleChart';
+import { CandleChart, type LineSpec, type PriceLineSpec } from '../charts/CandleChart';
 import { ContractSeriesBar, useContractSeries } from '../charts/useContractSeries';
 import { dayChangePct, shouldWarnRollMismatch } from '../../../shared/utils/contractChart';
 import { LegacyModule } from '../LegacyModule';
 import { LazyBriefView } from '../LazyOwnerViews';
 import { RelatedNews } from './RelatedNews';
 import { SessionHistoryCard } from './SessionHistoryCard';
+import { TrendConsensusPanel } from './TrendConsensusPanel';
 import {
   cotLight,
   fundamentalLight,
@@ -286,12 +288,17 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
   const { t, lang } = useI18n();
   const { selectedSymbol, setActiveModule } = useTerminal();
   const [dossier, setDossier] = useState<CommodityProfileDossier | null>(null);
+  const [technical, setTechnical] = useState<TechnicalTrendInput | null>(null);
   const [candles, setCandles] = useState<MarketCandle[]>([]);
   const [benchmark, setBenchmark] = useState<OverviewBenchmarkSeries | null>(null);
   const [drivers, setDrivers] = useState<DriversResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UserError | null>(null);
   const [range, setRange] = useState<RangeKey>('6M');
+  const [showEma20, setShowEma20] = useState(true);
+  const [showEma50, setShowEma50] = useState(true);
+  const [showEma200, setShowEma200] = useState(false);
+  const [showSrLines, setShowSrLines] = useState(true);
   const [nonce, setNonce] = useState(0);
   const retry = useCallback(() => setNonce((n) => n + 1), []);
 
@@ -300,6 +307,7 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
     setLoading(true);
     setError(null);
     setDrivers(null);
+    setTechnical(null);
     setBenchmark(null);
     const sym = encodeURIComponent(selectedSymbol);
     fetchJsonWithRetry<CommodityProfileDossier>(`/api/cycle/profile/${sym}`, { signal: ctrl.signal })
@@ -315,6 +323,14 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
       .finally(() => {
         if (!ctrl.signal.aborted) setLoading(false);
       });
+    fetch(`/api/technical/${sym}?timeframe=D1`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { snapshot?: TechnicalTrendInput & { status?: string } } | null) => {
+        if (!ctrl.signal.aborted && j?.snapshot && j.snapshot.status !== 'UNAVAILABLE' && j.snapshot.status !== 'INVALID') {
+          setTechnical(j.snapshot);
+        }
+      })
+      .catch(() => undefined);
     fetchJsonWithRetry<{ candles?: MarketCandle[] }>(`/api/market/candles/${sym}?timeframe=D1`, { signal: ctrl.signal })
       .then((d) => {
         if (ctrl.signal.aborted) return;
@@ -381,6 +397,85 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
       atrLast: typeof atrLast === 'number' ? atrLast : null,
     };
   }, [sorted]);
+
+  const trendConsensus = useMemo(
+    () =>
+      evaluateTrendConsensus({
+        symbol: dossier?.summary.instrument.exchangeSymbol ?? selectedSymbol,
+        timeframes: dossier?.timeframes ?? null,
+        technical,
+        cotIndex: dossier?.cotSnapshot.cotIndex ?? null,
+      }),
+    [selectedSymbol, dossier, technical]
+  );
+
+  const chartOverlays = useMemo<LineSpec[]>(() => {
+    if (visible.length === 0 || sorted.length < 20) return [];
+    const { series } = candlesToCloseSeries(sorted);
+    const offset = Math.max(0, sorted.length - visible.length);
+    const sliceVisible = (values: (number | null)[], timestamps: string[]) => ({
+      timestamps: timestamps.slice(offset),
+      values: values.slice(offset),
+    });
+
+    const out: LineSpec[] = [];
+    const specs: Array<{ on: boolean; period: number; id: string; label: string; color: string }> = [
+      { on: showEma20, period: 20, id: 'ema20', label: 'EMA 20', color: 'var(--series-3)' },
+      { on: showEma50, period: 50, id: 'ema50', label: 'EMA 50', color: 'var(--series-4)' },
+      { on: showEma200, period: 200, id: 'ema200', label: 'EMA 200', color: 'var(--series-5)' },
+    ];
+    for (const sp of specs) {
+      if (!sp.on || sorted.length < sp.period) continue;
+      const res = ema(series, sp.period);
+      if (res.status === 'OK') {
+        const sliced = sliceVisible(res.values, res.timestamps);
+        out.push({
+          id: sp.id,
+          label: sp.label,
+          color: sp.color,
+          timestamps: sliced.timestamps,
+          values: sliced.values,
+          lineWidth: 2,
+        });
+      }
+    }
+    return out;
+  }, [sorted, visible.length, showEma20, showEma50, showEma200]);
+
+  const chartPriceLines = useMemo<PriceLineSpec[]>(() => {
+    if (!showSrLines) return [];
+    const lines: PriceLineSpec[] = [];
+    const isVi = lang !== 'en';
+    const { support, resistance, bullishInvalidation, bearishInvalidation } = trendConsensus.levels;
+    const sameBull =
+      support !== null && bullishInvalidation !== null && Math.abs(support - bullishInvalidation) < 1e-6;
+    const sameBear =
+      resistance !== null && bearishInvalidation !== null && Math.abs(resistance - bearishInvalidation) < 1e-6;
+
+    if (support !== null) {
+      lines.push({
+        price: support,
+        color: 'var(--positive)',
+        label: sameBull ? (isVi ? 'Hỗ trợ / Mất tăng' : 'Support / Inv') : (isVi ? 'Hỗ trợ' : 'Support'),
+        style: 'dashed',
+      });
+    }
+    if (resistance !== null) {
+      lines.push({
+        price: resistance,
+        color: 'var(--negative)',
+        label: sameBear ? (isVi ? 'Kháng cự / Phá giảm' : 'Resistance / Inv') : (isVi ? 'Kháng cự' : 'Resistance'),
+        style: 'dashed',
+      });
+    }
+    if (bullishInvalidation !== null && !sameBull) {
+      lines.push({ price: bullishInvalidation, color: 'var(--warning)', label: isVi ? 'Mất tăng' : 'Bull Inv', style: 'solid' });
+    }
+    if (bearishInvalidation !== null && !sameBear) {
+      lines.push({ price: bearishInvalidation, color: 'var(--warning)', label: isVi ? 'Phá giảm' : 'Bear Inv', style: 'solid' });
+    }
+    return lines;
+  }, [showSrLines, trendConsensus.levels, lang]);
 
   if (loading && !dossier) {
     return (
@@ -594,6 +689,8 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
         <p className="text-[11px] text-[var(--faint)]">{t('ins.ctx.note')}</p>
       </section>
 
+      <TrendConsensusPanel consensus={trendConsensus} decimals={decimals} />
+
       {/* Why up/down + key stats */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="lg:col-span-1 space-y-2.5" tone="accent" aria-labelledby="ins-why">
@@ -641,7 +738,50 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
       {/* Main price chart (T76 plugs a benchmark fallback into the empty-state branch below) */}
       <section className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 space-y-3 min-w-0" aria-label={t('ins.chart.title')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-[var(--text-strong)]">{t('ins.chart.title')}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-base font-bold text-[var(--text-strong)]">{t('ins.chart.title')}</h2>
+            {visible.length >= 20 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label={t('trend.chart.maOverlays')}>
+                <span className="text-[var(--muted)]">{t('trend.chart.maOverlays')}</span>
+                {[
+                  { key: 'ema20', label: 'EMA 20', color: 'var(--series-3)', on: showEma20, toggle: () => setShowEma20((v) => !v), minBars: 20 },
+                  { key: 'ema50', label: 'EMA 50', color: 'var(--series-4)', on: showEma50, toggle: () => setShowEma50((v) => !v), minBars: 50 },
+                  { key: 'ema200', label: 'EMA 200', color: 'var(--series-5)', on: showEma200, toggle: () => setShowEma200((v) => !v), minBars: 200 },
+                ]
+                  .filter((o) => sorted.length >= o.minBars)
+                  .map((o) => (
+                    <button
+                      key={o.key}
+                      type="button"
+                      aria-pressed={o.on}
+                      onClick={o.toggle}
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[11px] font-medium transition-colors ${
+                        o.on
+                          ? 'bg-[var(--surface-2)] border-[var(--accent)] text-[var(--text-strong)]'
+                          : 'border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-strong)]'
+                      }`}
+                    >
+                      <span aria-hidden="true" className="inline-block h-0.5 w-2.5 rounded-full" style={{ background: o.color }} />
+                      {o.label}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  data-testid="instrument-sr-toggle"
+                  aria-pressed={showSrLines}
+                  onClick={() => setShowSrLines((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    showSrLines
+                      ? 'bg-[var(--surface-2)] border-[var(--accent)] text-[var(--text-strong)]'
+                      : 'border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-strong)]'
+                  }`}
+                >
+                  <span aria-hidden="true" className="inline-block h-0.5 w-2.5 border-t border-dashed border-[var(--positive)]" />
+                  {t('trend.chart.srShort')}
+                </button>
+              </div>
+            )}
+          </div>
           <div role="group" aria-label={t('ins.chart.range')} className="flex flex-wrap gap-1.5">
             {(['1M', '6M', '1Y', 'ALL'] as RangeKey[]).map((k) => (
               <button
@@ -670,7 +810,14 @@ export function InstrumentOverview({ cycleSlot }: { cycleSlot?: ReactNode } = {}
         )}
         <div className="rounded-xl overflow-hidden border border-[var(--border)] min-w-0" data-testid="instrument-chart">
           {visible.length > 0 ? (
-            <CandleChart candles={visible} timeframe="D1" overlays={[]} lowerPane={null} showVolume={false} />
+            <CandleChart
+              candles={visible}
+              timeframe="D1"
+              overlays={chartOverlays}
+              lowerPane={null}
+              showVolume={false}
+              priceLines={chartPriceLines}
+            />
           ) : visibleBenchmark.length > 0 && benchmark ? (
             <div className="p-3 space-y-2.5 bg-[var(--surface)]">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

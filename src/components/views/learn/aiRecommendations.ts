@@ -383,6 +383,33 @@ export function loadCachedAiRecommendation(
   }
 }
 
+export function loadMatchingLanguageCachedAiRecommendation(
+  language: LessonRecommendationLanguage,
+  storage: Storage | undefined = defaultSessionStorage(),
+  nowMs: number = Date.now(),
+  maxAgeMs: number = AI_REC_CACHE_TTL_MS * 2
+): import('../../../shared/types/lessonRecommendation').LessonRecommendationResult | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(AI_REC_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedRecommendationEnvelope>;
+    if (
+      typeof parsed.cachedAt !== 'number' ||
+      nowMs - parsed.cachedAt >= maxAgeMs ||
+      parsed.result?.status !== 'OK' ||
+      parsed.result.language !== language ||
+      !Array.isArray(parsed.result.recommendations) ||
+      parsed.result.recommendations.length === 0
+    ) {
+      return null;
+    }
+    return parsed.result;
+  } catch {
+    return null;
+  }
+}
+
 export function saveCachedAiRecommendation(
   key: string,
   result: import('../../../shared/types/lessonRecommendation').LessonRecommendationResult,

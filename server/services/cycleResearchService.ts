@@ -506,6 +506,20 @@ export function createCycleResearchService(deps: CycleServiceDeps) {
       modelConfidenceScore: bottomDetection.modelConfidenceScore,
       opportunityScore,
       missingInputs,
+      mtfDirections: {
+        MONTHLY: cycleEval.timeframes.MONTHLY.trendDirection,
+        WEEKLY: cycleEval.timeframes.WEEKLY.trendDirection,
+        DAILY: cycleEval.timeframes.DAILY.trendDirection,
+        H4: cycleEval.timeframes.H4.trendDirection,
+      },
+      mtfMetrics: {
+        dailyClose: cycleEval.timeframes.DAILY.lastClose,
+        dailyEma20: cycleEval.timeframes.DAILY.ema20,
+        dailyEma50: cycleEval.timeframes.DAILY.ema50,
+        dailyEma200: cycleEval.timeframes.DAILY.ema200,
+        dailyRsi14: cycleEval.timeframes.DAILY.rsi14,
+        dailyMacdHist: cycleEval.timeframes.DAILY.macdHist,
+      },
     };
 
     return {

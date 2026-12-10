@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Radar } from 'lucide-react';
 import { useTerminal } from '../../contexts/TerminalContext';
 import type { TradeScannerOpportunity } from '../../shared/types/analysis';
 import type { ExchangeCode, ProductCategory, Timeframe, TradingStyle } from '../../shared/types/instrument';
+import type { ScorecardListResponse } from '../../shared/types/scorecard';
 import { DataStatusBadge } from '../common/DataStatusBadge';
 import { fmtFixed, useI18n } from '../../i18n';
 import { toUserError, type UserError } from '../common/friendlyError';
 import { ErrorNote } from '../common/ErrorNote';
 import { InsightBox, ToolPurposeBanner } from '../common/ToolGuideAndInsight';
 import { interpretScannerSummary } from '../../shared/utils/advancedInsights';
+import { safeReadJson } from '../../shared/utils/http';
+import { classifySetupTrendAlignment, type SetupTrendAlignment } from '../../shared/utils/marketTrendEngine';
+import { resolveInstrumentTrend, type TrendDirection } from '../../shared/utils/trendDirection';
 
 interface ScannerApiResponse {
   scannedAt: string;
@@ -29,10 +33,35 @@ export function ScannerView() {
   const [minRiskReward, setMinRiskReward] = useState('1.5');
   const [minSetupScore, setMinSetupScore] = useState('50');
   const [maxAtrPct, setMaxAtrPct] = useState('');
+  const [directionFilter, setDirectionFilter] = useState<'ALL' | 'LONG' | 'SHORT'>('ALL');
+  const [trendBySymbol, setTrendBySymbol] = useState<Map<string, TrendDirection>>(() => new Map());
 
   const [result, setResult] = useState<ScannerApiResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<UserError | null>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch('/api/scorecard', { signal: ctrl.signal })
+      .then((res) => (res.ok ? safeReadJson<ScorecardListResponse>(res) : null))
+      .then((body) => {
+        if (ctrl.signal.aborted || !body?.scorecards) return;
+        const map = new Map<string, TrendDirection>();
+        for (const sc of body.scorecards) {
+          const dir = resolveInstrumentTrend({ scorecard: sc, changePct: sc.price.changePct }).direction;
+          map.set(sc.exchangeSymbol, dir);
+        }
+        setTrendBySymbol(map);
+      })
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, []);
+
+  const visibleOpportunities = useMemo(() => {
+    if (!result) return [];
+    if (directionFilter === 'ALL') return result.opportunities;
+    return result.opportunities.filter((opp) => opp.direction === directionFilter);
+  }, [result, directionFilter]);
 
   const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -230,27 +259,52 @@ export function ScannerView() {
             testId="scan-insight"
           />
           <section className="bg-[var(--surface)] border border-[var(--border)] rounded-lg overflow-hidden">
-            <div className="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[var(--text-strong)]">
-                {t('scan.ranked', { n: result.opportunities.length })}
-              </h2>
-              <span className="font-mono text-xs text-[var(--text)]/55">
-                {result.tradingStyle} · {result.timeframe}
-              </span>
+            <div className="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <h2 className="text-sm font-semibold text-[var(--text-strong)]">
+                  {t('scan.ranked', { n: visibleOpportunities.length })}
+                </h2>
+                <span className="font-mono text-xs text-[var(--text)]/55">
+                  {result.tradingStyle} · {result.timeframe}
+                </span>
+              </div>
+
+              <div role="group" aria-label={t('trend.scanner.dirFilter')} data-testid="scanner-direction-filter" className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">
+                {(['ALL', 'LONG', 'SHORT'] as const).map((dirOpt) => (
+                  <button
+                    key={dirOpt}
+                    type="button"
+                    aria-pressed={directionFilter === dirOpt}
+                    onClick={() => setDirectionFilter(dirOpt)}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      directionFilter === dirOpt
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-[var(--muted)] hover:text-[var(--text-strong)]'
+                    }`}
+                  >
+                    {dirOpt === 'ALL'
+                      ? t('trend.scanner.dirAll')
+                      : dirOpt === 'LONG'
+                        ? t('trend.scanner.dirLong')
+                        : t('trend.scanner.dirShort')}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {result.opportunities.length === 0 ? (
+            {visibleOpportunities.length === 0 ? (
               <div className="p-6 text-xs font-mono text-[var(--text)]/65">
                 {t('scan.noSetups')}
               </div>
             ) : (
               <div className="overflow-x-auto" tabIndex={0}>
-                <table className="w-full text-left border-collapse min-w-[880px]">
+                <table className="w-full text-left border-collapse min-w-[980px]">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/50 text-xs text-[var(--text)]/65">
                       <th className="py-2.5 px-4 font-medium">{t('chart.instrument')}</th>
                       <th className="py-2.5 px-3 font-medium">{t('sig.col.strategy')}</th>
                       <th className="py-2.5 px-3 font-medium">{t('scan.col.dir')}</th>
+                      <th className="py-2.5 px-3 font-medium">{t('trend.scanner.colAlign')}</th>
                       <th className="py-2.5 px-3 font-medium text-right">{t('sig.score')}</th>
                       <th className="py-2.5 px-3 font-medium text-right">{t('sig.entryZone')}</th>
                       <th className="py-2.5 px-3 font-medium text-right">{t('term.stopLoss')}</th>
@@ -260,7 +314,18 @@ export function ScannerView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border)]/70 text-xs font-mono tabular-nums">
-                    {result.opportunities.map((opp, idx) => (
+                    {visibleOpportunities.map((opp, idx) => {
+                      const baseTrend = trendBySymbol.get(opp.instrument) ?? 'unavailable';
+                      const alignment: SetupTrendAlignment = classifySetupTrendAlignment(opp.direction, baseTrend);
+                      const alignCls =
+                        alignment === 'ALIGNED'
+                          ? 'text-[var(--positive)]'
+                          : alignment === 'COUNTER_TREND'
+                            ? 'text-[var(--negative)]'
+                            : alignment === 'SIDEWAYS'
+                              ? 'text-[var(--warning)]'
+                              : 'text-[var(--muted)]';
+                      return (
                       <tr key={`${opp.instrument}-${opp.strategy}-${idx}`} className="hover:bg-[var(--surface-2)]/40">
                         <td className="py-2.5 px-4 text-[var(--text-strong)]">
                           {opp.instrument} <span className="text-[var(--text)]/50">({opp.exchange})</span>
@@ -272,6 +337,9 @@ export function ScannerView() {
                           }`}
                         >
                           {opp.direction === 'LONG' ? t('term.long') : opp.direction === 'SHORT' ? t('term.short') : opp.direction}
+                        </td>
+                        <td className={`py-2.5 px-3 font-sans font-semibold ${alignCls}`}>
+                          {t(`trend.scanner.align.${alignment}` as 'trend.scanner.align.ALIGNED')}
                         </td>
                         <td className="py-2.5 px-3 text-right text-[var(--text-strong)]">{opp.setupQualityScore}</td>
                         <td className="py-2.5 px-3 text-right text-[var(--text)]">
@@ -298,7 +366,8 @@ export function ScannerView() {
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

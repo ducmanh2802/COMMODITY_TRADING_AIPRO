@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, Bookmark, Briefcase, CheckCircle2, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Bookmark, Briefcase, CheckCircle2, Info, Loader2, RefreshCw, Search, Sparkles } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useTerminal } from '../../../contexts/TerminalContext';
 import { getFirestoreModules } from '../../../firebase';
@@ -23,6 +23,7 @@ import {
   clearRateLimitCooldown,
   getRateLimitCooldownMs,
   loadCachedAiRecommendation,
+  loadMatchingLanguageCachedAiRecommendation,
   normalizeOpenPositions,
   rankCandidateLessons,
   recordRateLimitCooldown,
@@ -176,14 +177,17 @@ export function AiLessonRecommendations({
           lastFetchedKeyRef.current = stableKey;
           setCooldownSec(Math.ceil(remainingMs / 1000));
           setNetworkError(false);
-          setResult({
-            status: 'UNAVAILABLE',
-            unavailableReason: 'MODEL_RATE_LIMITED',
-            headline: '',
-            recommendations: [],
-            generatedAt: new Date().toISOString(),
-            language,
-          });
+          const staleCached = loadMatchingLanguageCachedAiRecommendation(language);
+          setResult(
+            staleCached ?? {
+              status: 'UNAVAILABLE',
+              unavailableReason: 'MODEL_RATE_LIMITED',
+              headline: '',
+              recommendations: [],
+              generatedAt: new Date().toISOString(),
+              language,
+            }
+          );
           return;
         }
       } else {
@@ -217,14 +221,17 @@ export function AiLessonRecommendations({
           if (seq !== requestSeqRef.current) return;
           recordRateLimitCooldown(AI_REC_COOLDOWN_MS);
           setCooldownSec(Math.ceil(AI_REC_COOLDOWN_MS / 1000));
-          setResult({
-            status: 'UNAVAILABLE',
-            unavailableReason: 'MODEL_RATE_LIMITED',
-            headline: '',
-            recommendations: [],
-            generatedAt: new Date().toISOString(),
-            language,
-          });
+          const staleCached = !forceRefresh ? loadMatchingLanguageCachedAiRecommendation(language) : null;
+          setResult(
+            staleCached ?? {
+              status: 'UNAVAILABLE',
+              unavailableReason: 'MODEL_RATE_LIMITED',
+              headline: '',
+              recommendations: [],
+              generatedAt: new Date().toISOString(),
+              language,
+            }
+          );
           return;
         }
         if (!res.ok) {
@@ -425,8 +432,26 @@ export function AiLessonRecommendations({
         </div>
       )}
 
-      {/* Honest Unavailability Notice (never masks errors as AI) */}
-      {hasSignals && !loading && unavailableReason && (
+      {/* Honest Unavailability Notice — calm info strip during temporary 429 cooldown */}
+      {hasSignals && !loading && unavailableReason === 'MODEL_RATE_LIMITED' && (
+        <div
+          role="status"
+          data-testid="ai-rec-rate-limited"
+          className="flex items-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/70 px-3 py-2 text-xs text-[var(--text)]"
+        >
+          <Info className="w-4 h-4 text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <p className="font-medium text-[var(--text-strong)]">{t('ac.aiRec.rateLimitCalmTitle')}</p>
+            <p className="text-[var(--muted)] mt-0.5">
+              {cooldownSec > 0
+                ? t('ac.aiRec.rateLimitCalmBody', { s: cooldownSec })
+                : t('ac.aiRec.rateLimitCalmReady')}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {hasSignals && !loading && unavailableReason && unavailableReason !== 'MODEL_RATE_LIMITED' && (
         <div
           role="alert"
           data-testid="ai-rec-unavailable"

@@ -1,16 +1,26 @@
 import { ErrorNote } from '../../common/ErrorNote';
 import { toUserError, type UserError } from '../../common/friendlyError';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowUp, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
 import { fmtDateTime, useI18n, type TKey } from '../../../i18n';
 import type { Scorecard, ScorecardListResponse } from '../../../shared/types/scorecard';
 import type { DataQualityStatus } from '../../../shared/types/market';
 import { safeReadJson } from '../../../shared/utils/http';
+import { summarizeMarketTrendBreadth } from '../../../shared/utils/marketTrendEngine';
+import {
+  countTrendDirections,
+  matchesTrendFilter,
+  resolveInstrumentTrend,
+  type TrendFilter,
+} from '../../../shared/utils/trendDirection';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
+import { MarketTrendBreadthBar } from '../../common/MarketTrendBreadthBar';
+import { TrendDirectionFilter } from '../../common/TrendDirectionFilter';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { SectionHeader } from '../../ui/SectionHeader';
 import { SkeletonCards } from '../../ui/Skeleton';
+import { MtfTrendMatrix } from './MtfTrendMatrix';
 import { ScorecardDrawer } from './ScorecardDrawer';
 import { DimBadge, DimBar, QualityDots, ScoreBar, dimOf } from './shared';
 
@@ -53,7 +63,9 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
   const [data, setData] = useState<ScorecardListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UserError | null>(null);
+  const [viewMode, setViewMode] = useState<'summary' | 'mtf'>('summary');
   const [category, setCategory] = useState<string>('ALL');
+  const [trendFilter, setTrendFilter] = useState<TrendFilter>('ALL');
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' });
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -84,8 +96,32 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
     return () => ctrl.abort();
   }, [load]);
 
+  const marketBreadth = useMemo(
+    () => summarizeMarketTrendBreadth(data?.scorecards ?? []),
+    [data]
+  );
+
+  const categoryRows = useMemo(
+    () => (data?.scorecards ?? []).filter((c) => category === 'ALL' || c.category === category),
+    [data, category]
+  );
+
+  const trendCounts = useMemo(
+    () =>
+      countTrendDirections(
+        categoryRows.map((c) => resolveInstrumentTrend({ scorecard: c, changePct: c.price.changePct }).direction)
+      ),
+    [categoryRows]
+  );
+
   const rows = useMemo(() => {
-    const all = (data?.scorecards ?? []).filter((c) => category === 'ALL' || c.category === category);
+    const all =
+      trendFilter === 'ALL'
+        ? categoryRows
+        : categoryRows.filter((c) => {
+            const tr = resolveInstrumentTrend({ scorecard: c, changePct: c.price.changePct });
+            return matchesTrendFilter(tr.direction, trendFilter);
+          });
     const dir = sort.dir === 'asc' ? 1 : -1;
     return [...all].sort((a, b) => {
       const va = sortValue(a, sort.key);
@@ -96,7 +132,7 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
       if (typeof va === 'string' || typeof vb === 'string') return String(va).localeCompare(String(vb), lang) * dir;
       return (va - (vb as number)) * dir;
     });
-  }, [data, category, sort, lang]);
+  }, [categoryRows, trendFilter, sort, lang]);
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }));
@@ -118,33 +154,183 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
         title={t('sc.title')}
         subtitle={t('sc2.intro')}
         actions={
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 min-h-10 sm:min-h-0 text-xs rounded-md bg-[var(--accent)] text-white disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            {t('sc.refresh')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="tablist" aria-label={t('sc.title')} className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--surface)] p-0.5">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'summary'}
+                data-testid="scorecard-tab-summary"
+                onClick={() => setViewMode('summary')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  viewMode === 'summary'
+                    ? 'bg-[var(--accent)] text-white'
+                    : 'text-[var(--muted)] hover:text-[var(--text-strong)]'
+                }`}
+              >
+                {t('sc.tab.summary')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'mtf'}
+                data-testid="scorecard-tab-mtf"
+                onClick={() => setViewMode('mtf')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  viewMode === 'mtf'
+                    ? 'bg-[var(--accent)] text-white'
+                    : 'text-[var(--muted)] hover:text-[var(--text-strong)]'
+                }`}
+              >
+                {t('sc.tab.mtfMatrix')}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+              className="flex items-center gap-1.5 px-3 py-1.5 min-h-10 sm:min-h-0 text-xs rounded-md bg-[var(--accent)] text-white disabled:opacity-60 whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {t('sc.refresh')}
+            </button>
+          </div>
         }
       />
 
-      <div role="group" aria-label={t('sc.filter.label')} className="flex flex-wrap gap-2">
-        {['ALL', ...CATEGORIES].map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={category === c}
-            onClick={() => setCategory(c)}
-            className={`px-3 py-1 min-h-10 sm:min-h-0 text-xs rounded-full border ${
-              category === c ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent-text)]' : 'border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-strong)]'
-            }`}
-          >
-            {c === 'ALL' ? t('sc.filter.all') : t(`sc.cat.${c}` as TKey)}
-          </button>
-        ))}
+      {/* Market-wide Trend Regime & Sector Breadth */}
+      {data && data.scorecards.length > 0 && (
+        <section className="space-y-3" data-testid="scorecard-trend-regime">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[var(--text-strong)]">
+                {lang === 'en' ? marketBreadth.regimeLabelEn : marketBreadth.regimeLabelVi}
+              </p>
+              <span className="text-[11px] text-[var(--muted)]">{t('trend.breadth.basis')}</span>
+            </div>
+
+            <MarketTrendBreadthBar counts={trendCounts} compact />
+
+            {/* Sector Breakdown + Top Leaders */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 pt-1">
+              <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {marketBreadth.sectors.map((sec) => {
+                  const active = category === sec.category;
+                  const biasCls =
+                    sec.bias === 'BULLISH'
+                      ? 'text-[var(--positive)]'
+                      : sec.bias === 'BEARISH'
+                        ? 'text-[var(--negative)]'
+                        : 'text-[var(--muted)]';
+                  return (
+                    <button
+                      key={sec.category}
+                      type="button"
+                      onClick={() => setCategory(active ? 'ALL' : sec.category)}
+                      aria-pressed={active}
+                      className={`text-left rounded-lg border p-2.5 transition-colors ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent)]/10'
+                          : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]/60'
+                      }`}
+                    >
+                      <div className="text-[11px] font-medium text-[var(--muted)] truncate">
+                        {t(`sc.cat.${sec.category}` as TKey)}
+                      </div>
+                      <div className={`text-xs font-bold mt-0.5 ${biasCls}`}>
+                        {t(`trend.breadth.bias.${sec.bias}` as 'trend.breadth.bias.BULLISH')}
+                      </div>
+                      <div className="mt-1 text-[11px] tabular-nums text-[var(--faint)]">
+                        <span className="text-[var(--positive)]">{sec.up}↑</span> · {sec.flat}→ · <span className="text-[var(--negative)]">{sec.down}↓</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="xl:col-span-5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--positive)] mb-1.5">
+                      <TrendingUp className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('trend.breadth.leadersUp')}</span>
+                    </div>
+                    {marketBreadth.topUptrends.length === 0 ? (
+                      <span className="text-[11px] text-[var(--faint)]">—</span>
+                    ) : (
+                      <ul className="space-y-1">
+                        {marketBreadth.topUptrends.map((u) => (
+                          <li key={u.instrumentId}>
+                            <button
+                              type="button"
+                              onClick={() => pick(u.instrumentId, u.exchangeSymbol)}
+                              className="w-full flex items-center justify-between gap-2 text-left hover:underline text-[var(--text-strong)]"
+                            >
+                              <span className="truncate">{lang === 'en' ? u.nameEn : u.nameVi}</span>
+                              <span className="tabular-nums font-medium text-[11px] text-[var(--positive)] shrink-0">{u.clarityScore}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--negative)] mb-1.5">
+                      <TrendingDown className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('trend.breadth.leadersDown')}</span>
+                    </div>
+                    {marketBreadth.topDowntrends.length === 0 ? (
+                      <span className="text-[11px] text-[var(--faint)]">—</span>
+                    ) : (
+                      <ul className="space-y-1">
+                        {marketBreadth.topDowntrends.map((d) => (
+                          <li key={d.instrumentId}>
+                            <button
+                              type="button"
+                              onClick={() => pick(d.instrumentId, d.exchangeSymbol)}
+                              className="w-full flex items-center justify-between gap-2 text-left hover:underline text-[var(--text-strong)]"
+                            >
+                              <span className="truncate">{lang === 'en' ? d.nameEn : d.nameVi}</span>
+                              <span className="tabular-nums font-medium text-[11px] text-[var(--negative)] shrink-0">{d.clarityScore}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label={t('sc.filter.label')} className="flex flex-wrap gap-2">
+          {['ALL', ...CATEGORIES].map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={category === c}
+              onClick={() => setCategory(c)}
+              className={`px-3 py-1 min-h-10 sm:min-h-0 text-xs rounded-full border whitespace-nowrap shrink-0 ${
+                category === c ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent-text)]' : 'border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-strong)]'
+              }`}
+            >
+              {c === 'ALL' ? t('sc.filter.all') : t(`sc.cat.${c}` as TKey)}
+            </button>
+          ))}
+        </div>
+
+        {viewMode === 'summary' && (
+          <TrendDirectionFilter value={trendFilter} onChange={setTrendFilter} counts={trendCounts} />
+        )}
       </div>
+
+      {viewMode === 'mtf' ? (
+        <MtfTrendMatrix category={category} onSelectInstrument={pick} />
+      ) : (
+        <>
 
 
       <details className="text-xs text-[var(--muted)]">
@@ -174,7 +360,25 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
 
       {loading && !data && <SkeletonCards count={8} />}
 
-      {data && rows.length === 0 && <EmptyState title={t('sc.empty')} />}
+      {data && rows.length === 0 && (
+        <EmptyState
+          title={t('sc.empty')}
+          action={
+            trendFilter !== 'ALL' || category !== 'ALL' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTrendFilter('ALL');
+                  setCategory('ALL');
+                }}
+                className="mt-1 px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-xs font-medium text-[var(--text-strong)] hover:border-[var(--accent)]"
+              >
+                {t('hc.cw.trendEmptyReset')}
+              </button>
+            ) : undefined
+          }
+        />
+      )}
 
       {data && rows.length > 0 && (
         <>
@@ -289,6 +493,8 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
         <p className="text-[11px] text-[var(--faint)]">
           {t('sc.summary', { shown: rows.length, total: data.count, time: fmtDateTime(data.generatedAt) })} · {t('sc2.disclaimer')}
         </p>
+      )}
+        </>
       )}
 
       {open && <ScorecardDrawer card={open} onClose={() => setOpenId(null)} />}

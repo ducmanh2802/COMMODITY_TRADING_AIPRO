@@ -1,5 +1,5 @@
 // Service worker: offline shell for learning. Market data (/api/*) is NEVER cached: always network.
-const VERSION = 'ctap-v2';
+const VERSION = 'ctap-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.svg', '/icons/icon-512.svg'];
 
 function isCacheableStatic(pathname) {

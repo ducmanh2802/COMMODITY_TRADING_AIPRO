@@ -10,6 +10,7 @@ import {
   clearRateLimitCooldown,
   getRateLimitCooldownMs,
   loadCachedAiRecommendation,
+  loadMatchingLanguageCachedAiRecommendation,
   normalizeOpenPositions,
   rankCandidateLessons,
   recordRateLimitCooldown,
@@ -206,4 +207,15 @@ test('buildStableSignalsKey ignores search count bumps and sessionStorage cache/
   recordRateLimitCooldown(15_000, mockStorage, 70_000);
   clearRateLimitCooldown(mockStorage);
   assert.equal(getRateLimitCooldownMs(mockStorage, 71_000), 0);
+
+  const sampleWithItems = {
+    status: 'OK' as const,
+    headline: 'Matched headline',
+    recommendations: [{ lessonId: 'l3-coffee', reason: 'test', matchedSymbols: ['KC'], priority: 'HIGH' as const }],
+    generatedAt: '2026-11-26T00:00:00.000Z',
+    language: 'vi' as const,
+  };
+  saveCachedAiRecommendation(k1, sampleWithItems, mockStorage, 100_000);
+  assert.deepEqual(loadMatchingLanguageCachedAiRecommendation('vi', mockStorage, 105_000), sampleWithItems);
+  assert.equal(loadMatchingLanguageCachedAiRecommendation('en', mockStorage, 105_000), null);
 });

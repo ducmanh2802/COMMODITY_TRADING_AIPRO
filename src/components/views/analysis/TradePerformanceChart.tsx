@@ -19,10 +19,12 @@ import { getFirestoreModules, handleFirestoreError, OperationType } from '../../
 import { fmtFixed, fmtInt, useT } from '../../../i18n';
 import {
   computeTradePerformance,
+  filterTradesByPeriod,
   parseJournalTimestampMs,
+  type InstrumentPerformance,
   type NormalizedJournalTrade,
   type TradePerformancePoint,
-  type InstrumentPerformance,
+  type TradePeriodFilter,
 } from '../../../shared/utils/tradePerformance';
 import { EmptyState } from '../../ui/EmptyState';
 import { usePaperStore } from '../papertrade/usePaperStore';
@@ -188,6 +190,7 @@ export function TradePerformanceChart() {
   const [journalError, setJournalError] = useState<string | null>(null);
   const [sourceChoice, setSourceChoice] = useState<JournalSource | null>(null);
   const [symbolFilter, setSymbolFilter] = useState<string>('ALL');
+  const [periodFilter, setPeriodFilter] = useState<TradePeriodFilter>('ALL');
 
   const isVerifiedSignedIn = Boolean(authReady && user && user.emailVerified);
 
@@ -303,9 +306,10 @@ export function TradePerformanceChart() {
     symbolFilter === 'ALL' || availableSymbols.includes(symbolFilter) ? symbolFilter : 'ALL';
 
   const filteredTrades = useMemo(() => {
-    if (activeSymbolFilter === 'ALL') return rawTrades;
-    return rawTrades.filter((tr) => tr.symbol === activeSymbolFilter);
-  }, [rawTrades, activeSymbolFilter]);
+    const byPeriod = filterTradesByPeriod(rawTrades, periodFilter);
+    if (activeSymbolFilter === 'ALL') return byPeriod;
+    return byPeriod.filter((tr) => tr.symbol === activeSymbolFilter);
+  }, [rawTrades, periodFilter, activeSymbolFilter]);
 
   const startingCapital = useMemo(() => {
     if (activeSource !== 'paper') return null;
@@ -391,6 +395,31 @@ export function TradePerformanceChart() {
               ))}
             </select>
           )}
+
+          <div
+            className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
+            role="group"
+            aria-label={t('tp.period.label')}
+          >
+            {(['7D', '30D', '90D', 'ALL'] as const).map((period, idx) => (
+              <button
+                key={period}
+                type="button"
+                aria-pressed={periodFilter === period}
+                data-testid={`tp-period-${period}`}
+                onClick={() => setPeriodFilter(period)}
+                className={`px-2.5 min-h-10 text-xs tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                  idx > 0 ? 'border-l border-[var(--border)]' : ''
+                } ${
+                  periodFilter === period
+                    ? 'bg-[var(--accent-soft)] text-[var(--text-strong)] font-medium'
+                    : 'text-[var(--muted)] hover:text-[var(--text-strong)]'
+                }`}
+              >
+                {t(`tp.period.${period}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -413,11 +442,13 @@ export function TradePerformanceChart() {
           icon={<BarChart3 className="w-8 h-8" aria-hidden="true" />}
           title={t('tp.empty.title')}
           description={
-            activeSource === 'journal'
-              ? isVerifiedSignedIn
-                ? t('tp.empty.journalSignedDesc')
-                : t('tp.empty.journalGuestDesc')
-              : t('tp.empty.paperDesc')
+            periodFilter !== 'ALL' && rawTrades.length > 0
+              ? t('tp.empty.periodDesc')
+              : activeSource === 'journal'
+                ? isVerifiedSignedIn
+                  ? t('tp.empty.journalSignedDesc')
+                  : t('tp.empty.journalGuestDesc')
+                : t('tp.empty.paperDesc')
           }
           action={
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
@@ -716,6 +747,99 @@ export function TradePerformanceChart() {
               </div>
             </div>
           </div>
+
+          {/* Direction (LONG vs SHORT), Strategy Breakdown & Discipline Coaching */}
+          {(perf.byDirection.length > 0 || perf.byStrategy.length > 0) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {perf.byDirection.length > 0 && (
+                <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] space-y-2.5">
+                  <h3 className="text-sm font-semibold text-[var(--text-strong)]">{t('tp.dir.title')}</h3>
+                  <div className="divide-y divide-[var(--border)]/60 text-xs tabular-nums">
+                    {perf.byDirection.map((row) => (
+                      <div key={row.direction} className="py-2 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <span className={`font-mono font-semibold ${row.direction === 'LONG' ? 'text-[var(--positive)]' : 'text-[var(--negative)]'}`}>
+                            {row.direction}
+                          </span>
+                          <span className="text-[var(--muted)]">
+                            {t('tp.chart.tradesCount', { n: row.trades, pct: fmtFixed(row.winRatePct, 0) })}
+                          </span>
+                        </div>
+                        <div className="text-right font-mono">
+                          <span className={`font-semibold ${row.netPnl >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]'}`}>
+                            {formatMoney(row.netPnl, currency, true)}
+                          </span>
+                          {row.avgR !== null && (
+                            <span className="text-[var(--muted)] ml-2">({formatR(row.avgR)})</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {perf.byStrategy.length > 0 && (
+                <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] space-y-2.5">
+                  <h3 className="text-sm font-semibold text-[var(--text-strong)]">{t('tp.strategy.title')}</h3>
+                  <div className="divide-y divide-[var(--border)]/60 text-xs tabular-nums">
+                    {perf.byStrategy.slice(0, 5).map((row) => (
+                      <div key={row.strategy || 'untagged'} className="py-2 flex items-center justify-between gap-3">
+                        <div className="min-w-0 truncate">
+                          <span className="font-mono font-medium text-[var(--text-strong)]">
+                            {row.strategy || t('tp.strategy.untagged')}
+                          </span>
+                          <span className="text-[var(--muted)] ml-2">
+                            {t('tp.chart.tradesCount', { n: row.trades, pct: fmtFixed(row.winRatePct, 0) })}
+                          </span>
+                        </div>
+                        <div className="text-right font-mono shrink-0">
+                          <span className={`font-semibold ${row.netPnl >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]'}`}>
+                            {formatMoney(row.netPnl, currency, true)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Concise Coaching Note */}
+          {(perf.maxLossStreak >= 3 || perf.byStrategy.some((s) => s.strategy) || perf.byDirection.length > 1) && (
+            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-2)]/50 px-4 py-2.5 text-xs text-[var(--muted)] flex flex-wrap items-center gap-x-4 gap-y-1">
+              {perf.maxLossStreak >= 3 && (
+                <span className="text-[var(--warning)]">{t('tp.coaching.lossStreak', { n: perf.maxLossStreak })}</span>
+              )}
+              {(() => {
+                const tagged = perf.byStrategy.find((s) => s.strategy);
+                if (!tagged) return null;
+                return (
+                  <span>
+                    {t('tp.coaching.bestStrategy', {
+                      name: tagged.strategy,
+                      pnl: formatMoney(tagged.netPnl, currency, true),
+                      pct: fmtFixed(tagged.winRatePct, 0),
+                    })}
+                  </span>
+                );
+              })()}
+              {perf.byDirection.length > 1 && (() => {
+                const best = [...perf.byDirection].sort((a, b) => b.netPnl - a.netPnl)[0];
+                if (!best) return null;
+                return (
+                  <span>
+                    {t('tp.coaching.dirEdge', {
+                      dir: best.direction,
+                      pnl: formatMoney(best.netPnl, currency, true),
+                      n: best.trades,
+                    })}
+                  </span>
+                );
+              })()}
+            </div>
+          )}
         </>
       )}
     </section>

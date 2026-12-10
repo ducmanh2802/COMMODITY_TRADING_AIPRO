@@ -29,16 +29,29 @@ import type { MarketCandle } from '../../../shared/types/market';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
 import { SessionHistoryTable } from '../../common/SessionHistoryTable';
 import { SourceChip } from '../../common/SourceChip';
-import { fmtDate, fmtInt, useT } from '../../../i18n';
+import { fmtDate, fmtFixed, fmtInt, useI18n } from '../../../i18n';
+import type { CommodityProfileDossier } from '../../../shared/types/cycle';
+import {
+  evaluateTrendConsensus,
+  type TechnicalTrendInput,
+} from '../../../shared/utils/marketTrendEngine';
 import { formatContractMonthVi } from '../../../shared/utils/contractChart';
 import { BenchmarkReferencePanel } from './BenchmarkReferencePanel';
 import { ChartCompareSection } from './ChartCompare';
-import { CandleChart, type LineSpec, type LowerPaneSpec } from './CandleChart';
+import { CandleChart, type LineSpec, type LowerPaneSpec, type PriceLineSpec } from './CandleChart';
 import { ContractSeriesBar, useContractSeries } from './useContractSeries';
+import {
+  CHART_OVERLAY_EVENT,
+  clearPendingChartOverlays,
+  peekPendingChartOverlays,
+  type PendingChartOverlay,
+} from '../../../shared/utils/chartOverlayBridge';
 
 type LowerIndicator = 'NONE' | 'RSI' | 'MACD' | 'ATR';
 
 interface IndicatorSettings {
+  trendRibbonOn: boolean;
+  srLinesOn: boolean;
   smaOn: boolean;
   smaPeriod: number;
   emaOn: boolean;
@@ -55,6 +68,8 @@ interface IndicatorSettings {
 }
 
 const DEFAULT_SETTINGS: IndicatorSettings = {
+  trendRibbonOn: false,
+  srLinesOn: true,
   smaOn: true,
   smaPeriod: 20,
   emaOn: false,
@@ -120,7 +135,8 @@ function NumInput({
 
 export function ChartsView() {
   const { instruments, setActiveModule, selectedSymbol, setSelectedSymbol, quotesBySymbol } = useTerminal();
-  const t = useT();
+  const { t, lang } = useI18n();
+  const isVi = lang !== 'en';
   const [datasets, setDatasets] = useState<DatasetRecord[]>([]);
   const [datasetsError, setDatasetsError] = useState<UserError | null>(null);
   const [datasetsLoading, setDatasetsLoading] = useState(true);
@@ -129,8 +145,17 @@ export function ChartsView() {
   const [data, setData] = useState<CandlesResponse | null>(null);
   const [candlesError, setCandlesError] = useState<UserError | null>(null);
   const [candlesLoading, setCandlesLoading] = useState(false);
+  const [technical, setTechnical] = useState<TechnicalTrendInput | null>(null);
+  const [profileTfs, setProfileTfs] = useState<CommodityProfileDossier['timeframes'] | null>(null);
   const [settings, setSettings] = useState<IndicatorSettings>(DEFAULT_SETTINGS);
   const [reloadKey, setReloadKey] = useState(0);
+  const [pendingOverlay, setPendingOverlay] = useState<PendingChartOverlay | null>(() => peekPendingChartOverlays());
+
+  useEffect(() => {
+    const syncOverlay = () => setPendingOverlay(peekPendingChartOverlays());
+    window.addEventListener(CHART_OVERLAY_EVENT, syncOverlay);
+    return () => window.removeEventListener(CHART_OVERLAY_EVENT, syncOverlay);
+  }, []);
 
   const set = <K extends keyof IndicatorSettings>(k: K, v: IndicatorSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
@@ -199,6 +224,35 @@ export function ChartsView() {
     return () => ctrl.abort();
   }, [instrumentId, contractCode, timeframe, reloadKey]);
 
+  useEffect(() => {
+    setTechnical(null);
+    setProfileTfs(null);
+    if (!instrumentId) return;
+    const ctrl = new AbortController();
+    const root = encodeURIComponent(symbolRoot(instrumentId));
+    const tfParam = encodeURIComponent(timeframe || 'D1');
+
+    fetch(`/api/technical/${root}?timeframe=${tfParam}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { snapshot?: TechnicalTrendInput & { status?: string } } | null) => {
+        if (!ctrl.signal.aborted && j?.snapshot && j.snapshot.status !== 'UNAVAILABLE' && j.snapshot.status !== 'INVALID') {
+          setTechnical(j.snapshot);
+        }
+      })
+      .catch(() => undefined);
+
+    fetch(`/api/cycle/profile/${root}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<CommodityProfileDossier>) : null))
+      .then((p) => {
+        if (!ctrl.signal.aborted && p?.timeframes) {
+          setProfileTfs(p.timeframes);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => ctrl.abort();
+  }, [instrumentId, timeframe, reloadKey]);
+
   const continuousCandles: MarketCandle[] = useMemo(
     () => (data?.status === 'HISTORICAL' ? data.candles.filter((c) => c.isComplete !== false) : []),
     [data]
@@ -224,6 +278,20 @@ export function ChartsView() {
     const { series } = candlesToCloseSeries(candles);
     const s = settings;
 
+    if (s.trendRibbonOn) {
+      const ribbon: Array<{ period: number; id: string; label: string; color: string }> = [
+        { period: 20, id: 'ribbon-ema20', label: 'EMA 20', color: 'var(--series-1)' },
+        { period: 50, id: 'ribbon-ema50', label: 'EMA 50', color: 'var(--series-4)' },
+        { period: 200, id: 'ribbon-ema200', label: 'EMA 200', color: 'var(--series-5)' },
+      ];
+      for (const item of ribbon) {
+        const r = ema(series, item.period);
+        reports.push(report(`EMA(${item.period})`, r));
+        if (r.status === 'OK') {
+          overlays.push({ id: item.id, label: item.label, color: item.color, timestamps: r.timestamps, values: r.values, lineWidth: 2 });
+        }
+      }
+    }
     if (s.smaOn) {
       const r = sma(series, s.smaPeriod);
       reports.push(report(`SMA(${s.smaPeriod})`, r));
@@ -292,6 +360,59 @@ export function ChartsView() {
     }
     return { overlays, reports, lowerPane };
   }, [candles, settings]);
+
+  const trendConsensus = useMemo(
+    () =>
+      evaluateTrendConsensus({
+        symbol: symbolRoot(instrumentId || selectedSymbol),
+        timeframes: profileTfs,
+        technical,
+      }),
+    [instrumentId, selectedSymbol, profileTfs, technical]
+  );
+
+  const activeExternalOverlay =
+    pendingOverlay && symbolRoot(pendingOverlay.symbol).toUpperCase() === symbolRoot(instrumentId || selectedSymbol).toUpperCase()
+      ? pendingOverlay
+      : null;
+
+  const chartPriceLines = useMemo<PriceLineSpec[]>(() => {
+    const lines: PriceLineSpec[] = [];
+    if (settings.srLinesOn) {
+      const { support, resistance, bullishInvalidation, bearishInvalidation } = trendConsensus.levels;
+      const sameBull =
+        support !== null && bullishInvalidation !== null && Math.abs(support - bullishInvalidation) < 1e-6;
+      const sameBear =
+        resistance !== null && bearishInvalidation !== null && Math.abs(resistance - bearishInvalidation) < 1e-6;
+
+      if (support !== null) {
+        lines.push({
+          price: support,
+          color: 'var(--positive)',
+          label: sameBull ? (isVi ? 'Hỗ trợ / Mất tăng' : 'Support / Inv') : (isVi ? 'Hỗ trợ' : 'Support'),
+          style: 'dashed',
+        });
+      }
+      if (resistance !== null) {
+        lines.push({
+          price: resistance,
+          color: 'var(--negative)',
+          label: sameBear ? (isVi ? 'Kháng cự / Phá giảm' : 'Resistance / Inv') : (isVi ? 'Kháng cự' : 'Resistance'),
+          style: 'dashed',
+        });
+      }
+      if (bullishInvalidation !== null && !sameBull) {
+        lines.push({ price: bullishInvalidation, color: 'var(--warning)', label: isVi ? 'Mất tăng' : 'Bull Inv', style: 'solid' });
+      }
+      if (bearishInvalidation !== null && !sameBear) {
+        lines.push({ price: bearishInvalidation, color: 'var(--warning)', label: isVi ? 'Phá giảm' : 'Bear Inv', style: 'solid' });
+      }
+    }
+    if (activeExternalOverlay) {
+      lines.push(...activeExternalOverlay.lines);
+    }
+    return lines;
+  }, [settings.srLinesOn, trendConsensus.levels, isVi, activeExternalOverlay]);
 
   const showVolume = candles.some((c) => c.volume !== null);
   const instrumentLabel = (id: string) => {
@@ -463,7 +584,33 @@ export function ChartsView() {
       />
 
       {/* Indicator controls */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button
+          type="button"
+          aria-pressed={settings.trendRibbonOn}
+          onClick={() => set('trendRibbonOn', !settings.trendRibbonOn)}
+          className={`px-2.5 py-1 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            settings.trendRibbonOn
+              ? 'bg-[var(--accent)] border-[var(--accent)] text-white'
+              : 'bg-[var(--bg)] border-[var(--border)] text-[var(--text)] hover:border-[var(--accent)]'
+          }`}
+        >
+          {t('trend.chart.presetTitle')}
+        </button>
+        <button
+          type="button"
+          data-testid="chart-sr-toggle"
+          aria-pressed={settings.srLinesOn}
+          onClick={() => set('srLinesOn', !settings.srLinesOn)}
+          className={`px-2.5 py-1 rounded border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            settings.srLinesOn
+              ? 'bg-[var(--surface-2)] border-[var(--accent)] text-[var(--text-strong)]'
+              : 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--text-strong)]'
+          }`}
+        >
+          {t('trend.chart.srToggle')}
+        </button>
+        <span className="hidden md:block w-px h-6 bg-[var(--border)]" aria-hidden="true" />
         <label className="inline-flex items-center gap-2 text-xs text-[var(--text)]/85">
           <input type="checkbox" checked={settings.smaOn} onChange={(e) => set('smaOn', e.target.checked)} className="accent-[var(--series-3)]" />
           <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full" style={{ background: 'var(--series-3)' }} />
@@ -528,6 +675,94 @@ export function ChartsView() {
         </ul>
       )}
 
+      {/* Live MTF Trend Consensus Strip */}
+      {candles.length > 0 && (
+        <div
+          data-testid="chart-trend-strip"
+          className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-[var(--muted)] font-medium">{t('trend.consensus.title')}:</span>
+            {trendConsensus.regime === 'UNAVAILABLE' ? (
+              <span className="text-[var(--muted)]">{t('trend.chart.stripEmpty')}</span>
+            ) : (
+              <>
+                <span
+                  className={`font-bold ${
+                    trendConsensus.direction === 'up'
+                      ? 'text-[var(--positive)]'
+                      : trendConsensus.direction === 'down'
+                        ? 'text-[var(--negative)]'
+                        : 'text-[var(--warning)]'
+                  }`}
+                >
+                  {isVi ? trendConsensus.labelVi : trendConsensus.labelEn}
+                </span>
+                {trendConsensus.clarityScore !== null && (
+                  <span className="tabular-nums text-[var(--muted)]">
+                    {t('trend.consensus.clarity')}: <strong className="text-[var(--text-strong)]">{trendConsensus.clarityScore}/100</strong>
+                  </span>
+                )}
+                {trendConsensus.availableTimeframes > 0 && (
+                  <span className="tabular-nums text-[var(--muted)]">
+                    · {t('trend.consensus.aligned', { a: trendConsensus.alignedCount, b: trendConsensus.availableTimeframes })}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums text-[11px]">
+            {technical?.adx14.adx !== null && technical?.adx14.adx !== undefined && (
+              <span className="text-[var(--muted)]">
+                ADX <strong className="text-[var(--text-strong)]">{fmtFixed(technical.adx14.adx, 1)}</strong>
+              </span>
+            )}
+            {technical?.rsi14 !== null && technical?.rsi14 !== undefined && (
+              <span className="text-[var(--muted)]">
+                RSI <strong className="text-[var(--text-strong)]">{fmtFixed(technical.rsi14, 1)}</strong>
+              </span>
+            )}
+            {trendConsensus.levels.support !== null && (
+              <span className="text-[var(--muted)]">
+                {t('trend.consensus.support')}: <strong className="text-[var(--positive)]">{fmtFixed(trendConsensus.levels.support, 2)}</strong>
+              </span>
+            )}
+            {trendConsensus.levels.resistance !== null && (
+              <span className="text-[var(--muted)]">
+                {t('trend.consensus.resistance')}: <strong className="text-[var(--negative)]">{fmtFixed(trendConsensus.levels.resistance, 2)}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeExternalOverlay && candles.length > 0 && (
+        <div
+          data-testid="chart-active-overlay-banner"
+          className="bg-[var(--surface)] border border-[var(--accent)]/40 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-semibold text-[var(--text-strong)]">
+              {t('chart.overlay.active')} {activeExternalOverlay.title}
+            </span>
+            <span className="font-mono text-[var(--muted)] tabular-nums">
+              {activeExternalOverlay.lines.map((l) => `${l.label}: ${fmtFixed(l.price, 2)}`).join(' · ')}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              clearPendingChartOverlays();
+              setPendingOverlay(null);
+            }}
+            className="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--surface-2)] text-xs font-medium text-[var(--text-strong)] hover:border-[var(--accent)] whitespace-nowrap shrink-0"
+          >
+            {t('chart.overlay.clear')}
+          </button>
+        </div>
+      )}
+
       {/* Chart / empty state */}
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg overflow-hidden">
         {candles.length > 0 ? (
@@ -537,6 +772,7 @@ export function ChartsView() {
             overlays={computed.overlays}
             lowerPane={computed.lowerPane}
             showVolume={showVolume}
+            priceLines={chartPriceLines}
           />
         ) : (
           <div className="h-[460px] flex flex-col items-center justify-center gap-3 text-center px-6">

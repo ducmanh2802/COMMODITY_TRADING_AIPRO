@@ -17,6 +17,7 @@ import type { Scorecard, ScorecardListResponse } from '../../shared/types/scorec
 import { CommodityHeroImage } from '../common/CommodityHeroImage';
 import { CyclePhaseBadge, getBottomScoreAccent } from '../common/CyclePhaseBadge';
 import { DataStatusBadge } from '../common/DataStatusBadge';
+import { MarketTrendBreadthBar } from '../common/MarketTrendBreadthBar';
 import { TrendDirectionIcon } from '../common/TrendDirectionIcon';
 import { TrendDirectionFilter } from '../common/TrendDirectionFilter';
 import { fetchJsonWithRetry } from '../../shared/utils/http';
@@ -25,8 +26,9 @@ import {
   countTrendDirections,
   matchesTrendFilter,
   resolveInstrumentTrend,
-  type TrendFilter,
 } from '../../shared/utils/trendDirection';
+import { classifyCommodityDataCoverage } from '../../shared/utils/dataCoverage';
+import { useSyncedMarketFilters } from '../../shared/utils/marketFilterSync';
 
 const GROUP_FILTERS: CommodityGroupFilter[] = [
   'ALL',
@@ -49,7 +51,7 @@ export function CommodityWorldView() {
   const [error, setError] = useState<UserError | null>(null);
   const [groupFilter, setGroupFilter] = useState<CommodityGroupFilter>('ALL');
   const [mxvOnly, setMxvOnly] = useState(false);
-  const [trendFilter, setTrendFilter] = useState<TrendFilter>('ALL');
+  const { trendFilter, setTrendFilter, hasDataOnly, setHasDataOnly } = useSyncedMarketFilters();
   const [query, setQuery] = useState('');
 
   const fetchWorld = async (signal?: AbortSignal) => {
@@ -95,6 +97,10 @@ export function CommodityWorldView() {
     const filtered = items.filter((item) => {
       if (groupFilter !== 'ALL' && item.instrument.category !== groupFilter) return false;
       if (mxvOnly && !item.instrument.isMvxListed) return false;
+      if (hasDataOnly && datasets.length > 0) {
+        const cov = classifyCommodityDataCoverage(datasets, quotesBySymbol, item.instrument.exchangeSymbol);
+        if (!cov.hasCandles) return false;
+      }
       if (q) {
         const hay = [
           item.instrument.id,
@@ -110,7 +116,7 @@ export function CommodityWorldView() {
       return true;
     });
     return sortCommoditiesByPotential(filtered);
-  }, [overview, groupFilter, mxvOnly, query]);
+  }, [overview, groupFilter, mxvOnly, hasDataOnly, datasets, quotesBySymbol, query]);
 
   const trendCounts = useMemo(
     () =>
@@ -210,11 +216,26 @@ export function CommodityWorldView() {
             >
               {mxvOnly ? t('hc.cw.mxvOn') : t('hc.cw.mxvOnly')}
             </button>
+
+            <button
+              type="button"
+              data-testid="cw-has-data-toggle"
+              onClick={() => setHasDataOnly((prev) => !prev)}
+              aria-pressed={hasDataOnly}
+              className={`px-3 py-1.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                hasDataOnly
+                  ? 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--text-strong)]'
+                  : 'bg-[var(--bg)] border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-strong)]'
+              }`}
+            >
+              {hasDataOnly ? t('hc.cw.hasDataOn') : t('hc.cw.hasDataOnly')}
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)]/60">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-[var(--border)]/60">
           <TrendDirectionFilter value={trendFilter} onChange={setTrendFilter} counts={trendCounts} />
+          <MarketTrendBreadthBar counts={trendCounts} compact className="lg:min-w-[340px]" />
         </div>
       </section>
 
@@ -244,28 +265,38 @@ export function CommodityWorldView() {
       ) : filteredItems.length === 0 ? (
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--radius-md)] p-8 text-center text-sm text-[var(--muted)] space-y-3">
           <p>{t('hc.cw.empty')}</p>
-          {trendFilter !== 'ALL' && (
+          {(trendFilter !== 'ALL' || hasDataOnly) && (
             <button
               type="button"
-              onClick={() => setTrendFilter('ALL')}
+              onClick={() => {
+                setTrendFilter('ALL');
+                setHasDataOnly(false);
+              }}
               className="px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-2)] text-xs font-medium text-[var(--text-strong)] hover:border-[var(--accent)]"
             >
-              {t('hc.cw.trendEmptyReset')}
+              {t('hc.cw.resetFilters')}
             </button>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-          {filteredItems.map((item, idx) => (
-            <CommodityWorldCard
-              key={item.instrument.id}
-              item={item}
-              scorecard={scorecardsById[item.instrument.id] ?? scorecardsById[item.instrument.exchangeSymbol]}
-              lang={lang}
-              priority={idx < 6}
-              onSelect={() => openInstrumentIn(item.instrument.exchangeSymbol, 'commodity-profile')}
-            />
-          ))}
+          {filteredItems.map((item, idx) => {
+            const coverageStatus =
+              datasets.length > 0
+                ? classifyCommodityDataCoverage(datasets, quotesBySymbol, item.instrument.exchangeSymbol).status
+                : null;
+            return (
+              <CommodityWorldCard
+                key={item.instrument.id}
+                item={item}
+                scorecard={scorecardsById[item.instrument.id] ?? scorecardsById[item.instrument.exchangeSymbol]}
+                coverageStatus={coverageStatus}
+                lang={lang}
+                priority={idx < 6}
+                onSelect={() => openInstrumentIn(item.instrument.exchangeSymbol, 'commodity-profile')}
+              />
+            );
+          })}
         </div>
       )}
     </div>
@@ -275,12 +306,14 @@ export function CommodityWorldView() {
 function CommodityWorldCard({
   item,
   scorecard,
+  coverageStatus,
   lang,
   priority,
   onSelect,
 }: {
   item: CommodityCycleSummary;
   scorecard?: Scorecard;
+  coverageStatus: 'CANDLES_READY' | 'BENCHMARK_ONLY' | 'NO_DATA' | null;
   lang: 'vi' | 'en';
   priority: boolean;
   onSelect: () => void;
@@ -381,6 +414,14 @@ function CommodityWorldCard({
             )}
             <div><dt className="inline text-[var(--faint)]">Bottom Score: </dt><dd className="inline">{bottomScore !== null ? `${bottomScore}/100` : t('hc.cw.unscored')}</dd></div>
             <div><dt className="inline text-[var(--faint)]">{t('hc.cw.change1m')}: </dt><dd className="inline">{m1 !== null ? fmt(m1) : '—'}</dd></div>
+            {coverageStatus && (
+              <div>
+                <dt className="inline text-[var(--faint)]">{t('hc.cw.covLabel')}: </dt>
+                <dd className={`inline ${coverageStatus === 'CANDLES_READY' ? 'text-[var(--positive)]' : 'text-[var(--muted)]'}`}>
+                  {t(`hc.cw.cov.${coverageStatus}`)}
+                </dd>
+              </div>
+            )}
             <div><dt className="inline text-[var(--faint)]">{t('hc.cw.supplyDemand')}: </dt><dd className="inline">{item.supplyDemandBias === 'DATA_UNAVAILABLE' ? '—' : item.supplyDemandBias}</dd></div>
           </dl>
           <div>

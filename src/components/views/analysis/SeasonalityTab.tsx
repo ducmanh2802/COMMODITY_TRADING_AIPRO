@@ -31,7 +31,7 @@ const MONTH_NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 const MONTH_START_IDX = [1, 32, 61, 92, 122, 153, 183, 214, 245, 275, 306, 336];
 
 function PathChart({ path }: { path: PathPoint[] }) {
-  const t = useT();
+  const { t } = useI18n();
   const { wrapRef, tip, show, hide } = useChartTooltip();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const pts = path.filter((p) => p.mean !== null) as (PathPoint & { mean: number })[];

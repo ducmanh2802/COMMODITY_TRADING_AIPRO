@@ -144,6 +144,16 @@ export const vi = {
   'sessions.col.source': 'Nguồn',
   'sessions.benchmarkNote': 'Chuỗi giá tham chiếu công khai (Spot/Bình quân), không phải giá hợp đồng tương lai — chỉ dùng để tham khảo xu hướng.',
   'sessions.candleNote': 'Hiển thị {shown} / {total} phiên hoàn tất gần nhất ({tf}) · Đơn vị: {unit}.',
+  'chart.toolbar.readyTag': 'có nến',
+  'chart.toolbar.noDataTag': 'chưa có nến',
+  'chart.toolbar.noTfBanner': 'Mã {symbol} chưa có chuỗi nến ở khung {tf}. Chuyển nhanh sang mã sẵn dữ liệu:',
+  'chart.toolbar.importCta': 'Nhập CSV ở Biểu đồ',
+  'ta.openOnChart': 'Xem mốc trên biểu đồ',
+  'ta.chartOverlayTitle': 'Mốc cấu trúc {symbol} ({tf})',
+  'sig.openOnChart': 'Xem trên biểu đồ',
+  'sig.chartOverlayTitle': '{strategy} ({dir})',
+  'chart.overlay.active': 'Đang hiển thị các mốc giá:',
+  'chart.overlay.clear': 'Xoá mốc',
 };
 
 export const en: Record<keyof typeof vi, string> = {
@@ -290,4 +300,14 @@ export const en: Record<keyof typeof vi, string> = {
   'sessions.col.source': 'Source',
   'sessions.benchmarkNote': 'Publicly published reference series (Spot/Average), not a futures contract price — trend reference only.',
   'sessions.candleNote': 'Showing {shown} of {total} latest completed sessions ({tf}) · Unit: {unit}.',
+  'chart.toolbar.readyTag': 'candles ready',
+  'chart.toolbar.noDataTag': 'no candles',
+  'chart.toolbar.noTfBanner': 'No verified candles for {symbol} on {tf}. Quick switch to ready symbols:',
+  'chart.toolbar.importCta': 'Import CSV in Charts',
+  'ta.openOnChart': 'View levels on chart',
+  'ta.chartOverlayTitle': 'Structure levels {symbol} ({tf})',
+  'sig.openOnChart': 'View on chart',
+  'sig.chartOverlayTitle': '{strategy} ({dir})',
+  'chart.overlay.active': 'Overlaying price levels:',
+  'chart.overlay.clear': 'Clear levels',
 };

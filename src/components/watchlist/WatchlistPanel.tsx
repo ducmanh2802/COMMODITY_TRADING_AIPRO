@@ -57,7 +57,6 @@ export function WatchlistPanel() {
   const trendBySymbol = useMemo(() => {
     const map = new Map<string, ReturnType<typeof resolveInstrumentTrend>>();
     for (const it of items) {
-      const q = quotesBySymbol[it.instrumentId];
       map.set(
         it.instrumentId,
         resolveInstrumentTrend({
@@ -66,7 +65,7 @@ export function WatchlistPanel() {
       );
     }
     return map;
-  }, [items, scorecardById, quotesBySymbol]);
+  }, [items, scorecardById]);
 
   const trendCounts = useMemo(
     () => countTrendDirections(Array.from(trendBySymbol.values()).map((tr) => tr.direction)),

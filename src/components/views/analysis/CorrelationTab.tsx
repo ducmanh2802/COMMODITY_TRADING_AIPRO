@@ -257,7 +257,7 @@ export function CorrelationTab({ options }: { options: SeriesOption[] }) {
 }
 
 function LatestLine({ r }: { r: { t: string; v: number } | null }) {
-  const t = useT();
+  const { t } = useI18n();
   return (
     <p className="text-xs font-mono text-[var(--text)]/80">
       {t('an.corr.latest')} <span className="text-[var(--text-strong)]">{fmtNum(r?.v ?? null, 3)}</span> @ {fmtDate(r?.t)}

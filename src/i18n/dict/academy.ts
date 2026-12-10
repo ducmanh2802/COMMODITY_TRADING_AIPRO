@@ -130,6 +130,9 @@ export const vi = {
   'ac.aiRec.unavailable.INVALID_MODEL_OUTPUT': 'Phản hồi từ AI không đúng định dạng cấu trúc.',
   'ac.aiRec.unavailable.NETWORK': 'Lỗi kết nối mạng tới máy chủ đề xuất.',
   'ac.aiRec.fallbackTitle': 'Bài học khớp trực tiếp theo mã & vị thế',
+  'ac.aiRec.rateLimitCalmTitle': 'Đang dùng gợi ý khớp trực tiếp trong lúc AI hạ nhiệt',
+  'ac.aiRec.rateLimitCalmBody': 'Các bài học bên dưới vẫn khớp tự động theo mã bạn tìm kiếm và vị thế mở. Có thể cập nhật lại bản AI sau {s} giây.',
+  'ac.aiRec.rateLimitCalmReady': 'Các bài học bên dưới đang khớp trực tiếp theo hoạt động của bạn — có thể bấm "Cập nhật gợi ý" để làm mới phân tích AI.',
 } as const;
 
 export const en: Record<keyof typeof vi, string> = {
@@ -264,4 +267,7 @@ export const en: Record<keyof typeof vi, string> = {
   'ac.aiRec.unavailable.INVALID_MODEL_OUTPUT': 'AI response format validation failed.',
   'ac.aiRec.unavailable.NETWORK': 'Network error reaching the recommendation endpoint.',
   'ac.aiRec.fallbackTitle': 'Direct Commodity & Position Matches',
+  'ac.aiRec.rateLimitCalmTitle': 'Showing direct activity matches while AI cools down',
+  'ac.aiRec.rateLimitCalmBody': 'Lessons below still track your searched commodities and open positions. AI summary refreshes in {s}s.',
+  'ac.aiRec.rateLimitCalmReady': 'Lessons below match your activity directly — click "Refresh" whenever you want a fresh AI note.',
 };

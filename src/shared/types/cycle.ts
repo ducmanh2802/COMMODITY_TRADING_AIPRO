@@ -183,6 +183,16 @@ export interface CommodityCycleSummary {
   lastUpdated: string | null;
   dataStatus: DataQualityStatus;
   missingInputs: string[];
+  /** Compact per-timeframe trend summary populated by buildCommodityProfile for market-wide MTF matrix. */
+  mtfDirections?: Record<CycleTimeframeKey, MultiTimeframeCycleState['trendDirection']>;
+  mtfMetrics?: {
+    dailyClose: number | null;
+    dailyEma20: number | null;
+    dailyEma50: number | null;
+    dailyEma200: number | null;
+    dailyRsi14: number | null;
+    dailyMacdHist: number | null;
+  };
 }
 
 export interface CommodityProfileDossier {

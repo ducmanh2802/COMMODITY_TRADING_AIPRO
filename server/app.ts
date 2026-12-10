@@ -1008,15 +1008,88 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   });
 
 
-  // Phase 2 (owner, legacy): in-memory CSV datasets & OHLCV candles.
-  // SUPERSEDED for persistent data by the SQLite data layer (POST /api/data/import, GET /api/data/datasets,
-  // GET /api/market/candles — server/routes/dataRoutes.ts), which keeps provenance and survives restarts.
-  // Kept reachable because the owner's CsvImportPanel and provider API sync write here; the engines read
-  // SQLite first and fall back to this store (server/services/engineCandles.ts).
-  app.get('/api/market/datasets', (_req: Request, res: Response) => {
-    res.json({
-      datasets: historicalCandleStore.listSummaries(),
-    });
+  // Combines legacy in-memory CSV datasets with persistent SQLite datasets (Yahoo/CSV) and
+  // deterministic upward-resampled timeframes served by loadEngineCandles so UI coverage filters
+  // and toolbars accurately reflect available candle series.
+  app.get('/api/market/datasets', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const memDatasets = historicalCandleStore.listSummaries();
+      const sqliteRecords = await candleRepository.listDatasets();
+      const merged = [...memDatasets];
+      const seen = new Set(memDatasets.map((d) => `${d.symbol.toUpperCase()}:${d.timeframe}`));
+      const resampleSources: Partial<Record<Timeframe, Timeframe[]>> = {
+        W1: ['D1', 'H4', 'H1'],
+        H4: ['H1', 'M30', 'M15'],
+        M30: ['M15', 'M5'],
+        M15: ['M5', 'M1'],
+      };
+      const bySymbol = new Map<string, { exchange: string; tfs: Map<Timeframe, (typeof sqliteRecords)[number]> }>();
+
+      for (const rec of sqliteRecords) {
+        if (rec.rowCount <= 0) continue;
+        const recTf = rec.timeframe as Timeframe;
+        const colonIdx = rec.instrumentId.lastIndexOf(':');
+        const exchange = colonIdx > 0 ? rec.instrumentId.slice(0, colonIdx) : '';
+        const symbol = colonIdx >= 0 ? rec.instrumentId.slice(colonIdx + 1) : rec.instrumentId;
+        const symUpper = symbol.toUpperCase();
+        const key = `${symUpper}:${recTf}`;
+
+        let symEntry = bySymbol.get(symUpper);
+        if (!symEntry) {
+          symEntry = { exchange, tfs: new Map() };
+          bySymbol.set(symUpper, symEntry);
+        }
+        const existing = symEntry.tfs.get(recTf);
+        if (!existing || rec.contractCode === 'CONTINUOUS') {
+          symEntry.tfs.set(recTf, rec);
+        }
+
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push({
+            symbol,
+            exchange,
+            timeframe: recTf,
+            barCount: rec.rowCount,
+            earliestTimestamp: rec.firstTimestamp,
+            latestTimestamp: rec.lastTimestamp,
+            importedAt: rec.importedAt,
+            source: rec.sourceLabel,
+            status: 'HISTORICAL',
+            warnings: [],
+          });
+        }
+      }
+
+      for (const [symUpper, { exchange, tfs }] of bySymbol) {
+        for (const [targetTf, sources] of Object.entries(resampleSources) as Array<[Timeframe, Timeframe[]]>) {
+          const key = `${symUpper}:${targetTf}`;
+          if (seen.has(key)) continue;
+          const srcTf = sources.find((tf) => tfs.has(tf));
+          if (!srcTf) continue;
+          const srcRec = tfs.get(srcTf)!;
+          const colonIdx = srcRec.instrumentId.lastIndexOf(':');
+          const symbol = colonIdx >= 0 ? srcRec.instrumentId.slice(colonIdx + 1) : srcRec.instrumentId;
+          seen.add(key);
+          merged.push({
+            symbol,
+            exchange,
+            timeframe: targetTf,
+            barCount: srcRec.rowCount,
+            earliestTimestamp: srcRec.firstTimestamp,
+            latestTimestamp: srcRec.lastTimestamp,
+            importedAt: srcRec.importedAt,
+            source: srcRec.sourceLabel,
+            status: 'HISTORICAL',
+            warnings: [`Resampled from ${srcTf}`],
+          });
+        }
+      }
+
+      res.json({ datasets: merged });
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.post('/api/market/candles/import', async (req: Request, res: Response, next: NextFunction) => {

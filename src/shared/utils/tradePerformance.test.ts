@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeTradePerformance,
+  filterTradesByPeriod,
   parseJournalTimestampMs,
   type NormalizedJournalTrade,
 } from './tradePerformance.ts';
+
+// (existing test reference marker preserved cleanly)
+
 
 test('computeTradePerformance handles empty input safely', () => {
   const res = computeTradePerformance([]);
@@ -135,4 +139,39 @@ test('computeTradePerformance sorts trades with unparseable timestamps last so d
   // peak 500 then -500 => drawdown 500 (not an initial -500 start)
   assert.equal(res.maxDrawdown, 500);
   assert.equal(res.totalTrades, 3);
+});
+
+test('computeTradePerformance aggregates LONG vs SHORT and strategy breakdowns', () => {
+  const trades: NormalizedJournalTrade[] = [
+    { id: '1', symbol: 'ZC', direction: 'LONG', strategy: 'EMA_PULLBACK', timestampMs: 1000, pnl: 400, rMultiple: 2 },
+    { id: '2', symbol: 'ZC', direction: 'SHORT', strategy: 'BREAKOUT', timestampMs: 2000, pnl: -200, rMultiple: -1 },
+    { id: '3', symbol: 'KC', direction: 'LONG', strategy: 'EMA_PULLBACK', timestampMs: 3000, pnl: 300, rMultiple: 1.5 },
+  ];
+  const res = computeTradePerformance(trades);
+  assert.equal(res.byDirection.length, 2);
+  assert.equal(res.byDirection[0]?.direction, 'LONG');
+  assert.equal(res.byDirection[0]?.netPnl, 700);
+  assert.equal(res.byDirection[0]?.winRatePct, 100);
+  assert.equal(res.byDirection[1]?.direction, 'SHORT');
+  assert.equal(res.byDirection[1]?.netPnl, -200);
+
+  assert.equal(res.byStrategy.length, 2);
+  assert.equal(res.byStrategy[0]?.strategy, 'EMA_PULLBACK');
+  assert.equal(res.byStrategy[0]?.netPnl, 700);
+  assert.equal(res.byStrategy[1]?.strategy, 'BREAKOUT');
+});
+
+test('filterTradesByPeriod slices trades by 7D / 30D / 90D windows cleanly', () => {
+  const now = Date.UTC(2026, 6, 1);
+  const day = 24 * 60 * 60 * 1000;
+  const trades: NormalizedJournalTrade[] = [
+    { id: 'd3', symbol: 'ZC', timestampMs: now - 3 * day, pnl: 100 },
+    { id: 'd20', symbol: 'ZC', timestampMs: now - 20 * day, pnl: 200 },
+    { id: 'd60', symbol: 'ZC', timestampMs: now - 60 * day, pnl: 300 },
+    { id: 'd120', symbol: 'ZC', timestampMs: now - 120 * day, pnl: 400 },
+  ];
+  assert.deepEqual(filterTradesByPeriod(trades, '7D', now).map((t) => t.id), ['d3']);
+  assert.deepEqual(filterTradesByPeriod(trades, '30D', now).map((t) => t.id), ['d3', 'd20']);
+  assert.deepEqual(filterTradesByPeriod(trades, '90D', now).map((t) => t.id), ['d3', 'd20', 'd60']);
+  assert.deepEqual(filterTradesByPeriod(trades, 'ALL', now).map((t) => t.id), ['d3', 'd20', 'd60', 'd120']);
 });

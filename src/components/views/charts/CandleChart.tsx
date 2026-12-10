@@ -42,12 +42,21 @@ export interface LowerPaneSpec {
   levels: number[];
 }
 
+export interface PriceLineSpec {
+  price: number;
+  color: string;
+  label: string;
+  style?: 'solid' | 'dashed';
+}
+
 interface CandleChartProps {
   candles: MarketCandle[];
   timeframe: string;
   overlays: LineSpec[];
   lowerPane: LowerPaneSpec | null;
   showVolume: boolean;
+  /** Optional structural horizontal price lines (Support, Resistance, Invalidation). */
+  priceLines?: PriceLineSpec[];
   /** Drawing toolbar + auto pattern / S-R aids (default on). */
   annotations?: boolean;
 }
@@ -81,7 +90,7 @@ interface Legend {
   v: number | null;
 }
 
-export function CandleChart({ candles, timeframe, overlays, lowerPane, showVolume, annotations = true }: CandleChartProps) {
+export function CandleChart({ candles, timeframe, overlays, lowerPane, showVolume, priceLines, annotations = true }: CandleChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const [legend, setLegend] = useState<Legend | null>(null);
@@ -137,6 +146,17 @@ export function CandleChart({ candles, timeframe, overlays, lowerPane, showVolum
       wickDownColor: DOWN,
     });
     candleSeries.setData(candleData);
+    for (const pl of priceLines ?? []) {
+      if (!Number.isFinite(pl.price)) continue;
+      candleSeries.createPriceLine({
+        price: pl.price,
+        color: resolveColor(pl.color),
+        lineWidth: 1,
+        lineStyle: pl.style === 'dashed' ? 2 : 0,
+        axisLabelVisible: true,
+        title: pl.label,
+      });
+    }
     const apiPair: ChartApiPair = { chart, series: candleSeries, alive: true };
     setApi(apiPair);
 
@@ -238,7 +258,7 @@ export function CandleChart({ candles, timeframe, overlays, lowerPane, showVolum
       setApi(null);
       chart.remove();
     };
-  }, [candles, timeframe, overlays, lowerPane, showVolume, themeKey]);
+  }, [candles, timeframe, overlays, lowerPane, showVolume, priceLines, themeKey]);
 
   const chartBody = (
     <div className="relative">
