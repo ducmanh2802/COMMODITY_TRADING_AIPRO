@@ -61,6 +61,11 @@ export function ProviderHealthSection() {
           <dd className="text-lg font-semibold text-[var(--text-strong)] tabular-nums" data-testid="dh2-working">
             {providers.length > 0 ? t('dh2.sum.workingVal', { n: summary.working, total: summary.total }) : '—'}
           </dd>
+          {summary.optionalUnconfigured > 0 && (
+            <p className="mt-0.5 text-xs text-[var(--text)]/60" data-testid="dh2-optional">
+              {t('err2.healthOptional', { n: summary.optionalUnconfigured })}
+            </p>
+          )}
         </div>
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-3">
           <dt className="text-xs text-[var(--text)]/60">{t('dh2.sum.newest')}</dt>

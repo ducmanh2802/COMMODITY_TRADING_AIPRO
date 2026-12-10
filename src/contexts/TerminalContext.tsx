@@ -6,6 +6,7 @@ import type { AppModuleId, PhaseModuleDescriptor } from '../shared/types/risk';
 import type { RoadmapPhase } from '../shared/architecture';
 import { afterFirstPaint } from '../shared/utils/defer';
 import { fetchJsonWithRetry, safeReadJson } from '../shared/utils/http';
+import { probeBackend, type BackendState } from '../shared/utils/backendProbe';
 import {
   HEALTH_POLL_INTERVAL_MS,
   hasHealthSnapshotChanged,
@@ -37,6 +38,8 @@ export interface BackendHealthPayload {
     firebaseConfigured: boolean;
     marketDataProvidersTotal: number;
     marketDataProvidersConnected: number;
+    /** Optional (paid) providers that are not configured; excluded from the total. */
+    marketDataProvidersOptionalUnconfigured?: number;
     marketDataLiveProvidersConnected?: number;
     marketDataHistoricalProvidersConnected?: number;
     marketDataOverallStatus: DataQualityStatus;
@@ -101,6 +104,12 @@ interface TerminalContextValue {
   syncing: boolean;
   lastSyncSummary: SyncResultSummary | null;
   loadError: string | null;
+  /** Data backend reachability: 'unknown' until the first probe settles. */
+  backendState: BackendState | 'unknown';
+  /** Raw error from the last failed provider sync (null when none); render via toUserError. */
+  syncError: unknown;
+  /** Re-probe /api/health and reload data (banner retry button). */
+  recheckBackend: () => Promise<void>;
   refreshBackendData: () => Promise<void>;
   /** Loads the (slow) full data-health report once; only the Data Health view needs it. */
   loadDataHealthReport: () => Promise<void>;
@@ -163,6 +172,8 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
   const [syncing, setSyncing] = useState(false);
   const [lastSyncSummary, setLastSyncSummary] = useState<SyncResultSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<unknown>(null);
+  const [backendState, setBackendState] = useState<BackendState | 'unknown'>('unknown');
   const warmupPollsRef = useRef(0);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [lastHealthUpdatedAt, setLastHealthUpdatedAt] = useState<number | null>(null);
@@ -226,10 +237,12 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
       ];
 
       if (healthJson) {
+        setBackendState('ok');
         healthRef.current = healthJson;
         setHealth(healthJson);
         setLastHealthUpdatedAt(Date.now());
       }
+      if (!healthJson) setBackendState(await probeBackend());
       if (provJson) setProviders(provJson.providers ?? []);
       if (instJson) setInstruments(instJson.instruments ?? []);
       if (quotesJson) {
@@ -280,6 +293,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
     try {
       const nextHealth = await fetchJsonWithRetry<BackendHealthPayload>('/api/health', undefined, { retries: 1 });
       if (!nextHealth) return;
+      setBackendState('ok');
       const prevHealth = healthRef.current;
       const changed = hasHealthSnapshotChanged(prevHealth, nextHealth);
       healthRef.current = nextHealth;
@@ -301,11 +315,17 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
         if (reportJson && Array.isArray(reportJson.commodities)) setDataHealthReport(reportJson);
       }
     } catch {
-      // Keep the previous health snapshot on transient background poll failure.
+      // Keep the previous health snapshot on transient background poll failure; only re-classify reachability.
+      setBackendState(await probeBackend());
     } finally {
       healthInFlightRef.current = false;
     }
   }, []);
+
+  const recheckBackend = useCallback(async () => {
+    setBackendState(await probeBackend());
+    await refreshBackendData();
+  }, [refreshBackendData]);
 
   const syncProviderFeeds = useCallback(
     async (options?: {
@@ -316,6 +336,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
     }): Promise<SyncResultSummary | null> => {
       setSyncing(true);
       setLoadError(null);
+      setSyncError(null);
       try {
         const res = await fetch('/api/providers/sync', {
           method: 'POST',
@@ -332,6 +353,7 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
         await refreshBackendData();
         return json;
       } catch (err) {
+        setSyncError(err);
         setLoadError(err instanceof Error ? err.message : 'Provider synchronization error.');
         return null;
       } finally {
@@ -476,6 +498,9 @@ export function TerminalProvider({ children }: { children: React.ReactNode }) {
         syncing,
         lastSyncSummary,
         loadError,
+        backendState,
+        syncError,
+        recheckBackend,
         refreshBackendData,
         loadDataHealthReport,
         lastUpdatedAt,

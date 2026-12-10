@@ -523,7 +523,10 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
           // Name kept for client compatibility: true when any AI key is set (GEMINI_API_KEY or OPENROUTER_API_KEY).
           geminiServerKeyConfigured: isAiConfigured(),
           firebaseConfigured: true,
-          marketDataProvidersTotal: providers.length,
+          // Denominator counts only providers the owner can use (configured); unconfigured optional paid
+          // sources are reported separately so "6/14" never looks broken.
+          marketDataProvidersTotal: providers.filter((p) => p.connectionState !== 'UNCONFIGURED').length,
+          marketDataProvidersOptionalUnconfigured: providers.filter((p) => p.connectionState === 'UNCONFIGURED').length,
           marketDataProvidersConnected: summary.connected,
           marketDataLiveProvidersConnected: summary.live,
           marketDataHistoricalProvidersConnected: summary.historical,

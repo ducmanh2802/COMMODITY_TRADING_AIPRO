@@ -90,6 +90,8 @@ export function lastSyncIso(p: Pick<ProviderHealthRow, 'lastSuccessfulSyncAt' | 
 export interface HealthSummary {
   working: number;
   total: number;
+  /** Optional (paid) sources not configured: shown separately, not counted in total. */
+  optionalUnconfigured: number;
   newestPriceAt: string | null;
   unofficialSymbols: string[];
   monthlySymbols: string[];
@@ -100,6 +102,7 @@ type SummaryRow = Pick<CommodityDataHealthRow, 'symbol' | 'quoteSource' | 'quote
 /** Top strip: sources working, newest price time, instruments that only have unofficial or monthly-only data. */
 export function summarizeHealth(providers: Parameters<typeof providerUiStatus>[0][], rows: SummaryRow[]): HealthSummary {
   const working = providers.filter((p) => providerUiStatus(p) === 'RUNNING').length;
+  const optionalUnconfigured = providers.filter((p) => providerUiStatus(p) === 'UNCONFIGURED').length;
   let newest: number | null = null;
   const unofficial: string[] = [];
   const monthly: string[] = [];
@@ -113,7 +116,8 @@ export function summarizeHealth(providers: Parameters<typeof providerUiStatus>[0
   }
   return {
     working,
-    total: providers.length,
+    total: providers.length - optionalUnconfigured,
+    optionalUnconfigured,
     newestPriceAt: newest === null ? null : new Date(newest).toISOString(),
     unofficialSymbols: unofficial,
     monthlySymbols: monthly,

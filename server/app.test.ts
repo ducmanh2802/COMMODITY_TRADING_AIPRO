@@ -40,6 +40,19 @@ test('GET /api/health returns 200 with Asia/Ho_Chi_Minh timezone and honest capa
   });
 });
 
+test('GET /api/health total excludes UNCONFIGURED providers and reports them separately', async () => {
+  await withTestServer(async (baseUrl) => {
+    const body = await (await fetch(`${baseUrl}/api/health`)).json();
+    const cap = body.capabilities;
+    assert.ok(cap.marketDataProvidersConnected <= cap.marketDataProvidersTotal);
+    assert.ok(Number.isInteger(cap.marketDataProvidersOptionalUnconfigured));
+    const all = await (await fetch(`${baseUrl}/api/providers/health`)).json();
+    const unconfigured = all.providers.filter((p: { connectionState: string }) => p.connectionState === 'UNCONFIGURED').length;
+    assert.equal(cap.marketDataProvidersOptionalUnconfigured, unconfigured);
+    assert.equal(cap.marketDataProvidersTotal, all.providers.length - unconfigured);
+  });
+});
+
 test('GET /api/market/quotes fails closed with DATA_UNAVAILABLE when no feed or CSV is loaded', async () => {
   await withTestServer(async (baseUrl) => {
     const res = await fetch(`${baseUrl}/api/market/quotes`);

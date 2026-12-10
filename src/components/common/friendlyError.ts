@@ -4,6 +4,7 @@ import type { TKey } from '../../i18n/vi';
 /** What the user sees: a short main line plus raw technical text kept for a collapsed "technical details" block. */
 export type UserErrorKind =
   | 'offline'
+  | 'noBackend'
   | 'network'
   | 'timeout'
   | 'rateLimited'
@@ -26,6 +27,7 @@ type Translate = (key: TKey, params?: TParams) => string;
 
 const KEY: Record<UserErrorKind, TKey> = {
   offline: 'err2.offline',
+  noBackend: 'err2.noBackend',
   network: 'err2.network',
   timeout: 'err2.timeout',
   rateLimited: 'err2.rateLimited',
@@ -73,6 +75,7 @@ function detailOf(err: unknown): string {
 /** Classify any thrown value (Error, ApiError, Response-like, string, unknown). Pure; `online` is injectable for tests. */
 export function classifyError(err: unknown, online: boolean = typeof navigator === 'undefined' || navigator.onLine !== false): UserErrorKind {
   const name = err && typeof err === 'object' ? String((err as { name?: unknown }).name ?? '') : '';
+  if (name === 'NoBackendError') return 'noBackend';
   const text = detailOf(err);
   const lower = text.toLowerCase();
 

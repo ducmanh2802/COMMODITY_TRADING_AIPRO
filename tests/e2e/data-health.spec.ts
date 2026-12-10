@@ -82,7 +82,8 @@ test('all four states render with plain-Vietnamese messages', async ({ page }) =
 test('summary strip: working count, newest price, limited instruments', async ({ page }) => {
   await mock(page);
   await page.goto('/suc-khoe-du-lieu');
-  await expect(page.getByTestId('dh2-working')).toHaveText('1/5', { timeout: 20_000 });
+  await expect(page.getByTestId('dh2-working')).toHaveText('1/4', { timeout: 20_000 });
+  await expect(page.getByTestId('dh2-optional')).toContainText('Nguồn tùy chọn (trả phí)');
   await expect(page.getByTestId('dh2-newest')).toContainText('10 phút trước');
   await expect(page.getByTestId('dh2-limited')).toContainText('Yahoo): GC');
   await expect(page.getByTestId('dh2-limited')).toContainText('bình quân tháng: RC');

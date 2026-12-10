@@ -4,6 +4,7 @@ import { useTerminal, type SyncOutcomeItem } from '../../../contexts/TerminalCon
 import type { DataQualityStatus } from '../../../shared/types/market';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
 import { useT } from '../../../i18n';
+import { toUserError } from '../../common/friendlyError';
 
 type SyncChip = { id: string; label: string; ok: boolean; message: string };
 
@@ -18,7 +19,8 @@ export function FeedHeader({
   onSynced: () => void | Promise<void>;
 }) {
   const t = useT();
-  const { syncProviderFeeds, syncing, timeframe } = useTerminal();
+  const { syncProviderFeeds, syncing, timeframe, backendState, syncError } = useTerminal();
+  const noBackend = backendState === 'unreachable' || backendState === 'static-deploy';
   const [syncChips, setSyncChips] = useState<SyncChip[] | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
   const [info, setInfo] = useState(false);
@@ -44,6 +46,8 @@ export function FeedHeader({
       chip(res.outcomes.find((o) => o.providerId === 'USDA_QUICKSTATS'), 'usda', 'USDA'),
     ]);
   };
+
+  const syncUserError = syncFailed && syncError ? toUserError(syncError, t('news.err.sync'), t) : null;
 
   return (
     <>
@@ -73,7 +77,8 @@ export function FeedHeader({
           <button
             type="button"
             onClick={() => void handleSync()}
-            disabled={syncing}
+            disabled={syncing || noBackend}
+            title={noBackend ? t('err2.syncNoServer') : undefined}
             className="inline-flex min-h-10 items-center gap-1.5 px-3 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white text-xs font-medium rounded-md disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <CloudDownload className={`w-3.5 h-3.5 ${syncing ? 'animate-pulse' : ''}`} aria-hidden="true" />
@@ -84,7 +89,13 @@ export function FeedHeader({
       </div>
       {syncFailed && (
         <div role="status" className="text-xs">
-          <span className="inline-flex rounded-full border border-[var(--warning)]/40 px-2 py-0.5 text-[var(--warning)]">{t('news.err.sync')}</span>
+          <span className="inline-flex rounded-full border border-[var(--warning)]/40 px-2 py-0.5 text-[var(--warning)]">{syncUserError ? syncUserError.message : t('news.err.sync')}</span>
+          {syncUserError?.detail && (
+            <details>
+              <summary className="cursor-pointer inline-flex min-h-10 items-center text-[11px] text-[var(--muted)] hover:text-[var(--text)]">{t('err2.explain')}</summary>
+              <p className="mt-1 text-[11px] font-mono text-[var(--text)]/80 break-words">{syncUserError.detail}</p>
+            </details>
+          )}
         </div>
       )}
       {syncChips && (

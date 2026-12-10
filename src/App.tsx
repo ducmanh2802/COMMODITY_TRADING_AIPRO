@@ -16,6 +16,7 @@ import {
 import { resolveModule, sectionOf } from './components/layout/navMap';
 import { AuthProvider } from './contexts/AuthContext';
 import { TerminalProvider, useTerminal } from './contexts/TerminalContext';
+import { BackendBanner } from './components/common/BackendBanner';
 import { I18nProvider, useT, type TKey } from './i18n';
 import { UiModeProvider } from './contexts/UiModeContext';
 import { AcademyProvider } from './contexts/AcademyContext';
@@ -73,6 +74,7 @@ function TerminalWorkspace() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+        <BackendBanner />
 
         <main id="main-content" tabIndex={-1} aria-label={t(`n2.sec.${sectionOf(activeModule)}` as TKey)} ref={mainRef} className="focus:outline-none flex-1 min-h-[100dvh] p-4 sm:p-6 overflow-y-auto">
           {/* Single page-level heading for assistive tech; views below render their own titles as h2. */}

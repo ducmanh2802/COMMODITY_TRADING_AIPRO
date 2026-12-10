@@ -17,6 +17,14 @@ export const vi = {
   'err2.emailUnverified': 'Cần email đã xác minh để lưu dữ liệu lên đám mây.',
   'err2.syncProfile': 'Chưa đồng bộ được hồ sơ của bạn. Thử lại sau.',
   'err2.signOut': 'Đăng xuất chưa thành công. Thử lại nhé.',
+  'err2.noBackend': 'Chưa có máy chủ dữ liệu cho bản web này.',
+  'err2.banner.static': 'Bản web này chưa có máy chủ dữ liệu. Chạy `npm run dev` trên máy rồi mở http://localhost:3000',
+  'err2.banner.unreachable': 'Không kết nối được máy chủ dữ liệu. Kiểm tra server đã chạy chưa (npm run dev).',
+  'err2.banner.retry': 'Thử kết nối lại',
+  'err2.banner.dismiss': 'Ẩn thông báo',
+  'err2.explain': 'Xem giải thích',
+  'err2.syncNoServer': 'Chưa đồng bộ được vì chưa kết nối máy chủ dữ liệu.',
+  'err2.healthOptional': 'Nguồn tùy chọn (trả phí): {n} chưa bật',
 } as const;
 
 export const en: Record<keyof typeof vi, string> = {
@@ -37,4 +45,12 @@ export const en: Record<keyof typeof vi, string> = {
   'err2.emailUnverified': 'A verified email is required to save data to the cloud.',
   'err2.syncProfile': 'Could not sync your profile. Try again later.',
   'err2.signOut': 'Sign-out did not complete. Please try again.',
+  'err2.noBackend': 'This web version has no data server.',
+  'err2.banner.static': 'This web version has no data server. Run `npm run dev` on your computer, then open http://localhost:3000',
+  'err2.banner.unreachable': 'Cannot reach the data server. Check that the server is running (npm run dev).',
+  'err2.banner.retry': 'Try again',
+  'err2.banner.dismiss': 'Dismiss notice',
+  'err2.explain': 'Show explanation',
+  'err2.syncNoServer': 'Cannot sync because the data server is not connected.',
+  'err2.healthOptional': 'Optional sources (paid): {n} not enabled',
 };

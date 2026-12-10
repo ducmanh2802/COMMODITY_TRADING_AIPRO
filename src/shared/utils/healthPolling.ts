@@ -10,6 +10,7 @@ export interface HealthSnapshotLike {
     firebaseConfigured: boolean;
     marketDataProvidersTotal: number;
     marketDataProvidersConnected: number;
+    marketDataProvidersOptionalUnconfigured?: number;
     marketDataLiveProvidersConnected?: number;
     marketDataHistoricalProvidersConnected?: number;
     marketDataOverallStatus: DataQualityStatus;

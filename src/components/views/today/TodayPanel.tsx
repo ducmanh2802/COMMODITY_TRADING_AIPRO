@@ -363,6 +363,7 @@ export function TodayPanel() {
   }
 
   const overallDataStatus = health?.capabilities.marketDataOverallStatus ?? 'UNAVAILABLE';
+  const optionalUnconfigured = health?.capabilities.marketDataProvidersOptionalUnconfigured ?? 0;
   const healthCheckedLabel = lastHealthUpdatedAt ? fmtDateTime(lastHealthUpdatedAt) : '—';
   const healthLabel = t('n2.td.healthAction', {
     connected: health?.capabilities.marketDataProvidersConnected ?? 0,
@@ -385,6 +386,7 @@ export function TodayPanel() {
           >
             <DataStatusBadge status={overallDataStatus} explain={false} />
             <span className="sr-only">{healthLabel}</span>
+            {optionalUnconfigured > 0 && <span className="sr-only">{t('err2.healthOptional', { n: optionalUnconfigured })}</span>}
           </button>
         }
       />

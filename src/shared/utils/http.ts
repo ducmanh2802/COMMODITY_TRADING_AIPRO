@@ -13,6 +13,24 @@ class TransientProxyError extends Error {
 }
 
 /**
+ * Thrown when an /api call got an HTML page or a 404 instead of JSON: the app is served
+ * without its backend (static deploy such as Vercel) or the dev proxy points nowhere.
+ */
+export class NoBackendError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message = `Không có máy chủ dữ liệu (HTTP ${status}).`) {
+    super(message);
+    this.name = 'NoBackendError';
+    this.status = status;
+  }
+}
+
+function isApiUrl(url: string): boolean {
+  return /(^|\/\/[^/]+)\/api\//.test(url) || url.startsWith('/api/');
+}
+
+/**
  * Safe HTTP JSON reader that surfaces clear diagnostics when a reverse proxy or
  * restarting backend returns HTML (e.g. Cloud Run 200/502/503 splash) instead
  * of throwing `Unexpected token '<', "<html>..." is not valid JSON`.
@@ -23,6 +41,9 @@ export async function safeReadJson<T = unknown>(res: Response): Promise<T> {
   const contentType = res.headers.get('content-type') ?? '';
   const looksLikeHtml = trimmed.startsWith('<') || contentType.includes('text/html');
 
+  if (looksLikeHtml && res.status < 500 && (res.status === 404 || isApiUrl(res.url ?? ''))) {
+    throw new NoBackendError(res.status);
+  }
   if (looksLikeHtml) {
     throw new TransientProxyError(
       `Máy chủ đang khởi động lại hoặc cổng proxy trả về HTML (HTTP ${res.status}). Vui lòng thử lại sau vài giây.`,
@@ -41,6 +62,7 @@ export async function safeReadJson<T = unknown>(res: Response): Promise<T> {
           res.status
         );
       }
+      if (res.status === 404) throw new NoBackendError(404);
       throw new Error(`Phản hồi không phải JSON hợp lệ (HTTP ${res.status}).`);
     }
   }

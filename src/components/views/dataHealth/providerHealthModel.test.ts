@@ -72,7 +72,8 @@ test('summary: working count, newest price, limited instruments', () => {
     ]
   );
   assert.equal(s.working, 1);
-  assert.equal(s.total, 3);
+  assert.equal(s.total, 2);
+  assert.equal(s.optionalUnconfigured, 1);
   assert.equal(s.newestPriceAt, '2026-12-09T09:00:00.000Z');
   assert.deepEqual(s.unofficialSymbols, ['GC']);
   assert.deepEqual(s.monthlySymbols, ['RC']);
