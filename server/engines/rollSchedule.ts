@@ -88,3 +88,14 @@ export function computeRollSchedule(
     notes,
   };
 }
+
+/**
+ * Roll dates for the probable roll-gap check of a D1 continuous series: calendar roll dates inside the data range
+ * plus the next one up to `lookaheadDays` after the last bar (the vendor can roll a few days before expiry, so the
+ * newest bar may already hold the gap). Undefined when no calendar schedule is available.
+ */
+export function rollDatesForSeries(instrumentId: string, firstTs: string, lastTs: string, lookaheadDays = 10): string[] | undefined {
+  const last = new Date(Date.parse(`${lastTs.slice(0, 10)}T00:00:00Z`) + lookaheadDays * 86_400_000).toISOString().slice(0, 10);
+  const sch = computeRollSchedule(instrumentId, firstTs.slice(0, 10) as IsoDate, last as IsoDate, 0);
+  return sch.source === 'CALENDAR' ? sch.dates : undefined;
+}

@@ -246,6 +246,18 @@ export interface TrendOutlook {
   keyLevels: TrendKeyLevels | null;
   /** Probable roll-gap check for unadjusted continuous series (D1 only); null when not run. */
   rollCheck?: TrendRollCheck | null;
+  /** Latest quote vs last D1 close near a roll date (the live price already follows the next contract). */
+  liveRollGap?: TrendLiveRollGap | null;
+}
+
+/** Live gap between the latest quote and the last D1 close that is explained by a nearby contract roll. */
+export interface TrendLiveRollGap {
+  quotePrice: number;
+  lastClose: number;
+  /** (quote - last close) / last close, in percent. */
+  diffPct: number;
+  /** Nearest exchange roll date (YYYY-MM-DD) within the tolerance window. */
+  rollDate: string;
 }
 
 /** One removed probable roll gap (ratio back-adjustment zeroes that day's return). */
@@ -270,6 +282,10 @@ export interface TrendRollCheck {
   adjustedBaseRates: TrendBaseRates | null;
   /** Vote label on the gap-removed series at the last bar. */
   adjustedLabel: TrendLabel | null;
+  /** true: the headline vote/base rates of the outlook are the gap-removed ones (rollCheck.applied and enough rules). */
+  headlineAdjusted?: boolean;
+  /** Label on the raw (unadjusted) series; shown as "not roll-adjusted" when the headline is adjusted. */
+  rawLabel?: TrendLabel | null;
 }
 
 export interface TrendOutlookResponse {
@@ -298,6 +314,9 @@ export interface TrendBoardRow {
   source: string | null;
   /** The series is a continuous front-month without roll adjustment (roll gaps can distort momentum and base rates). */
   rollUnadjusted: boolean;
+  /** true: vote/base rates are on the roll-gap-removed series (headline). `rawLabel` is the unadjusted label. */
+  rollAdjusted?: boolean;
+  rawLabel?: TrendLabel | null;
   completeCandleCount: number;
   lastClose: number | null;
   lastTimestamp: string | null;

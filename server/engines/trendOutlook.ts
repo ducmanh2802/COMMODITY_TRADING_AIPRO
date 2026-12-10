@@ -365,21 +365,32 @@ export function analyzeTrendOutlook(
   }
 
   const last = closed[closed.length - 1];
-  const vote = trendVote(closed, closed.length - 1, tsmomLookbackBars);
-  const canBucket = vote.availableRules >= MIN_RULES_FOR_BUCKET;
+  const rawVote = trendVote(closed, closed.length - 1, tsmomLookbackBars);
+  let vote = rawVote;
+  let rates: TrendBaseRates | null =
+    rawVote.availableRules >= MIN_RULES_FOR_BUCKET ? baseRates(closed, rawVote.label, tsmomLookbackBars) : null;
   let rollCheck: TrendOutlook['rollCheck'] = null;
   if (rollDates && rollDates.length > 0 && timeframe === 'D1') {
     const report = detectRollGaps(closed, rollDates);
     const adjusted = report.applied ? removeRollGaps(closed, report.gaps) : null;
     const adjVote = adjusted ? trendVote(adjusted, adjusted.length - 1, tsmomLookbackBars) : null;
+    const adjRates =
+      adjusted && adjVote && adjVote.availableRules >= MIN_RULES_FOR_BUCKET
+        ? baseRates(adjusted, adjVote.label, tsmomLookbackBars)
+        : null;
+    // Concentration rule passed (report.applied): the headline uses the gap-removed series; raw label stays visible.
+    const headlineAdjusted = adjVote !== null && adjVote.availableRules >= MIN_RULES_FOR_BUCKET;
     rollCheck = {
       ...report,
       adjustedLabel: adjVote ? adjVote.label : null,
-      adjustedBaseRates:
-        adjusted && adjVote && adjVote.availableRules >= MIN_RULES_FOR_BUCKET
-          ? baseRates(adjusted, adjVote.label, tsmomLookbackBars)
-          : null,
+      adjustedBaseRates: adjRates,
+      headlineAdjusted,
+      rawLabel: rawVote.label,
     };
+    if (headlineAdjusted && adjVote) {
+      vote = adjVote;
+      rates = adjRates;
+    }
   }
   return {
     symbol,
@@ -392,7 +403,7 @@ export function analyzeTrendOutlook(
     lastClose: last.close,
     tsmomLookbackBars,
     vote,
-    baseRates: canBucket ? baseRates(closed, vote.label, tsmomLookbackBars) : null,
+    baseRates: rates,
     expectedRange: expectedRange(closed),
     keyLevels: keyLevels(closed),
     rollCheck,

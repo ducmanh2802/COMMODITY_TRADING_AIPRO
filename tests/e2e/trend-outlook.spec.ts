@@ -179,6 +179,24 @@ test('roll check: detected jumps show adjusted rates, label change and estimate 
   await expect(box).toContainText('Đây là ước lượng');
 });
 
+test('roll check: adjusted headline keeps the raw label visible and live roll gap note shows', async ({ page }) => {
+  const body = outlookBody();
+  const base = body.outlook.baseRates!;
+  (body.outlook as Record<string, unknown>).rollCheck = {
+    method: 'EXPIRY_WINDOW_OUTLIER', windowBars: 4, zThreshold: 3, rollsInRange: 50, outliers: 40,
+    outliersInWindows: 16, windowShare: 0.18, concentration: 2.2, applied: true,
+    gaps: [{ timestamp: '2025-03-14T00:00:00.000Z', returnPct: 3.1 }],
+    adjustedLabel: 'DOWN', adjustedBaseRates: { ...base, bucket: 'DOWN' }, headlineAdjusted: true, rawLabel: 'UP',
+  };
+  (body.outlook as Record<string, unknown>).liveRollGap = { quotePrice: 571.75, lastClose: 539.5, diffPct: 5.98, rollDate: '2026-12-14' };
+  await open(page, (route) => route.fulfill({ json: body }));
+  await expect(page.getByTestId('tro-roll-raw')).toContainText('chưa điều chỉnh cuộn hợp đồng');
+  await expect(page.getByTestId('tro-roll-raw')).toContainText('Tăng');
+  const live = page.getByTestId('tro-live-roll');
+  await expect(live).toContainText('cuộn hợp đồng');
+  await expect(live).toContainText('+6,0%');
+});
+
 test('roll check: nothing detected says rates are little affected', async ({ page }) => {
   const body = outlookBody();
   (body.outlook as Record<string, unknown>).rollCheck = {

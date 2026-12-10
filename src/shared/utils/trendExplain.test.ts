@@ -91,3 +91,11 @@ test('missing base rates and n/a rules degrade gracefully', () => {
   assert.match(t, /chưa đủ dữ liệu để thống kê/);
   assert.match(t, /Chưa đủ lịch sử để tính động lượng 12 tháng/);
 });
+
+test('roll-adjusted headline: raw label shown as not adjusted for contract roll', () => {
+  const vi = explainTrendRow(row({ rollAdjusted: true, rawLabel: 'UP' }), 'vi').text;
+  assert.match(vi, /chưa điều chỉnh cuộn hợp đồng: Tăng/);
+  const en = explainTrendRow(row({ rollAdjusted: true, rawLabel: 'UP' }), 'en').text;
+  assert.match(en, /not adjusted for contract roll: Up/);
+  assert.doesNotMatch(explainTrendRow(row(), 'vi').text, /cuộn hợp đồng/);
+});

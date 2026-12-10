@@ -215,6 +215,14 @@ export function explainTrendRow(row: TrendBoardRow, lang: ExplainLang = 'vi'): T
   if (row.sourceQuality === 'UNOFFICIAL') {
     caveats.push(vi ? 'Dữ liệu Yahoo không chính thức và có độ trễ.' : 'Yahoo data is unofficial and delayed.');
   }
+  if (row.rollAdjusted && row.rawLabel) {
+    const names = { vi: { UP: 'Tăng', DOWN: 'Giảm', SIDEWAYS: 'Đi ngang' }, en: { UP: 'Up', DOWN: 'Down', SIDEWAYS: 'Sideways' } }[vi ? 'vi' : 'en'];
+    caveats.push(
+      vi
+        ? `Nhãn xu hướng đã tính trên chuỗi bỏ khoảng nhảy roll (ước lượng). Nhãn chưa điều chỉnh cuộn hợp đồng: ${names[row.rawLabel]}.`
+        : `The trend label is computed on the roll-jump-removed series (estimate). Label not adjusted for contract roll: ${names[row.rawLabel]}.`
+    );
+  }
   if (row.rollUnadjusted) {
     caveats.push(
       vi

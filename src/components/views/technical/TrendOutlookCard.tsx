@@ -280,7 +280,12 @@ function RollCheck({
         <>
           <p className="text-[var(--text)]/85">{t('tro.roll.found', { n: rc.gaps.length, sum: pctStr(sum) })}</p>
           {adj && <p className="text-[var(--text)]/85">{t('tro.roll.adjusted', { now: fmtPct(adj.pctUp), normal: fmtPct(adjNormal?.pctUp) })}</p>}
-          {rc.adjustedLabel && rc.adjustedLabel !== labelNow && (
+          {rc.headlineAdjusted && rc.rawLabel && (
+            <p className="text-[var(--text)]/85" data-testid="tro-roll-raw">
+              {t('tro.roll.headline', { raw: t(`tro.label.${rc.rawLabel}` as TKey) })}
+            </p>
+          )}
+          {!rc.headlineAdjusted && rc.adjustedLabel && rc.adjustedLabel !== labelNow && (
             <p className="text-[var(--warning)]">{t('tro.roll.labelChanged', { label: t(`tro.label.${rc.adjustedLabel}` as TKey) })}</p>
           )}
           <p className="text-[var(--warning)]">{t('tro.roll.estimate')}</p>
@@ -510,6 +515,16 @@ export function TrendOutlookCard({ symbol, timeframe, candles, reloadKey = 0 }: 
           <Gauge vote={outlook.vote} />
           <RuleChips rules={outlook.vote.rules} />
           {outlook.baseRates && <BaseRates outlook={outlook.baseRates} />}
+          {outlook.liveRollGap && (
+            <p role="note" data-testid="tro-live-roll" className="text-xs rounded-md border border-[var(--warning)]/50 bg-[var(--warning)]/10 px-3 py-2 text-[var(--text-strong)]">
+              {t('tro.live.note', {
+                date: outlook.liveRollGap.rollDate,
+                pct: pctStr(outlook.liveRollGap.diffPct),
+                last: fmtFixed(outlook.liveRollGap.lastClose, 2),
+                quote: fmtFixed(outlook.liveRollGap.quotePrice, 2),
+              })}
+            </p>
+          )}
           {outlook.rollCheck && (
             <RollCheck rc={outlook.rollCheck} labelNow={outlook.vote.label} />
           )}

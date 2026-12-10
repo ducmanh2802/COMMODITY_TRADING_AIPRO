@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MarketCandle } from '../../src/shared/types/market.ts';
-import { detectRollGaps, removeRollGaps } from './rollGaps.ts';
+import { detectLiveRollGap, detectRollGaps, removeRollGaps } from './rollGaps.ts';
 import { analyzeTrendOutlook } from './trendOutlook.ts';
 
 const DAY = 86_400_000;
@@ -95,4 +95,75 @@ test('analyzeTrendOutlook adds rollCheck only for D1 with roll dates', () => {
   assert.equal(without.rollCheck, null);
   const h4 = analyzeTrendOutlook(candles, 'X', 'TEST', 'H4', ROLLS.map(dateAt));
   assert.equal(h4.rollCheck, null);
+});
+
+/** Downtrend with +4% roll jumps at ROLLS and a fresh gap on the newest bar (roll date 2 days after the last bar). */
+function downtrendWithFreshGap(jump: number) {
+  const n = 420;
+  const jumps: Record<number, number> = Object.fromEntries(ROLLS.map((i) => [i + 1, 0.04]));
+  jumps[n - 1] = jump;
+  const rolls = [...ROLLS.map(dateAt), dateAt(n + 2)];
+  return { candles: downSeries(n, jumps), rolls, n };
+}
+function downSeries(n: number, jumps: Record<number, number>): MarketCandle[] {
+  const base = series(n, {});
+  let price = 100;
+  return base.map((c, i) => {
+    const noise = Math.log(c.close / (i > 0 ? base[i - 1].close : c.close));
+    if (i > 0) price *= Math.exp(noise - 0.002 + (jumps[i] ?? 0));
+    return { ...c, open: price, high: price * 1.002, low: price * 0.998, close: price };
+  });
+}
+
+test('headline vote uses the roll-adjusted series; raw label kept in rollCheck', () => {
+  const { candles, rolls } = downtrendWithFreshGap(0.09);
+  const raw = analyzeTrendOutlook(candles, 'X', 'TEST', 'D1');
+  const o = analyzeTrendOutlook(candles, 'X', 'TEST', 'D1', rolls);
+  assert.equal(o.rollCheck?.applied, true);
+  assert.equal(o.rollCheck?.headlineAdjusted, true);
+  assert.equal(o.vote?.label, 'DOWN');
+  assert.notEqual(raw.vote?.label, o.vote?.label);
+  assert.equal(o.rollCheck?.rawLabel, raw.vote?.label);
+  assert.equal(o.rollCheck?.adjustedLabel, o.vote?.label);
+  assert.equal(o.baseRates?.bucket, 'DOWN');
+});
+
+test('no gap: headline vote unchanged by roll dates', () => {
+  const candles = downSeries(420, {});
+  const raw = analyzeTrendOutlook(candles, 'X', 'TEST', 'D1');
+  const o = analyzeTrendOutlook(candles, 'X', 'TEST', 'D1', [...ROLLS.map(dateAt)]);
+  assert.equal(o.rollCheck?.headlineAdjusted, false);
+  assert.equal(o.vote?.label, raw.vote?.label);
+  assert.equal(o.vote?.score, raw.vote?.score);
+});
+
+test('upcoming roll date after the last bar opens a detection window', () => {
+  const { candles, rolls } = downtrendWithFreshGap(0.09);
+  const rep = detectRollGaps(candles, rolls);
+  assert.ok(rep.gaps.some((g) => g.timestamp === candles[candles.length - 1].timestamp));
+  // a roll date far in the future does not
+  const far = detectRollGaps(candles, [...ROLLS.map(dateAt), dateAt(candles.length + 60)]);
+  assert.ok(!far.gaps.some((g) => g.timestamp === candles[candles.length - 1].timestamp));
+});
+
+test('trend alert: roll gap on the newest bar flips the raw label but not the adjusted one (no false alert)', async () => {
+  const { detectTrendChange } = await import('../services/notify/trendAlerts.ts');
+  const prevC = downSeries(419, Object.fromEntries(ROLLS.map((i) => [i + 1, 0.04])));
+  const { candles, rolls } = downtrendWithFreshGap(0.12);
+  const prevOut = analyzeTrendOutlook(prevC, 'X', 'TEST', 'D1', rolls);
+  const nowRaw = analyzeTrendOutlook(candles, 'X', 'TEST', 'D1');
+  const nowAdj = analyzeTrendOutlook(candles, 'X', 'TEST', 'D1', rolls);
+  const obs = (o: typeof nowAdj) => ({ label: o.vote!.label, barTs: o.lastTimestamp!, score: o.vote!.score, available: o.vote!.availableRules });
+  const prev = { label: prevOut.vote!.label, barTs: prevOut.lastTimestamp!, alertDay: null };
+  assert.equal(detectTrendChange(prev, obs(nowRaw), '2030-01-01').alert, nowRaw.vote!.label !== prev.label);
+  assert.equal(detectTrendChange(prev, obs(nowAdj), '2030-01-01').alert, false);
+});
+
+test('live roll gap: big quote jump near a roll date is flagged, otherwise null', () => {
+  const g = detectLiveRollGap(539.5, '2026-12-09T00:00:00.000Z', 571.75, '2026-12-10T11:00:00.000Z', ['2026-12-14']);
+  assert.ok(g && g.rollDate === '2026-12-14' && Math.abs(g.diffPct - 5.98) < 0.05);
+  assert.equal(detectLiveRollGap(539.5, '2026-12-09T00:00:00.000Z', 571.75, null, ['2027-03-12']), null);
+  assert.equal(detectLiveRollGap(539.5, '2026-12-09T00:00:00.000Z', 541, null, ['2026-12-14']), null);
+  assert.equal(detectLiveRollGap(539.5, '2026-12-09T00:00:00.000Z', null, null, ['2026-12-14']), null);
+  assert.equal(detectLiveRollGap(539.5, '2026-12-09T00:00:00.000Z', 571.75, null, undefined), null);
 });

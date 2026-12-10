@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { InstrumentDefinition, Timeframe } from '../../src/shared/types/instrument.ts';
 import type { TrendBoardResponse, TrendBoardRow } from '../../src/shared/types/analysis.ts';
 import { analyzeTrendOutlook } from '../engines/trendOutlook.ts';
+import { rollDatesForSeries } from '../engines/rollSchedule.ts';
 import type { EngineCandleResult } from '../services/engineCandles.ts';
 import { SwrCache } from '../services/swrCache.ts';
 import { sanitizeMessage } from '../lib/sanitizeMessage.ts';
@@ -66,7 +67,12 @@ export async function buildTrendRow(
   };
   try {
     const res = await loadCandles(instrument, tf);
-    const outlook = analyzeTrendOutlook(res.candles, instrument.exchangeSymbol, instrument.exchange, tf);
+    // D1: the headline vote uses the roll-gap-removed series when a probable gap is detected and applied.
+    const rollDates =
+      tf === 'D1' && res.candles.length >= 30
+        ? rollDatesForSeries(instrument.id, res.candles[0].timestamp, res.candles[res.candles.length - 1].timestamp)
+        : undefined;
+    const outlook = analyzeTrendOutlook(res.candles, instrument.exchangeSymbol, instrument.exchange, tf, rollDates);
     const source = res.meta?.source ?? res.candles[0]?.source ?? null;
     const warnings = [...(res.meta?.warnings ?? []), ...(res.reason ? [res.reason] : [])].join(' ');
     if (!outlook.vote) {
@@ -88,6 +94,8 @@ export async function buildTrendRow(
       sourceQuality: /unofficial|yahoo/i.test(`${warnings} ${source ?? ''}`) ? 'UNOFFICIAL' : null,
       source,
       rollUnadjusted: /roll|unadjusted/i.test(warnings),
+      rollAdjusted: outlook.rollCheck?.headlineAdjusted === true,
+      rawLabel: outlook.rollCheck?.headlineAdjusted ? (outlook.rollCheck.rawLabel ?? null) : null,
       completeCandleCount: outlook.completeCandleCount,
       lastClose: outlook.lastClose,
       lastTimestamp: outlook.lastTimestamp,

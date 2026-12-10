@@ -18,7 +18,7 @@
  * say so. Pure functions, no I/O.
  */
 import type { MarketCandle } from '../../src/shared/types/market.ts';
-import type { TrendRollCheck, TrendRollGap } from '../../src/shared/types/analysis.ts';
+import type { TrendLiveRollGap, TrendRollCheck, TrendRollGap } from '../../src/shared/types/analysis.ts';
 
 export type RollGap = TrendRollGap;
 /** windowShare: share of daily returns inside an expiry window (0-1). concentration: (outliersInWindows /
@@ -32,6 +32,11 @@ export interface RollGapOptions {
 }
 
 const dayOf = (ts: string) => ts.slice(0, 10);
+/** A roll date up to this many calendar days after the last bar still opens a detection window. */
+export const UPCOMING_ROLL_DAYS = 10;
+/** Quote vs last close beyond this many percent, near a roll date, counts as a live roll gap. */
+export const LIVE_ROLL_GAP_PCT = 1.5;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 /** Detects probable roll gaps. `rollDates` are ISO dates (YYYY-MM-DD) of contract expiries/rolls. */
 export function detectRollGaps(candles: MarketCandle[], rollDates: string[], opts: RollGapOptions = {}): RollGapReport {
@@ -68,7 +73,14 @@ export function detectRollGaps(candles: MarketCandle[], rollDates: string[], opt
   let p = 0;
   for (const d of [...rollDates].sort()) {
     while (p < days.length && days[p] < d) p++;
-    if (p >= days.length) break;
+    if (p >= days.length) {
+      // Roll date after the last bar: only the next roll matters, when it is imminent (the vendor often rolls
+      // a few days before the exchange expiry, so the gap bar can already be the last bar).
+      if (daysBetween(days[days.length - 1], d) <= UPCOMING_ROLL_DAYS && rollIdx[rollIdx.length - 1] !== days.length) {
+        rollIdx.push(days.length);
+      }
+      break;
+    }
     if (p > 0 && rollIdx[rollIdx.length - 1] !== p) rollIdx.push(p);
   }
 
@@ -130,4 +142,32 @@ export function removeRollGaps(candles: MarketCandle[], gaps: RollGap[]): Market
       ? c
       : { ...c, open: c.open * factors[i], high: c.high * factors[i], low: c.low * factors[i], close: c.close * factors[i] }
   );
+}
+
+/**
+ * Live roll gap: the latest quote differs from the last D1 close by more than LIVE_ROLL_GAP_PCT while a roll date
+ * lies within +-UPCOMING_ROLL_DAYS of the last bar / the quote day. Returns null otherwise. Pure.
+ */
+export function detectLiveRollGap(
+  lastClose: number,
+  lastBarTs: string,
+  quotePrice: number | null | undefined,
+  quoteTs: string | null | undefined,
+  rollDates: string[] | undefined
+): TrendLiveRollGap | null {
+  if (!rollDates || rollDates.length === 0 || !quotePrice || !(quotePrice > 0) || !(lastClose > 0)) return null;
+  const diffPct = ((quotePrice - lastClose) / lastClose) * 100;
+  if (Math.abs(diffPct) < LIVE_ROLL_GAP_PCT) return null;
+  const barDay = dayOf(lastBarTs);
+  const quoteDay = quoteTs ? dayOf(quoteTs) : barDay;
+  let best: string | null = null;
+  let bestDist = Infinity;
+  for (const r of rollDates) {
+    const dist = Math.min(Math.abs(daysBetween(barDay, r)), Math.abs(daysBetween(quoteDay, r)));
+    if (dist <= UPCOMING_ROLL_DAYS && dist < bestDist) {
+      best = r;
+      bestDist = dist;
+    }
+  }
+  return best ? { quotePrice, lastClose, diffPct, rollDate: best } : null;
 }

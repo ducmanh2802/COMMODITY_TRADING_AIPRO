@@ -63,7 +63,8 @@ import { runTradeScanner } from './engines/scannerEngine.ts';
 import { evaluateAllStrategies, STRATEGY_CATALOG } from './engines/strategyEngine.ts';
 import { analyzeTechnicalSnapshot, calculateEMA } from './engines/technicalEngine.ts';
 import { analyzeTrendOutlook } from './engines/trendOutlook.ts';
-import { computeRollSchedule } from './engines/rollSchedule.ts';
+import { rollDatesForSeries } from './engines/rollSchedule.ts';
+import { UPCOMING_ROLL_DAYS, detectLiveRollGap } from './engines/rollGaps.ts';
 import type { IsoDate } from '../src/shared/contracts/dates.ts';
 import {
   generateResearchSummary,
@@ -1154,13 +1155,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   /** Expiry dates (LTD/FND-anchored, 0 days before) for the probable roll-gap check; D1 continuous series only. */
   const trendRollDates = (instrumentId: string, tf: Timeframe, candles: { timestamp: string }[]): string[] | undefined => {
     if (tf !== 'D1' || candles.length < 30) return undefined;
-    const sch = computeRollSchedule(
-      instrumentId,
-      candles[0].timestamp.slice(0, 10) as IsoDate,
-      candles[candles.length - 1].timestamp.slice(0, 10) as IsoDate,
-      0
-    );
-    return sch.source === 'CALENDAR' ? sch.dates : undefined;
+    return rollDatesForSeries(instrumentId, candles[0].timestamp, candles[candles.length - 1].timestamp);
   };
 
   // Trend outlook (T1): trend vote + historical base rates + expected range + key levels. Education only.
@@ -1179,13 +1174,33 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
         return;
       }
       const candleRes = await loadCandlesForRoute(instrument, parsed.data.timeframe);
+      const rollDates = trendRollDates(instrument.id, parsed.data.timeframe, candleRes.candles);
       const outlook = analyzeTrendOutlook(
         candleRes.candles,
         instrument.exchangeSymbol,
         instrument.exchange,
         parsed.data.timeframe,
-        trendRollDates(instrument.id, parsed.data.timeframe, candleRes.candles)
+        rollDates
       );
+      // Live roll gap: only when a roll date is near; the quote is best-effort (never blocks the outlook > 2.5 s).
+      if (outlook.vote && rollDates && outlook.lastClose !== null && outlook.lastTimestamp) {
+        const lastClose = outlook.lastClose;
+        const lastTs = outlook.lastTimestamp;
+        const near = rollDates.some(
+          (d) => Math.abs(Date.parse(d) - Date.parse(lastTs.slice(0, 10))) <= UPCOMING_ROLL_DAYS * 86_400_000
+        );
+        if (near) {
+          try {
+            const quote = await Promise.race([
+              providerRegistry.getQuoteForInstrument(instrument),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500).unref?.()),
+            ]);
+            outlook.liveRollGap = quote ? detectLiveRollGap(lastClose, lastTs, quote.price, quote.timestamp, rollDates) : null;
+          } catch {
+            outlook.liveRollGap = null;
+          }
+        }
+      }
       if (!outlook.vote) {
         res.status(422).json({
           error: 'INSUFFICIENT_DATA',
