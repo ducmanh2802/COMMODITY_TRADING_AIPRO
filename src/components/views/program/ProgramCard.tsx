@@ -21,6 +21,7 @@ import { Card } from '../../ui/Card';
 import { LESSON_TITLES } from '../learn/curriculum/meta';
 import type { ExamTarget } from '../learn/exam/ExamView';
 import { useProgram, type ProgramModel } from './useProgram';
+import { useServerCapabilities } from '../../../hooks/useServerCapabilities';
 
 interface Props {
   onOpenLesson: (lessonId: string) => void;
@@ -142,6 +143,7 @@ function Readiness({ model }: { model: ProgramModel }) {
 function WeekDetail({ model, wp, onOpenLesson, onOpenExam }: { model: ProgramModel; wp: WeekProgress } & Props) {
   const { t } = useI18n();
   const { setActiveModule } = useTerminal();
+  const { persistentStorage } = useServerCapabilities();
   const spec = weekSpec(wp.week);
   const titles = LESSON_TITLES;
   const nextLesson = spec.lessonIds.find((id) => !model.data.lessons[id]?.done) ?? spec.lessonIds[0];
@@ -154,7 +156,7 @@ function WeekDetail({ model, wp, onOpenLesson, onOpenExam }: { model: ProgramMod
     else if (link === 'exam' && task.kind === 'exam') onOpenExam(task.examId === 'final' ? { kind: 'final' } : { kind: 'level', levelId: task.examId });
   };
   const goLabel = (link: TaskLink): string | null =>
-    link === 'lesson' ? t('prog.go.lesson') : link === 'paper' || link === 'journal' ? t('prog.go.paper') : link === 'lab' ? t('prog.go.lab') : link === 'contest' ? t('prog.go.contest') : link === 'review' ? t('prog.go.review') : link === 'exam' ? t('prog.go.exam') : null;
+    link === 'lesson' ? t('prog.go.lesson') : link === 'paper' || link === 'journal' ? t('prog.go.paper') : link === 'lab' ? t('prog.go.lab') : link === 'contest' ? (persistentStorage ? t('prog.go.contest') : null) : link === 'review' ? t('prog.go.review') : link === 'exam' ? t('prog.go.exam') : null;
 
   return (
     <div className="space-y-4" data-testid="program-week">

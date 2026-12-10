@@ -4,6 +4,7 @@ import { formatTimestampInZone } from '../../../shared/utils/time';
 import { useT } from '../../../i18n';
 import { TaggedNewsPanel } from './TaggedNewsPanel';
 import { FeedHeader } from './FeedHeader';
+import { PersistentOnly } from '../../common/PersistentOnly';
 import { RecordForm, codeLabel } from './RecordForm';
 import { useFundamentalNews } from './useFundamentalNews';
 
@@ -17,7 +18,9 @@ export function NewsFeed() {
     <div className="space-y-6">
       <FeedHeader title={t('news.title.news')} status={status} onSynced={refetch} />
       <TaggedNewsPanel />
-      <RecordForm initialKind="NEWS" onSaved={refetch} />
+      <PersistentOnly compact>
+        <RecordForm initialKind="NEWS" onSaved={refetch} />
+      </PersistentOnly>
       <section className="bg-[var(--surface)] border border-[var(--border)] rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border)] flex items-center gap-2">
           <Newspaper className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />

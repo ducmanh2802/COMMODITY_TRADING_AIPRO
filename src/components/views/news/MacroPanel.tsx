@@ -12,6 +12,7 @@ import { Delta, Fold } from '../pulse/tileBits';
 import { Sparkline } from '../../ui/viz/Sparkline';
 import { FeedHeader } from './FeedHeader';
 import { isMonthStamp } from '../../../shared/utils/dataFlagExplain';
+import { PersistentOnly } from '../../common/PersistentOnly';
 import { RecordForm } from './RecordForm';
 import { useFundamentalNews } from './useFundamentalNews';
 
@@ -263,7 +264,9 @@ export function MacroPanel() {
       <details className="bg-[var(--surface)] border border-[var(--border)] rounded-lg px-4">
         <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-[var(--text-strong)]">{t('mv.recordForm')}</summary>
         <div className="pb-3">
-          <RecordForm initialKind="MACRO" onSaved={refetch} />
+          <PersistentOnly compact>
+            <RecordForm initialKind="MACRO" onSaved={refetch} />
+          </PersistentOnly>
         </div>
       </details>
       <details className="bg-[var(--surface)] border border-[var(--border)] rounded-lg overflow-hidden">

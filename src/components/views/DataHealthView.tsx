@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useTerminal } from '../../contexts/TerminalContext';
 import { formatTimestampInZone } from '../../shared/utils/time';
+import { PersistentOnly } from '../common/PersistentOnly';
 import { CsvImportPanel } from '../common/CsvImportPanel';
 import { DataStatusBadge } from '../common/DataStatusBadge';
 import { fmtPrice } from '../common/quoteFormat';
@@ -823,7 +824,7 @@ export function DataHealthView() {
       {/* TAB 4: CSV Import & Continuous vs Contract Separation */}
       {activeTab === 'CSV_SERIES' && (
         <div className="space-y-6">
-          <CsvImportPanel />
+          <PersistentOnly><CsvImportPanel /></PersistentOnly>
 
           <section
             aria-label={t('fr.dh.dsTitle')}

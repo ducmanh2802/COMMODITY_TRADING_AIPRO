@@ -12,6 +12,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { SectionHeader } from '../../ui/SectionHeader';
 import { Skeleton } from '../../ui/Skeleton';
 import { ChartTooltip, useChartTooltip } from '../../ui/viz/ChartTooltip';
+import { PersistentOnly } from '../../common/PersistentOnly';
 import { getAdminToken, describeAuthError } from '../../../api/dataApi';
 
 interface OverviewItem {
@@ -356,7 +357,9 @@ export function DomesticPricesPanel() {
         </>
       ) : null}
       <div ref={entryRef}>
-        <EntryForm onSaved={reload} />
+        <PersistentOnly compact>
+          <EntryForm onSaved={reload} />
+        </PersistentOnly>
       </div>
     </div>
   );

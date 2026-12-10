@@ -76,6 +76,7 @@ export function registerStatusRoutes(app: Express, deps: StatusDeps): void {
             generatedAt: new Date(t).toISOString(),
             uptimeSec: Math.round(process.uptime()),
             version: appVersion(),
+            capabilities: { persistentStorage: !process.env.VERCEL },
             nodeVersion: process.version,
             memory: { rssMb: Math.round(mem.rss / 1048576), heapUsedMb: Math.round(mem.heapUsed / 1048576) },
             scheduler: {

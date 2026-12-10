@@ -15,6 +15,7 @@ import { DataStatusBadge } from '../common/DataStatusBadge';
 import { TrendDirectionIcon } from '../common/TrendDirectionIcon';
 import { TrendDirectionFilter } from '../common/TrendDirectionFilter';
 import { EmptyState } from '../ui/EmptyState';
+import { PersistentOnly } from '../common/PersistentOnly';
 import { TelegramCard } from './TelegramCard';
 import { PushEmailCards } from './PushEmailCards';
 import { WatchEditor } from './WatchButton';
@@ -169,8 +170,10 @@ export function WatchlistPanel() {
           })}
         </ul>
       )}
-      <TelegramCard />
-      <PushEmailCards />
+      <PersistentOnly compact>
+        <TelegramCard />
+        <PushEmailCards />
+      </PersistentOnly>
     </div>
   );
 }

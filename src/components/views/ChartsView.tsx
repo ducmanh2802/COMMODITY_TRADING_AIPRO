@@ -13,6 +13,7 @@ import { Upload } from 'lucide-react';
 import { useTerminal } from '../../contexts/TerminalContext';
 import type { DataQualityStatus, MarketCandle } from '../../shared/types/market';
 import { formatTimestampInZone } from '../../shared/utils/time';
+import { PersistentOnly } from '../common/PersistentOnly';
 import { CsvImportPanel } from '../common/CsvImportPanel';
 import { DataStatusBadge } from '../common/DataStatusBadge';
 import { InstrumentToolbar } from '../common/InstrumentToolbar';
@@ -249,11 +250,11 @@ export function ChartsView() {
       />
 
       {showCsvPanel && (
-        <CsvImportPanel
+        <PersistentOnly compact><CsvImportPanel
           defaultSymbol={selectedSymbol}
           defaultTimeframe={timeframe}
           onImported={() => setShowCsvPanel(false)}
-        />
+        /></PersistentOnly>
       )}
 
       {error && (

@@ -58,6 +58,7 @@ import { OrderCalculator } from '../learn/OrderCalculator';
 import { fetchJsonWithRetry } from '../../../shared/utils/http';
 import { PlanBadge, PreTradeChecklist } from './PreTradeChecklist';
 import { ReplayView } from '../replay/ReplayView';
+import { useServerCapabilities } from '../../../hooks/useServerCapabilities';
 import { ContestView } from '../contest/ContestView';
 import {
   DEFAULT_RISK_LIMIT_PCT,
@@ -209,6 +210,7 @@ export function PaperTradingView() {
   const vcb = useVcbRate();
   const notes = useNoteOptions(cloud, user?.uid ?? null);
 
+  const { persistentStorage } = useServerCapabilities();
   const [tab, setTab] = useState<'trade' | 'stats' | 'history' | 'replay' | 'contest'>('trade');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -527,7 +529,7 @@ export function PaperTradingView() {
       {message && <p className="text-xs text-[var(--accent-text)]" role="status">{message}</p>}
 
       <div className="flex gap-2 overflow-x-auto snap-x -mx-1 px-1 pb-1" role="tablist" ref={tablistRef} onKeyDown={onTablistKeyDown}>
-        {(['trade', 'stats', 'history', 'replay', 'contest'] as const).map((k) => (
+        {(['trade', 'stats', 'history', 'replay', 'contest'] as const).filter((k) => k !== 'contest' || persistentStorage).map((k) => (
           <button
             key={k}
             type="button"
@@ -541,7 +543,7 @@ export function PaperTradingView() {
         ))}
       </div>
 
-      {tab === 'contest' ? (
+      {tab === 'contest' && persistentStorage ? (
         <ContestView />
       ) : tab === 'replay' ? (
         <ReplayView />

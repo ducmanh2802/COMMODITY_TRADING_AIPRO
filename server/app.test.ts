@@ -672,3 +672,42 @@ test('GET /api/fundamental/stream returns 204 on Vercel so EventSource stops and
     else process.env.VERCEL = prev;
   }
 });
+
+async function withVercelEnv<T>(on: boolean, fn: () => Promise<T>): Promise<T> {
+  const prev = process.env.VERCEL;
+  if (on) process.env.VERCEL = '1';
+  else delete process.env.VERCEL;
+  try {
+    return await fn();
+  } finally {
+    if (prev === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prev;
+  }
+}
+
+test('contest and notify routes answer 503 unavailable_on_web on Vercel', async () => {
+  await withVercelEnv(true, () =>
+    withTestServer(async (baseUrl) => {
+      for (const path of ['/api/contest/season', '/api/notify/telegram/status', '/api/notify/push/key', '/api/notify/email/status']) {
+        const res = await fetch(`${baseUrl}${path}`);
+        assert.equal(res.status, 503, path);
+        const body = (await res.json()) as { error: string; message: string };
+        assert.equal(body.error, 'unavailable_on_web');
+        assert.ok(body.message.length > 0);
+      }
+    }),
+  );
+});
+
+test('GET /api/status exposes capabilities.persistentStorage (false on Vercel, true otherwise)', async () => {
+  for (const [onVercel, expected] of [[true, false], [false, true]] as const) {
+    await withVercelEnv(onVercel, () =>
+      withTestServer(async (baseUrl) => {
+        const res = await fetch(`${baseUrl}/api/status`);
+        assert.equal(res.status, 200);
+        const body = (await res.json()) as { capabilities: { persistentStorage: boolean } };
+        assert.equal(body.capabilities.persistentStorage, expected);
+      }),
+    );
+  }
+});

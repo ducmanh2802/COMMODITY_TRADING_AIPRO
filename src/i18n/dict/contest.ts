@@ -1,6 +1,7 @@
 // Section dictionary: monthly paper-trading contest "Cuộc đua" (ct.). `en` is typed against `vi`.
 export const vi = {
   'ct.tab': 'Cuộc đua',
+  'web.persistOnly': 'Tính năng này cần lưu dữ liệu lâu dài nên chỉ có khi chạy app trên máy.',
   'ct.title': 'Cuộc đua giao dịch thử tháng {season}',
   'ct.rules.title': 'Thể lệ',
   'ct.rules.banner': 'Chỉ để học — tiền ảo, không có giải thưởng tiền thật.',
@@ -66,6 +67,7 @@ export const vi = {
 };
 export const en: Record<keyof typeof vi, string> = {
   'ct.tab': 'Contest',
+  'web.persistOnly': 'This feature needs durable storage, so it is only available when you run the app on your own machine.',
   'ct.title': 'Paper-trading contest {season}',
   'ct.rules.title': 'Rules',
   'ct.rules.banner': 'For learning only — virtual money, no real-money prizes.',

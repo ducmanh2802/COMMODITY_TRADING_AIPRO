@@ -952,6 +952,14 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
   });
   (app.locals.warmers as { name: string; refresh: () => Promise<void> }[]).push({ name: 'radar', refresh: () => radarCache.refresh() });
   // T67: optional Telegram notifications (off without TELEGRAM_BOT_TOKEN); server.ts starts the poller + jobs from these.
+  // Vercel keeps SQLite in /tmp (lost on cold start): contest + notification subscriptions are unavailable there.
+  app.use(['/api/contest', '/api/notify'], (_req: Request, res: Response, next: NextFunction) => {
+    if (!process.env.VERCEL) return next();
+    res.status(503).json({
+      error: 'unavailable_on_web',
+      message: 'Tính năng này cần lưu dữ liệu lâu dài nên chỉ có khi chạy app trên máy.',
+    });
+  });
   registerNotifyRoutes(app);
   // Paper trading weekly review: optional AI narrative from summary numbers only (503 without GEMINI_API_KEY / OPENROUTER_API_KEY).
   registerPaperReviewRoutes(app);
