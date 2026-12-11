@@ -15,7 +15,8 @@ function load(): Promise<ServerCapabilities> {
   inflight ??= fetch('/api/status')
     .then((r) => (r.ok ? (r.json() as Promise<{ capabilities?: Partial<ServerCapabilities> }>) : null))
     .then((b) => {
-      cached = { persistentStorage: b?.capabilities?.persistentStorage !== false };
+      if (!b) return DEFAULTS; // failed status call: do not cache a guess, the next mount retries
+      cached = { persistentStorage: b.capabilities?.persistentStorage !== false };
       return cached;
     })
     .catch(() => DEFAULTS)

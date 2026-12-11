@@ -157,7 +157,7 @@ export function migrateExamStore(store: ExamStore): ExamStore {
   return out;
 }
 
-/** Accepts `{version:1, exams}` or a bare map; drops invalid entries, clamps numbers, migrates removed level ids. */
+/** Accepts `{version:1, exams}` or a bare map; drops invalid entries, clamps numbers, drops results of removed levels (l9/l10). */
 export function parseExams(raw: string | null): ExamStore {
   if (!raw) return {};
   try {

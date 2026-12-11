@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createLazyRefresher } from './handler.ts';
+import { createLazyRefresher, keepAlive } from './handler.ts';
 
 test('lazy refresher: single-flight yahoo refresh, then skipped inside the interval', async () => {
   let runs = 0;
@@ -64,4 +64,14 @@ test('lazy refresher: macro sync is fire-and-forget and rate limited', async () 
   assert.equal(macro, 1);
   await r.ensureFresh(11_100);
   assert.equal(macro, 2);
+});
+
+test('keepAlive hands the seed promise to the platform waitUntil, and is a safe no-op without it', () => {
+  const got: Promise<unknown>[] = [];
+  const key = Symbol.for('@vercel/request-context');
+  const p = Promise.resolve();
+  assert.equal(keepAlive(p, {}), false);
+  assert.equal(keepAlive(p, { [key]: { get: () => ({ waitUntil: (x: Promise<unknown>) => got.push(x) }) } }), true);
+  assert.deepEqual(got, [p]);
+  assert.equal(keepAlive(p, { [key]: { get: () => { throw new Error('boom'); } } }), false);
 });

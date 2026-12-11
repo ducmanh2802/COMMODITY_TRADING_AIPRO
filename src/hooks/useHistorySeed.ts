@@ -29,6 +29,7 @@ export function createHistorySeedStore(deps: SeedStoreDeps) {
   let loaded = false;
   let inflight = false;
   let timer: unknown = null;
+  let failures = 0;
 
   const emit = () => listeners.forEach((l) => l());
   const stopTimer = () => {
@@ -40,13 +41,19 @@ export function createHistorySeedStore(deps: SeedStoreDeps) {
     if (inflight) return;
     inflight = true;
     let next: HistorySeedInfo = IDLE;
+    let ok = true;
     try {
       const body = await deps.fetchStatus();
+      if (body === null) ok = false; // non-2xx
       const hs = body?.historySeed;
       if (hs?.seeding === true) next = { seeding: true, pending: Array.isArray(hs.pending) ? hs.pending : [] };
     } catch {
-      next = IDLE;
+      ok = false;
     }
+    // A transient error while seeding must not look like "done" (that would fire the refetch and drop the note);
+    // keep the last known state and retry, giving up after a few consecutive failures.
+    failures = ok ? 0 : failures + 1;
+    if (!ok && state.seeding && failures < 3) next = state;
     inflight = false;
     loaded = true;
     if (next.seeding !== state.seeding || next.pending.join() !== state.pending.join()) {

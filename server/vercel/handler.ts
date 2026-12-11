@@ -83,6 +83,22 @@ interface BuiltApp {
 }
 let appPromise: Promise<BuiltApp> | null = null;
 
+/**
+ * Ask the platform to keep the instance alive until `work` settles (Vercel request-context waitUntil, same hook as
+ * @vercel/functions). Without it a fire-and-forget seed is frozen as soon as the response is sent. No-op elsewhere.
+ */
+export function keepAlive(work: Promise<unknown>, g: Record<symbol, unknown> = globalThis as unknown as Record<symbol, unknown>): boolean {
+  try {
+    const ctx = g[Symbol.for('@vercel/request-context')] as { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined;
+    const wu = ctx?.get?.()?.waitUntil;
+    if (typeof wu !== 'function') return false;
+    wu(work);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Seeding runs only on Vercel, never under node:test (no network), and can be turned off with SERVERLESS_HISTORY_SEED=false. */
 export function historySeedEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   if (!env.VERCEL || env.NODE_TEST_CONTEXT) return false;
@@ -144,7 +160,8 @@ export default async function handler(req: Request, res: Response): Promise<void
     throw err;
   });
   const { app, refresher, seeder } = await appPromise;
-  void seeder?.start(); // cheap no-op while in flight / inside the retry cooldown
+  const seeding = seeder?.start(); // cheap no-op while in flight / inside the retry cooldown
+  if (seeding && seeder?.isSeeding()) keepAlive(seeding);
   if (needsFreshData(req)) await refresher.ensureFresh();
   app(req, res);
 }

@@ -108,3 +108,27 @@ test('notifies listeners on change', async () => {
   await h.flush();
   assert.equal(n, 1);
 });
+
+test('transient fetch failure while seeding keeps seeding and retries; gives up after 3 failures', async () => {
+  const h = harness([{ historySeed: { seeding: true, pending: ['ZS'] } }, null, null, { historySeed: { seeding: true, pending: ['ZS'] } }, null, null, null]);
+  h.store.subscribe(() => {});
+  await h.flush();
+  for (let i = 0; i < 2; i++) {
+    h.liveTimers()[0].fn();
+    await h.flush();
+    assert.equal(h.store.getSnapshot().seeding, true, `after failure ${i + 1}`);
+    assert.equal(h.liveTimers().length, 1);
+  }
+  h.liveTimers()[0].fn(); // recovery resets the failure counter
+  await h.flush();
+  assert.equal(h.store.getSnapshot().seeding, true);
+  for (let i = 0; i < 2; i++) {
+    h.liveTimers()[0].fn();
+    await h.flush();
+    assert.equal(h.store.getSnapshot().seeding, true);
+  }
+  h.liveTimers()[0].fn();
+  await h.flush();
+  assert.equal(h.store.getSnapshot().seeding, false);
+  assert.equal(h.liveTimers().length, 0);
+});
