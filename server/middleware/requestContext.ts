@@ -23,6 +23,28 @@ export function requestIdMiddleware(req: Request, res: Response, next: NextFunct
 }
 
 /**
+ * Stricter policy shipped as Report-Only: the SPA still has inline <script>/<style> in index.html and uses Firebase
+ * (Auth popup + Firestore) and YouTube embeds, so enforcing script-src/connect-src could break it. Violations show in
+ * the browser console; tighten (drop 'unsafe-inline' via hashes) and promote to enforced once clean.
+ * Keep in sync with scripts/vercel-build.mjs (static files on Vercel never pass through Express).
+ */
+export const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://www.youtube.com https://s.ytimg.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google.com",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+
+/**
  * Security headers safe for a Vite SPA using Firebase Auth popups.
  * Intentionally no script/style/connect CSP and no Cross-Origin-Opener-Policy (both can break auth popups,
  * Vite HMR, Google Fonts, YouTube embeds). Only non-fetch directives that cannot break any of those are set.
@@ -39,6 +61,7 @@ export function securityHeadersMiddleware(_req: Request, res: Response, next: Ne
     'Content-Security-Policy',
     `frame-ancestors ${["'self'", ...extra].join(' ')}; base-uri 'self'; object-src 'none'; form-action 'self'`
   );
+  res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();

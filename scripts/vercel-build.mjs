@@ -49,6 +49,32 @@ writeFileSync(
   JSON.stringify({ runtime: 'nodejs24.x', handler: 'index.mjs', launcherType: 'Nodejs', maxDuration: 60, shouldAddHelpers: false }, null, 2),
 );
 
+// Static files never pass through Express, so repeat the security headers here.
+// CSP_REPORT_ONLY must equal server/middleware/requestContext.ts (checked by requestContext.test.ts).
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://www.youtube.com https://s.ytimg.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://*.google.com",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'SAMEORIGIN',
+  'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  'content-security-policy-report-only': CSP_REPORT_ONLY,
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 // 3) Routing: /api/* -> function; static files; SPA fallback.
 writeFileSync(
   path.join(out, 'config.json'),
@@ -57,6 +83,7 @@ writeFileSync(
       version: 3,
       routes: [
         { src: '^/assets/(.*)$', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, continue: true },
+        { src: '^/(?!api(?:/|$))(.*)$', headers: SECURITY_HEADERS, continue: true },
         { src: '^/api(/.*)?$', dest: '/api' },
         { handle: 'filesystem' },
         { src: '^/(.*)$', dest: '/index.html' },
