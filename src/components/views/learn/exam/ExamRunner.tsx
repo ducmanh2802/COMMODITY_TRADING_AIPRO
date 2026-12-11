@@ -3,6 +3,7 @@ import { useT } from '../../../../i18n';
 import { Badge } from '../../../ui/Badge';
 import { Card } from '../../../ui/Card';
 import { loadLevel, loadLevels } from '../curriculum/loader';
+import { LEVEL_ALIASES } from '../curriculum/structure';
 import { CURRICULUM_INDEX } from '../curriculum/meta';
 import type { Level } from '../curriculum/types';
 import { recordAnswerStored } from '../review';
@@ -184,8 +185,11 @@ function ExamRunnerBody({ target, levels, onExit }: { target: ExamTarget; levels
  * Full-page exam: answer all, submit, per-question review, certificate.
  * The questions come from the lesson quizzes, so the level(s) are loaded first (one level, or all for the final exam).
  */
-export function ExamRunner({ target, onExit }: { target: ExamTarget; onExit: () => void }) {
+export function ExamRunner({ target: rawTarget, onExit }: { target: ExamTarget; onExit: () => void }) {
   const t = useT();
+  // Removed levels (l9/l10) resolve to the level that absorbed them.
+  const aliased = rawTarget.kind === 'level' ? (LEVEL_ALIASES[rawTarget.levelId] ?? rawTarget.levelId) : '';
+  const target = useMemo<ExamTarget>(() => (rawTarget.kind === 'level' ? { kind: 'level', levelId: aliased } : rawTarget), [rawTarget.kind, aliased]);
   const levelKey = target.kind === 'final' ? FINAL_ID : target.levelId;
   const [loaded, setLoaded] = useState<{ key: string; levels: Level[] } | null>(null);
   const [failed, setFailed] = useState(false);

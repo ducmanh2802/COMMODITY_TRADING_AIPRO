@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CURRICULUM } from '../curriculum';
+import { COURSE_PLAN, LEVEL_ALIASES } from '../curriculum/structure';
 import {
   applyAttempt,
   drawExam,
@@ -10,7 +11,9 @@ import {
   finalUnlocked,
   LEVEL_EXAM_SIZE,
   levelExamUnlocked,
+  migrateExamStore,
   parseExams,
+  poolOf,
   scoreExam,
   verificationCode,
   type ExamQuestion,
@@ -105,4 +108,46 @@ test('parseExams migrates bare maps, versioned stores and drops junk', () => {
   const v1 = parseExams(JSON.stringify({ version: 1, exams: { l2: { attempts: 2, best: 150, bestCorrect: 1, bestTotal: 2, bestDate: '2026-01-01', passed: false } } }));
   assert.equal(v1.l2.best, 100);
   assert.equal(v1.l2.attempts, 2);
+});
+
+test('8 levels, no l9/l10; level pools only hold that level lessons', () => {
+  assert.equal(CURRICULUM.length, 8);
+  assert.deepEqual(CURRICULUM.map((l) => l.id), COURSE_PLAN.map((l) => l.id));
+  for (const id of Object.keys(LEVEL_ALIASES)) assert.ok(!CURRICULUM.some((l) => l.id === id));
+  for (const lvl of CURRICULUM) {
+    const own = new Set(lvl.lessons.map((l) => l.id));
+    const pool = poolOf(lvl);
+    assert.ok(pool.length >= LEVEL_EXAM_SIZE, `${lvl.id} pool ${pool.length}`);
+    for (const x of pool) assert.ok(own.has(x.lessonId));
+    const texts = pool.map((x) => x.question.q.trim().toLowerCase());
+    assert.equal(new Set(texts).size, texts.length);
+  }
+});
+
+test('final exam: no duplicate question text, even with duplicated pools, and balanced per level', () => {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const a = drawFinalExam(CURRICULUM, attempt);
+    const texts = a.map((x) => x.question.q.trim().toLowerCase());
+    assert.equal(new Set(texts).size, texts.length);
+  }
+  const dup = [CURRICULUM[0], { ...CURRICULUM[0], id: 'copy' }];
+  const d = drawFinalExam(dup, 0, 20);
+  assert.equal(new Set(d.map((x) => x.question.q)).size, d.length);
+  const lessonToLevel = new Map(CURRICULUM.flatMap((l) => l.lessons.map((x) => [x.id, l.id] as const)));
+  const per = new Map<string, number>();
+  for (const x of drawFinalExam(CURRICULUM, 1)) per.set(lessonToLevel.get(x.lessonId)!, (per.get(lessonToLevel.get(x.lessonId)!) ?? 0) + 1);
+  for (const n of per.values()) assert.equal(n, FINAL_EXAM_SIZE / CURRICULUM.length);
+});
+
+test('l9/l10 exam results are dropped, never credited to l7; idempotent', () => {
+  const rec = (best: number, attempts: number, passed: boolean) => ({ attempts, best, bestCorrect: 1, bestTotal: 2, bestDate: '2026-01-01', passed });
+  const old = { l9: rec(90, 2, true), l10: rec(50, 1, false), l7: rec(60, 3, false), l1: rec(70, 1, false) };
+  const m = migrateExamStore(old);
+  assert.deepEqual(Object.keys(m).sort(), ['l1', 'l7']);
+  assert.equal(m.l7.best, 60);
+  assert.equal(m.l7.attempts, 3);
+  assert.equal(m.l7.passed, false);
+  assert.deepEqual(migrateExamStore(m), m);
+  const parsed = parseExams(JSON.stringify({ version: 1, exams: { l10: { best: 85 } } }));
+  assert.deepEqual(Object.keys(parsed), []);
 });

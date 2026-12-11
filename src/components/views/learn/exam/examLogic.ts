@@ -1,4 +1,5 @@
 /** End-of-level exam logic: deterministic drawing, scoring, unlock rule, storage, verification code. Pure + guarded localStorage. */
+import { LEVEL_ALIASES } from '../curriculum/structure';
 import type { Level, QuizQuestion } from '../curriculum/types';
 
 const EXAMS_KEY = 'ctap.exams.v1';
@@ -43,7 +44,20 @@ export function shuffled<T>(items: readonly T[], seed: number): T[] {
   return out;
 }
 
-const poolOf = (level: Level): ExamQuestion[] => level.lessons.flatMap((ls) => ls.quiz.map((question) => ({ lessonId: ls.id, question })));
+const qKey = (q: QuizQuestion) => q.q.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** Level pool: every quiz item of the level's (merged) lessons, deduped by question text. */
+export function poolOf(level: Level): ExamQuestion[] {
+  const seen = new Set<string>();
+  return level.lessons
+    .flatMap((ls) => ls.quiz.map((question) => ({ lessonId: ls.id, question })))
+    .filter((x) => {
+      const k = qKey(x.question);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+}
 
 /** Draws `size` questions (all if fewer) from one level's lesson quizzes, shuffled by seed(examId, attempt). */
 export function drawExam(level: Level, attempt: number, size = LEVEL_EXAM_SIZE): ExamQuestion[] {
@@ -56,13 +70,17 @@ export function drawFinalExam(levels: Level[], attempt: number, size = FINAL_EXA
   const seed = seedFrom(FINAL_ID, attempt);
   const pools = levels.map((l, i) => shuffled(poolOf(l), seed + i));
   const picked: ExamQuestion[] = [];
+  const used = new Set<string>();
   for (let round = 0; picked.length < size; round++) {
     let added = false;
     for (const p of pools) {
       if (picked.length >= size) break;
       if (round < p.length) {
-        picked.push(p[round]);
         added = true;
+        const k = qKey(p[round].question);
+        if (used.has(k)) continue;
+        used.add(k);
+        picked.push(p[round]);
       }
     }
     if (!added) break;
@@ -127,7 +145,19 @@ export function applyAttempt(store: ExamStore, examId: string, score: ExamScore,
   return { ...store, [examId]: rec };
 }
 
-/** Accepts `{version:1, exams}` or a bare map; drops invalid entries, clamps numbers. */
+/** Folds records of removed levels (l9/l10 -> l7) into the surviving level: attempts add up, best record wins. Idempotent. */
+export function migrateExamStore(store: ExamStore): ExamStore {
+  // Exams for removed levels (l9/l10) no longer exist and their questions differ from the level they
+  // were folded into, so their scores must not count as a pass (or a best score) for that level: drop them.
+  const out: ExamStore = {};
+  for (const [id, rec] of Object.entries(store)) {
+    if (LEVEL_ALIASES[id]) continue;
+    out[id] = rec;
+  }
+  return out;
+}
+
+/** Accepts `{version:1, exams}` or a bare map; drops invalid entries, clamps numbers, migrates removed level ids. */
 export function parseExams(raw: string | null): ExamStore {
   if (!raw) return {};
   try {
@@ -151,7 +181,7 @@ export function parseExams(raw: string | null): ExamStore {
         passed: typeof r.passed === 'boolean' ? r.passed : best >= EXAM_PASS_PCT,
       };
     }
-    return out;
+    return migrateExamStore(out);
   } catch {
     return {};
   }
