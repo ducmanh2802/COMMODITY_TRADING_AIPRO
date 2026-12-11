@@ -7,7 +7,6 @@ const symbolRoot = (id: string) => id.slice(id.lastIndexOf(':') + 1);
 import { AlertTriangle, CheckCircle2, Info, NotebookPen, RefreshCw } from 'lucide-react';
 import { chartToPendingContext, setPendingNoteContext } from '../journal/researchNotes';
 import {
-  ApiError,
   fetchCandles,
   fetchDatasets,
   formatStoredTimestamp,
@@ -27,6 +26,8 @@ import {
 } from '../../../shared/analytics';
 import type { MarketCandle } from '../../../shared/types/market';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
+import { HistorySeedNote } from '../../common/HistorySeedNote';
+import { useHistorySeedDone } from '../../../hooks/useHistorySeed';
 import { SessionHistoryTable } from '../../common/SessionHistoryTable';
 import { SourceChip } from '../../common/SourceChip';
 import { fmtDate, fmtFixed, fmtInt, useI18n } from '../../../i18n';
@@ -149,6 +150,7 @@ export function ChartsView() {
   const [profileTfs, setProfileTfs] = useState<CommodityProfileDossier['timeframes'] | null>(null);
   const [settings, setSettings] = useState<IndicatorSettings>(DEFAULT_SETTINGS);
   const [reloadKey, setReloadKey] = useState(0);
+  useHistorySeedDone(() => setReloadKey((k) => k + 1));
   const [pendingOverlay, setPendingOverlay] = useState<PendingChartOverlay | null>(() => peekPendingChartOverlays());
 
   useEffect(() => {
@@ -780,6 +782,7 @@ export function ChartsView() {
               <p className="text-xs text-[var(--text)]/55">{t('common.loading')}</p>
             ) : (
               <>
+                <HistorySeedNote symbol={symbolRoot(instrumentId || selectedSymbol)} />
                 <DataStatusBadge status="UNAVAILABLE" />
                 <p className="text-sm text-[var(--text-strong)]">{t('chart.noCandles')}</p>
                 <p className="text-xs text-[var(--text)]/55 max-w-md">

@@ -1,4 +1,6 @@
 import { ErrorNote } from '../../common/ErrorNote';
+import { HistorySeedNote } from '../../common/HistorySeedNote';
+import { useHistorySeedDone } from '../../../hooks/useHistorySeed';
 import { useCallback, useEffect, useState } from 'react';
 import { Layers, ListChecks, RefreshCw } from 'lucide-react';
 import { useTerminal } from '../../../contexts/TerminalContext';
@@ -55,6 +57,8 @@ export function BriefView({ embedded = false }: { embedded?: boolean } = {}) {
     void load(selectedSymbol, ctrl.signal);
     return () => ctrl.abort();
   }, [selectedSymbol, load]);
+
+  useHistorySeedDone(() => void load(selectedSymbol));
 
   const inst = instruments.find((i) => i.exchangeSymbol === selectedSymbol);
   const decimals = decimalsForTick(inst?.specification.minimumTickSize);
@@ -182,6 +186,7 @@ export function BriefView({ embedded = false }: { embedded?: boolean } = {}) {
               {' · '}
               {t('brief.generatedAt', { v: fmtDateTime(brief.generatedAt) })}
             </p>
+            {brief.history.bars === 0 && <HistorySeedNote symbol={selectedSymbol} />}
           </Card>
 
           <details className="mt-2">

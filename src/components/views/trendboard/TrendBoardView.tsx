@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Minus, RefreshCw } from 'lucide-react';
+import { HistorySeedNote } from '../../common/HistorySeedNote';
+import { useHistorySeedDone } from '../../../hooks/useHistorySeed';
 import type { TrendBoardResponse, TrendBoardRow, TrendLabel, TrendRuleDirection } from '../../../shared/types/analysis';
 import { trendReasonKey } from '../../../shared/utils/trendReason';
 import { explainTrendRow, SMALL_EDGE_PP } from '../../../shared/utils/trendExplain';
@@ -208,6 +210,7 @@ export function TrendBoardView() {
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'score', dir: -1 });
   const [openSym, setOpenSym] = useState<string | null>(null);
+  useHistorySeedDone(() => setReq((r) => ({ n: r.n + 1, force: false })));
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -334,6 +337,7 @@ export function TrendBoardView() {
           {filter === 'all' && noData.length > 0 && (
             <div className="space-y-2" data-testid="tbd-nodata">
               <h3 className="text-xs font-semibold text-[var(--text-strong)]">{t('tbd.noData.section', { n: noData.length })}</h3>
+              <HistorySeedNote />
               <p className="text-xs text-[var(--muted)]">{t('tbd.noData.hint')}</p>
               <ul className="space-y-2">
                 {noData.map((r) => (
