@@ -16,5 +16,5 @@ const LAND_PATH = (() => {
 })();
 
 export default function LandLayer() {
-  return <path d={LAND_PATH} fill="var(--surface-2)" stroke="var(--border)" strokeWidth={1} strokeLinejoin="round" />;
+  return <path aria-hidden="true" d={LAND_PATH} fill="var(--surface-2)" stroke="var(--border)" strokeWidth={1} strokeLinejoin="round" />;
 }
