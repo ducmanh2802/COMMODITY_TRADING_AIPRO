@@ -11,6 +11,7 @@ export function PersistentOnly({ children, compact = false }: { children: ReactN
   return (
     <p
       role="note"
+      data-testid="persist-only-note"
       className={`flex items-start gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--muted)] ${compact ? 'px-3 py-2' : 'p-4'}`}
     >
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--warning)]" aria-hidden="true" />
