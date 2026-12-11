@@ -1,6 +1,6 @@
 // Service worker: offline shell for learning. Market data (/api/*) is NEVER cached: always network.
-const VERSION = 'ctap-v3';
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.svg', '/icons/icon-512.svg'];
+const VERSION = 'ctap-v4';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.svg', '/icons/icon-512.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 function isCacheableStatic(pathname) {
   return pathname.startsWith('/assets/') || pathname.startsWith('/fonts/') || pathname.startsWith('/icons/');
@@ -103,7 +103,7 @@ self.addEventListener('push', function(event) {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: body,
-      icon: '/icons/icon-192.svg',
+      icon: '/icons/icon-192.png',
       data: { url: safePath(data.url) },
     })
   );
