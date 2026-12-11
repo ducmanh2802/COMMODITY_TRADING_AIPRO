@@ -5,7 +5,6 @@
  */
 import { ColorType, CrosshairMode, LineStyle, type DeepPartial, type ChartOptions } from 'lightweight-charts';
 import { cssVar } from './chartColors';
-import { LINE_WIDTH } from './chartScale';
 
 export * from './chartScale';
 

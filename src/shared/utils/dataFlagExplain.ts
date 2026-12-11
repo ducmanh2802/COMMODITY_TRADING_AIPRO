@@ -11,7 +11,6 @@ export const CONSISTENCY_FLAG_IDS = ['ROLL_MISMATCH'] as const;
 export const EXTRA_FLAG_IDS = ['BENCHMARK', 'MONTHLY_AVERAGE', 'SPOT_VS_FUTURES', 'NOT_ROLL_ADJUSTED', 'DELAY'] as const;
 
 export type FlagGroup = 'status' | 'source' | 'consistency' | 'extra';
-export type DataFlagId = (typeof DATA_STATUS_IDS)[number] | (typeof SOURCE_QUALITY_IDS)[number] | (typeof CONSISTENCY_FLAG_IDS)[number] | (typeof EXTRA_FLAG_IDS)[number];
 
 export interface FlagExplainItem {
   group: FlagGroup;

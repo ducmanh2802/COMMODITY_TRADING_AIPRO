@@ -5,12 +5,10 @@
  * is picked up quickly. Concurrent callers share one in-flight request. Fetch, env and clock are
  * injectable so tests never touch the network.
  */
-import type { MacroDatapoint } from '../../../src/shared/types/macro.ts';
 import {
   FX_PAIRS,
   type FxPairId,
   buildFredFxDatapoint,
-  ecbPairFor,
   fetchEcbDaily,
   fetchEcbHistorical,
   fetchFredFxCsv,
@@ -114,7 +112,6 @@ export class FxService {
 
     for (const pairDef of FX_PAIRS) {
       const pair = pairDef.id;
-      const ecbInfo = ecbPairFor(pair);
 
       if (pair === 'EURUSD') {
         // Direct from ECB: EUR/USD

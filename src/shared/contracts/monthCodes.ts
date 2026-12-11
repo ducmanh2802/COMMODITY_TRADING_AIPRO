@@ -20,8 +20,6 @@
 export const MONTH_CODES = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z'] as const;
 export type MonthCode = (typeof MONTH_CODES)[number];
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 function isMonthCode(value: string): value is MonthCode {
   return (MONTH_CODES as readonly string[]).includes(value);
 }

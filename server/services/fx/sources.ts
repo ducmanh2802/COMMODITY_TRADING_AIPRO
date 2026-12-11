@@ -9,12 +9,11 @@
  * Every function fails closed: on any HTTP/shape/validation problem it returns status UNAVAILABLE or
  * INVALID with value null and a reason — it never substitutes a default or a previous number.
  */
-import type { DataQualityStatus } from '../../../src/shared/types/market.ts';
 import type {
   MacroDatapoint,
   MacroDatapointId,
 } from '../../../src/shared/types/macro.ts';
-import { DAY_MS, errMessage, isIsoDate, TIMEOUT_MS, unavailable, type FetchLike } from '../../macro/sources.ts';
+import { DAY_MS, isIsoDate, TIMEOUT_MS, unavailable, type FetchLike } from '../../macro/sources.ts';
 
 export type { FetchLike };
 export const ECB_DAILY_XML_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';

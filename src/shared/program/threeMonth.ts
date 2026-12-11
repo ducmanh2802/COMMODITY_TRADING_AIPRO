@@ -108,8 +108,6 @@ export interface ProgramState {
   manual: Record<string, boolean>;
 }
 
-export const EMPTY_PROGRAM: ProgramState = { startDate: null, manual: {} };
-
 export function isValidDate(s: unknown): s is string {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const [y, m, d] = s.split('-').map(Number);

@@ -1,5 +1,5 @@
 import type { InstrumentDefinition, ProductCategory, ExchangeCode } from '../../src/shared/types/instrument.ts';
-import type { MarketScope, ProviderHealth } from '../../src/shared/types/market.ts';
+import type { MarketScope } from '../../src/shared/types/market.ts';
 
 export interface InstrumentFilter {
   category?: ProductCategory;
