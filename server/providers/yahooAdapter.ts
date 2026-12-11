@@ -22,6 +22,7 @@ import type {
   ProviderId,
 } from '../../src/shared/types/market.ts';
 import { evaluateDataFreshness } from '../../src/shared/utils/time.ts';
+import { cbotOpenMsBetween, cbotSessionState } from '../lib/cbotSession.ts';
 import { createUnavailableQuote, validateCandleSeries } from '../../src/shared/utils/validation.ts';
 import { sanitizeExternalText } from '../services/fundamentalService.ts';
 import { resampleCandles } from '../services/csvImporter.ts';
@@ -40,12 +41,22 @@ const YAHOO_CROSSCHECK_MAX_DEVIATION = 0.02;
 export const YAHOO_USER_AGENT = 'Mozilla/5.0 (compatible; market-data-client/1.0)';
 /** Margin added on top of the exchange delay before a quote is considered STALE. */
 const YAHOO_DELAY_MARGIN_MINUTES = 15;
+/**
+ * CBOT grains: the quote timestamp is the last 1m TRADE bar, and overnight/thin sessions often go 15-25 min
+ * without a trade, on top of the ~10 min exchange delay. Age is therefore counted in OPEN-session minutes only
+ * (break 07:45-08:30 CT, nights, weekends, holidays excluded) against delay + 30 min.
+ */
+const CBOT_GRAIN_FRESHNESS = { sessionCalendar: 'CBOT_GRAINS', staleMarginMinutes: 30 } as const;
 
 /** Yahoo `meta.currency`: USX = US cents, USD = US dollars. */
 type YahooCurrency = 'USX' | 'USD';
 
 export interface YahooSymbolMapping {
   yahooSymbol: string;
+  /** When set, freshness counts only exchange-open minutes (see cbotSession.ts). */
+  sessionCalendar?: 'CBOT_GRAINS';
+  /** Overrides YAHOO_DELAY_MARGIN_MINUTES (tolerated gap beyond the exchange delay). */
+  staleMarginMinutes?: number;
   /** Yahoo meta.exchangeName recorded at verification. */
   expectedExchangeName: string;
   /** Yahoo meta.fullExchangeName recorded at verification (informational). */
@@ -75,12 +86,12 @@ export interface YahooSymbolMapping {
  * every entry returned HTTP 200, instrumentType FUTURE and the exchange/currency below.
  */
 export const YAHOO_SYMBOL_MAP: Readonly<Record<string, YahooSymbolMapping>> = {
-  ZC: { yahooSymbol: 'ZC=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10 },
-  ZS: { yahooSymbol: 'ZS=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10 },
-  ZM: { yahooSymbol: 'ZM=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USD', delayMinutes: 10 },
-  ZL: { yahooSymbol: 'ZL=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10 },
-  ZW: { yahooSymbol: 'ZW=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10 },
-  ZR: { yahooSymbol: 'ZR=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USD', delayMinutes: 10 },
+  ZC: { yahooSymbol: 'ZC=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10, ...CBOT_GRAIN_FRESHNESS },
+  ZS: { yahooSymbol: 'ZS=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10, ...CBOT_GRAIN_FRESHNESS },
+  ZM: { yahooSymbol: 'ZM=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USD', delayMinutes: 10, ...CBOT_GRAIN_FRESHNESS },
+  ZL: { yahooSymbol: 'ZL=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10, ...CBOT_GRAIN_FRESHNESS },
+  ZW: { yahooSymbol: 'ZW=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USX', delayMinutes: 10, ...CBOT_GRAIN_FRESHNESS },
+  ZR: { yahooSymbol: 'ZR=F', expectedExchangeName: 'CBT', fullExchangeName: 'CBOT', expectedCurrency: 'USD', delayMinutes: 10, ...CBOT_GRAIN_FRESHNESS },
   KC: { yahooSymbol: 'KC=F', expectedExchangeName: 'NYB', fullExchangeName: 'ICE Futures', expectedCurrency: 'USX', delayMinutes: 30, settlementClose: true },
   SB: { yahooSymbol: 'SB=F', expectedExchangeName: 'NYB', fullExchangeName: 'ICE Futures', expectedCurrency: 'USX', delayMinutes: 30, settlementClose: true },
   CC: { yahooSymbol: 'CC=F', expectedExchangeName: 'NYB', fullExchangeName: 'ICE Futures', expectedCurrency: 'USD', delayMinutes: 30, settlementClose: true },
@@ -173,11 +184,23 @@ export function classifyYahooFreshness(
   marketTimestampIso: string | null,
   delayMinutes: number,
   nowMs: number = Date.now(),
-  tradingPeriod?: { start?: number; end?: number } | null
+  tradingPeriod?: { start?: number; end?: number } | null,
+  opts: { sessionCalendar?: 'CBOT_GRAINS'; staleMarginMinutes?: number } = {}
 ): DataQualityStatus {
+  const thresholdMs = (delayMinutes + (opts.staleMarginMinutes ?? YAHOO_DELAY_MARGIN_MINUTES)) * 60_000;
+  if (opts.sessionCalendar === 'CBOT_GRAINS') {
+    // Validate (missing/invalid/future timestamp) with an unbounded window, then judge age in open-session time.
+    const basic = evaluateDataFreshness(marketTimestampIso, nowMs, { currentMaxAgeMs: Number.NEGATIVE_INFINITY, delayedMaxAgeMs: Number.POSITIVE_INFINITY });
+    if (basic !== 'DELAYED') return basic === 'CURRENT' ? 'DELAYED' : basic;
+    const tsMs = Date.parse(marketTimestampIso as string);
+    const openMs = cbotOpenMsBetween(tsMs, nowMs);
+    if (openMs === null || openMs > thresholdMs) return 'STALE'; // genuinely behind: too many open minutes without a tick
+    // Within tolerance. While the market is closed/on break this is the session's last price, not a live tick.
+    return cbotSessionState(nowMs) === 'OPEN' ? 'DELAYED' : 'HISTORICAL';
+  }
   const status = evaluateDataFreshness(marketTimestampIso, nowMs, {
     currentMaxAgeMs: Number.NEGATIVE_INFINITY, // a delayed unofficial source is never CURRENT
-    delayedMaxAgeMs: (delayMinutes + YAHOO_DELAY_MARGIN_MINUTES) * 60_000,
+    delayedMaxAgeMs: thresholdMs,
   });
   if (status === 'CURRENT') return 'DELAYED'; // defensive: cannot happen with -Infinity
   if (status === 'DELAYED' && tradingPeriod && typeof tradingPeriod.start === 'number' && typeof tradingPeriod.end === 'number') {
@@ -963,7 +986,8 @@ export class YahooFinanceAdapter implements MarketDataProvider {
       quote.timestamp,
       mapping.delayMinutes,
       this.now(),
-      tp && tp.start !== null && tp.end !== null ? { start: tp.start, end: tp.end } : null
+      tp && tp.start !== null && tp.end !== null ? { start: tp.start, end: tp.end } : null,
+      { sessionCalendar: mapping.sessionCalendar, staleMarginMinutes: mapping.staleMarginMinutes }
     );
   }
 

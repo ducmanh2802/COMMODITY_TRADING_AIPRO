@@ -166,8 +166,8 @@ test('real ZC=F fixture: price in cents/bushel with market timestamp, DELAYED â†
     assert.equal(h.calls.length, 1, 'served from cache');
     assert.equal(cached.status, 'DELAYED');
 
-    // Beyond delay (10 min) + margin (15 min): same market timestamp is now STALE.
-    h.clock.t = FIXTURE_MARKET_TIME_MS + 26 * MIN;
+    // Beyond delay (10 min) + CBOT grain margin (30 min), in session: same market timestamp is now STALE.
+    h.clock.t = FIXTURE_MARKET_TIME_MS + 41 * MIN;
     const later = await adapter.getQuote('ZC');
     assert.equal(h.calls.length, 2, 'cache expired â†’ refetched');
     assert.equal(later.status, 'STALE');
@@ -483,7 +483,7 @@ test('quotes are stale-while-revalidate: slow Yahoo never blocks, one refresh pe
     // TTL expired and the market timestamp is now beyond delay + margin: the cached price is returned
     // immediately, re-labelled STALE (not DELAYED), while a refresh runs in the background.
     gate = new Promise<void>((r) => (release = r));
-    h.clock.t = FIXTURE_MARKET_TIME_MS + 40 * MIN;
+    h.clock.t = FIXTURE_MARKET_TIME_MS + 45 * MIN;
     const stale = await registry.getQuoteForInstrument(zc);
     assert.equal(stale.status, 'STALE');
     assert.equal(stale.price, 448.75);
