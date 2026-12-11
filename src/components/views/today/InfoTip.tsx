@@ -20,7 +20,7 @@ export function InfoTip({ text }: { text: string }) {
       >
         <Info className="h-4 w-4" aria-hidden="true" />
       </summary>
-      <p className="absolute left-0 top-7 z-20 w-64 max-w-[80vw] rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2.5 text-xs leading-snug text-[var(--text)] shadow-lg">
+      <p className="absolute left-0 top-7 z-20 w-64 max-w-[80vw] max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto max-sm:max-w-none rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2.5 text-xs leading-snug text-[var(--text)] shadow-lg">
         {text}
       </p>
     </details>
