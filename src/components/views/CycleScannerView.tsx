@@ -1,6 +1,6 @@
 import { toUserError, type UserError } from '../common/friendlyError';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, ChevronRight, Filter, Info, Radar } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Filter, Radar } from 'lucide-react';
 import { useTerminal } from '../../contexts/TerminalContext';
 import { useT } from '../../i18n';
 import { COMMODITY_GROUP_LABELS_VI, getCommodityVisual } from '../../shared/data/commodityVisuals';

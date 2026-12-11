@@ -38,7 +38,6 @@ function DatapointTile({ d }: { d: MacroDatapoint }) {
   const has = d.value !== null;
   const prev = d.previousValue ?? null;
   const change = has && prev !== null ? (d.value as number) - prev : null;
-  const toneCls = change === null || change === 0 ? 'text-[var(--muted)]' : change > 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]';
   return (
     <div className="p-3 space-y-1.5 text-xs min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-2">

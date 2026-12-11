@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react';
-import type { DataQualityStatus } from '../../shared/types/market';
-import { DataStatusBadge } from '../common/DataStatusBadge';
 
 interface BadgeProps {
   tone?: 'neutral' | 'accent' | 'positive' | 'negative' | 'warning';
@@ -27,14 +25,4 @@ export function Badge({ tone = 'neutral', children, title, className = '' }: Bad
       {children}
     </span>
   );
-}
-
-/** Data-quality status: thin wrapper over DataStatusBadge (same meaning, labels and tooltips). */
-export function StatusBadge(props: {
-  status: DataQualityStatus;
-  sourceQuality?: string;
-  delayMinutes?: number | null;
-  compact?: boolean;
-}) {
-  return <DataStatusBadge {...props} />;
 }

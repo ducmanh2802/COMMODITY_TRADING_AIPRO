@@ -114,7 +114,6 @@ export function MarketWatchView() {
   const trendByInstId = useMemo(() => {
     const map = new Map<string, ReturnType<typeof resolveInstrumentTrend>>();
     for (const inst of baseFiltered) {
-      const quote = quotesBySymbol[inst.exchangeSymbol];
       const cycleSummary = summaryById.get(inst.id);
       const scorecard = scorecardById.get(inst.id) ?? scorecardById.get(inst.exchangeSymbol);
       map.set(

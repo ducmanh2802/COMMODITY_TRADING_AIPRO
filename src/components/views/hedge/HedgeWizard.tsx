@@ -9,8 +9,6 @@ import {
 } from './hedgeMath';
 import { SectionHeader } from '../../ui/SectionHeader';
 import { Card } from '../../ui/Card';
-import { Badge } from '../../ui/Badge';
-import { RangeBar } from '../../ui/viz/RangeBar';
 import { ChartLegend } from '../../ui/viz/ChartLegend';
 
 /** One-line subtitle + (i) button revealing the full text (popover pattern copied from InstrumentOverview ContextCard). */

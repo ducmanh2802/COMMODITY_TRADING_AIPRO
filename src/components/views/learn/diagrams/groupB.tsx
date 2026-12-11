@@ -44,8 +44,6 @@ const Ar = ({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number
   <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--muted)" strokeWidth={1.5} markerEnd="url(#bm-arr)" />
 );
 
-const pts = (arr: number[], x0: number, dx: number, y0: number, k: number) => arr.map((v, i) => `${x0 + i * dx},${y0 - v * k}`).join(' ');
-
 /* ---------- Level 4 ---------- */
 
 function FundBalance() {

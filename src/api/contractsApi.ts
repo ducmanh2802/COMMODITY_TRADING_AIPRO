@@ -5,7 +5,6 @@
  */
 import type { ChainContract } from '../shared/contracts/chain';
 import type { CalendarVerification } from '../shared/contracts/calendarSpecs';
-import type { InstrumentDefinition } from '../shared/types/instrument';
 import type { MarketCandle } from '../shared/types/market';
 
 export class ApiError extends Error {

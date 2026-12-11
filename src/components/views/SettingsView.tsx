@@ -7,7 +7,6 @@ import { useT } from '../../i18n';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { ThemeSwitch } from '../common/ThemeSwitch';
 import { ReadabilitySwitch } from '../common/ReadabilitySwitch';
-import { useUiMode } from '../../contexts/UiModeContext';
 import { BackupCard } from './BackupCard';
 import { friendlyMessage } from '../common/friendlyError';
 import { ErrorNote } from '../common/ErrorNote';
@@ -24,7 +23,6 @@ export function SettingsView() {
     saveSettings,
   } = useAuth();
   const t = useT();
-  const { mode: uiMode } = useUiMode();
 
   const [accountEquity, setAccountEquity] = useState(String(settings.accountEquity));
   const [accountCurrency, setAccountCurrency] = useState<AccountCurrency>(settings.accountCurrency);

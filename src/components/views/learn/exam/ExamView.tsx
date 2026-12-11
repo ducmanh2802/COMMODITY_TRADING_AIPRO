@@ -22,7 +22,6 @@ import {
 
 export type ExamTarget = { kind: 'level'; levelId: string } | { kind: 'final' };
 
-const btnCls = 'text-xs px-3 py-1.5 rounded-md border border-[var(--border)] hover:border-[var(--accent)]';
 const primaryCls = 'text-xs px-3 py-1.5 rounded-md bg-[var(--accent)] text-white disabled:opacity-50';
 
 export const today = () => {

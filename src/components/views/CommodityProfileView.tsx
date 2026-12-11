@@ -1,7 +1,7 @@
 import { ErrorNote } from '../common/ErrorNote';
 import { toUserError, type UserError } from '../common/friendlyError';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { chartPalette, useThemeKey, withAlpha } from '../../shared/theme/chartColors';
+import { chartPalette, useThemeKey } from '../../shared/theme/chartColors';
 import {
   ArrowLeft,
   BellRing,

@@ -491,7 +491,6 @@ function ExchangePerformance() {
 
 /** "Thị trường quốc tế": exchange clock, global macro backdrop, performance by exchange. */
 export function WorldMarketsPanel() {
-  const { t } = useI18n();
   return (
     <div className="space-y-8">
       <ExchangeClock />

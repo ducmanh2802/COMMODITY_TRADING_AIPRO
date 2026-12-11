@@ -1,4 +1,4 @@
-import type { ForwardStats, RangeBand, TrendExpectedRange, TrendKeyLevels, TrendRuleDirection, TrendRuleId } from '../../../shared/types/analysis';
+import type { ForwardStats, RangeBand, TrendExpectedRange, TrendKeyLevels, TrendRuleId } from '../../../shared/types/analysis';
 import type { LineSpec } from '../charts/CandleChart';
 
 /** Lesson ids (real, from the curriculum) linked from the explanation blocks. */
@@ -60,10 +60,6 @@ export function ruleValueText(id: TrendRuleId, value: number | null): string | n
     case 'DONCHIAN_20':
       return `${(value * 100).toFixed(0)}%`;
   }
-}
-
-export function directionTone(d: TrendRuleDirection): 'up' | 'down' | 'flat' | 'na' {
-  return d;
 }
 
 /** One horizontal P10..P90 bar on a shared axis, as percentages of the track width. */

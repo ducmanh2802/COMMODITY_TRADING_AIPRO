@@ -71,7 +71,6 @@ function Bar({ value, max, tone, label, sub }: { value: number; max: number; ton
 
 const svgText = { fontSize: 11, fill: 'var(--text)' } as const;
 const svgMuted = { fontSize: 11, fill: 'var(--muted)' } as const;
-const svgStrong = { fontSize: 12, fill: 'var(--text-strong)', fontWeight: 600 } as const;
 
 /* ───────────── l5-who-profits ───────────── */
 

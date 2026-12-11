@@ -2,7 +2,7 @@ import { ErrorNote } from '../../common/ErrorNote';
 import { toUserError, type UserError } from '../../common/friendlyError';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { fmtDate, fmtFixed, tr, useI18n, useT } from '../../../i18n';
+import { fmtDate, fmtFixed, useI18n, useT } from '../../../i18n';
 import { safeReadJson } from '../../../shared/utils/http';
 import { Card } from '../../ui/Card';
 import { Sparkline } from '../../ui/viz/Sparkline';
