@@ -1,6 +1,7 @@
 import { onTablistKeyDown, tablistRef } from '../../../shared/hooks/tablistKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TrapDialog } from '../../common/TrapDialog';
+import { lazyWithRetry } from '../../common/lazyWithRetry';
 import { AlertTriangle, GraduationCap, LogIn } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useTerminal } from '../../../contexts/TerminalContext';
@@ -57,9 +58,9 @@ import { coolOffNow } from './coolOffPrefs';
 import { OrderCalculator } from '../learn/OrderCalculator';
 import { fetchJsonWithRetry } from '../../../shared/utils/http';
 import { PlanBadge, PreTradeChecklist } from './PreTradeChecklist';
-import { ReplayView } from '../replay/ReplayView';
+const ReplayView = lazyWithRetry(() => import('../replay/ReplayView'), (m) => m.ReplayView, undefined, 'ReplayView');
 import { useServerCapabilities } from '../../../hooks/useServerCapabilities';
-import { ContestView } from '../contest/ContestView';
+const ContestView = lazyWithRetry(() => import('../contest/ContestView'), (m) => m.ContestView, undefined, 'ContestView');
 import {
   DEFAULT_RISK_LIMIT_PCT,
   EMPTY_ANSWERS,
