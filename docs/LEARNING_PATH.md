@@ -6,28 +6,34 @@
 
 Mỗi bài có: mục tiêu, nội dung ngắn, ví dụ số (tính bằng `learnMath`) hoặc ví dụ chữ, hộp "Ghi nhớ", 3–5 câu trắc nghiệm có giải thích, nguồn (cmegroup.com, theice.com, mxv.com.vn, cftc.gov, usda.gov, eia.gov), liên kết sang module của ứng dụng.
 
-## Cấp 1 — Nền tảng (7 bài)
-1. Hàng hoá là gì · 2. Giao ngay, forward, futures · 3. Đặc tả hợp đồng: khối lượng, tick, tháng đáo hạn, mã tháng F G H J K M N Q U V X Z · 4. Ký quỹ ban đầu/duy trì và đòn bẩy · 5. Lãi lỗ tính thế nào · 6. Đáo hạn, roll, FND/LTD · 7. Nhà phòng hộ và nhà đầu cơ.
+## Cấu trúc: 8 cấp, 58 bài
 
-## Cấp 2 — Thị trường Việt Nam (8 bài)
-1. MXV là gì · 2. Thành viên môi giới · 3. Giờ giao dịch liên thông · 4. Quy đổi USD/VND và phí · 5. Quy trình mở tài khoản · 6. Pháp lý (NĐ 158/2020 là về chứng khoán phái sinh; NĐ 302/2026/NĐ-CP, hiệu lực 15/09/2026, chấm dứt hiệu lực NĐ 158/2006 và 51/2018 theo Điều 40 — đối chiếu LuatVietnam 20/11/2026; bản gốc chinhphu.vn chưa đối chiếu) · 7. Giới hạn biên độ và trượt giá (`l2-limits-slippage`) · 8. Margin call (`l2-margin-call`, có mô phỏng `margin-sim`).
+Kế hoạch khoá học nằm ở `COURSE_PLAN` trong `src/components/views/learn/curriculum/structure.ts`. Các bài trùng nội dung được gộp: nội dung bài phụ hiện thành mục **"Kiến thức chuyên sâu"** (thu gọn được) trong bài chính. ID bài/cấp cũ vẫn dùng được qua `LESSON_ALIASES` và `LEVEL_ALIASES` (`l9`, `l10` → `l7`), tiến độ đã lưu được chuyển sang ID mới.
 
-## Cấp 3 — Từng nhóm hàng (8 bài)
-Ngô và lúa mì · Đậu tương, khô đậu, dầu đậu · Cà phê arabica/robusta · Đường, ca cao, bông, cao su · Vàng, bạc, bạch kim · Đồng và quặng sắt · Dầu WTI/Brent · Khí tự nhiên. Mỗi bài: cung–cầu, mùa vụ, báo cáo (WASDE, EIA, COT), liên hệ Việt Nam, bảng đặc tả từ Instrument Master.
+| Cấp | Tên | Số bài |
+|---|---|---|
+| 1 | Nền tảng | 7 |
+| 2 | Thị trường Việt Nam (MXV) | 9 |
+| 3 | Từng nhóm hàng | 6 |
+| 4 | Phân tích | 10 |
+| 5 | Đọc biểu đồ: Lý thuyết Dow, Price Action, Khối lượng | 4 |
+| 6 | Quản trị rủi ro, phòng hộ và tâm lý | 8 |
+| 7 | Quy trình phân tích một mã trong ứng dụng | 4 |
+| 8 | Trading thực hành | 10 |
 
-## Cấp 4 — Phân tích (13 bài)
-Bài mới: báo cáo USDA (`l4-usda-reports`), EIA hàng tuần (`l4-eia-weekly`), DXY và Fed (`l4-dxy-fed`), FX/VND và lãi lỗ (`l4-fx-vnd-pnl`), spread lịch (`l4-calendar-spread`), spread liên thị trường (`l4-inter-spreads`), COT và vị thế (`l4-cot-positioning`). Cơ bản · Kỹ thuật (MA, RSI, ATR, khối lượng) · Cấu trúc kỳ hạn contango/backwardation · COT · Mùa vụ · Tương quan. Mỗi bài liên kết sang Biểu đồ, Cấu trúc kỳ hạn, Báo cáo COT, Đánh giá các mã, Phân tích chi tiết.
+Nội dung chính từng cấp:
+1. **Nền tảng**: hàng hoá, giao ngay/futures, đặc tả hợp đồng, ký quỹ, lãi lỗ, đáo hạn và roll, nhà phòng hộ và đầu cơ.
+2. **Thị trường Việt Nam (MXV)**: MXV và môi giới, giờ giao dịch, USD/VND và phí, mở tài khoản, pháp lý (NĐ 302/2026/NĐ-CP, hiệu lực 15/09/2026, chấm dứt hiệu lực NĐ 158/2006 và 51/2018 theo Điều 40 — đối chiếu LuatVietnam 20/11/2026; bản gốc chinhphu.vn chưa đối chiếu), biên độ và trượt giá, margin call, nguồn dữ liệu, hợp đồng liên tục và roll.
+3. **Từng nhóm hàng**: ngô/lúa mì, đậu tương, cà phê, mềm (đường, ca cao, bông, cao su), kim loại, năng lượng.
+4. **Phân tích**: cơ bản, báo cáo USDA, EIA hàng tuần, DXY và Fed, FX/VND, kỹ thuật, cấu trúc kỳ hạn và calendar spread, spread liên thị trường, COT, mùa vụ và tương quan.
+5. **Đọc biểu đồ**: Dow, Price Action, khối lượng và hợp đồng mở, kết hợp. Công cụ quan sát để học, không phải tín hiệu.
+6. **Rủi ro, phòng hộ, tâm lý**: khối lượng vị thế, cắt lỗ, nhật ký, sai lầm và bẫy tâm lý, ai hưởng lợi, basis và phòng hộ, ba ca nghiên cứu (WTI giá âm, niken LME, ca cao 2023–2024), lừa đảo.
+7. **Quy trình phân tích một mã**: nhãn dữ liệu, chỉ báo, đọc thẻ "Xu hướng & triển vọng", quy trình 7 bước kèm ví dụ ngô (ZC).
+8. **Trading thực hành**: sống bằng giao dịch (kỳ vọng thực tế), lướt sóng và setup, đa khung thời gian, kỳ vọng toán học và backtest, kế hoạch, tài khoản, ví dụ ngô và robusta, các con đường, lộ trình và checklist trước khi dùng tiền thật.
 
-## Cấp 5 — Quản trị rủi ro và tâm lý (11 bài)
-Khối lượng vị thế theo % vốn · Cắt lỗ là công cụ quản trị rủi ro · Nhật ký và R-multiple · Sai lầm của người mới · Lừa đảo và "sàn ma" (chỉ giao dịch qua thành viên MXV). Bài mới: basis và phòng hộ (`l5-basis-hedge`), phòng hộ cho doanh nghiệp VN (`l5-hedge-vn-firms`), ca nghiên cứu WTI giá âm (`l5-case-wti-negative`), nickel LME (`l5-case-lme-nickel`), đợt tăng giá ca cao (`l5-case-cocoa-rally`).
+Lưu ý id nội bộ khác số cấp hiển thị: cấp 5 là `l8`, cấp 6 là `l5`, cấp 7 là `l6`, cấp 8 là `l7`. Khi sửa bài, tìm theo id bài (ví dụ `l5-sizing`).
 
-## Cấp 6 — Quy trình phân tích một mã trong ứng dụng (6 bài)
-1. Đọc thẻ giá và nhãn dữ liệu · 2. Đọc từng chỉ số của "Đánh giá các mã" và "Phân tích chi tiết" · 3. Quy trình 7 bước (checklist) · 4. Ví dụ hoàn chỉnh với ngô (số giả định). Bài mới đọc thẻ "Xu hướng & triển vọng" (màn Kỹ thuật): `l6-trend-vote` (7 quy tắc bỏ phiếu, điểm và độ mạnh, vì sao các phiếu chồng chéo, ADX đo sức mạnh chứ không đo hướng, TSMOM) và `l6-trend-outlook` (tần suất lịch sử và cỡ mẫu n < 30, hạn chế trong mẫu, dải biến động ±1/±2 độ lệch chuẩn theo căn bậc hai thời gian, mức giá quan trọng, vì sao không phải dự báo). Mỗi bài có 5 câu trắc nghiệm, nguồn riêng và ví dụ gắn nhãn "Ví dụ minh họa".
-
-## Cấp 7 — Lướt sóng cho người mới (3 bài)
-1. Rủi ro đòn bẩy và khung 7 quy tắc (xu hướng, thuận xu hướng/pullback, stop 1,5–2×ATR, rủi ro 1–2% vốn, tránh báo cáo lớn, chốt lời theo R, nhật ký) · 2. Kiểm thử bằng Kiểm thử chiến lược · 3. Lộ trình giả lập trước.
-
-### Kiểm thử khung bằng công cụ backtest
+### Kiểm thử khung bằng công cụ backtest (liên quan cấp 8)
 Chiến lược gần nhất: **EMA Pullback Continuation** (EMA 9/20/50, RSI 14, ATR 14, stop ~1,25×ATR14). Tham số do engine cố định, giao diện chưa có preset; chỉ chỉnh được mã, chiến lược, khung thời gian, vốn, số hợp đồng cố định/lệnh, phí/hợp đồng, trượt giá (tick) và chu kỳ roll. Không kiểm thử được trực tiếp quy tắc rủi ro % vốn. Dữ liệu Yahoo ~10 năm là chuỗi front-month liên tục, **không điều chỉnh roll**, nguồn không chính thức: có roll gap. Đọc kết quả: lợi nhuận ròng, max drawdown, tỷ lệ thắng, profit factor, số lệnh, phí/trượt giá. Cờ đỏ: quá ít lệnh, một lệnh quyết định kết quả, overfitting, kết quả chỉ tốt khi phí = 0.
 
 ## Quy ước viết bài

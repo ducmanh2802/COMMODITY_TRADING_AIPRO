@@ -13,7 +13,7 @@ Các mục trong thanh bên và `src/App.tsx`:
 | Mục | Mô tả |
 |---|---|
 | Thị trường > Hôm nay / Nhịp đập | Giao diện trực quan (thẻ, thanh, chip); giải thích dài nằm sau "Xem giải thích" hoặc popover (i). Quy tắc UI: `docs/UI_GUIDE.md` |
-| Học (`learn`) | Lộ trình học cho người mới: bài học dựng bằng `learn/lesson/*` (KeyPoints, LessonBody, quiz, GlossaryTip), hình minh họa `learn/diagrams/groupA-D.tsx`, video chỉ từ nhà xuất bản uy tín (kiểm tra bằng oEmbed trước khi thêm; YouTube chỉ tải sau khi bấm); Lộ trình 3 tháng (`src/shared/program/threeMonth.ts`, 12 tuần) |
+| Học (`learn`) | Lộ trình học cho người mới (8 cấp, 58 bài, xem `docs/LEARNING_PATH.md`): bài học dựng bằng `learn/lesson/*` (KeyPoints, LessonBody, quiz, GlossaryTip), hình minh họa `learn/diagrams/groupA-D.tsx`, video chỉ từ nhà xuất bản uy tín (kiểm tra bằng oEmbed trước khi thêm; YouTube chỉ tải sau khi bấm); Lộ trình 3 tháng (`src/shared/program/threeMonth.ts`, 12 tuần) |
 | Thị trường (`markets`) | Bảng giá / market watch |
 | Khám phá hợp đồng (`explorer`) | Chuỗi hợp đồng, hồ sơ hợp đồng, quy tắc lịch (`/api/instruments/...`) |
 | Biểu đồ (`charts`) | Nến, dữ liệu đã nhập, overlay |

@@ -237,3 +237,18 @@ Chặn bởi nguồn trả phí / chưa có nguồn hợp lệ: giá futures cho
 - Email: vùng giá (zones) cố định lúc đăng ký — muốn đổi phải hủy rồi đăng ký lại.
 
 > Ghi chú trạng thái: T53, T101, T63 (Wave 13 Đợt 2) và T72 (Wave 8) đã hoàn thành — xem các mục ở trên. Các bảng task gốc không có cột trạng thái nên giữ nguyên cấu trúc.
+
+### Vercel, học viện, độ tươi dữ liệu (2026-12-11/12) — đã xong
+
+- **Học viện** (`cfbdbd4`, `57763c9`): gộp 78 → 58 bài, 10 → 8 cấp; mục "Kiến thức chuyên sâu" trong bài; bí danh bài/cấp cũ (`LESSON_ALIASES`, `LEVEL_ALIASES`) và migrate tiến độ đã lưu; rà nội dung sau khi gộp.
+- **Dữ liệu** (`4b29c00`, `4d7e322`): ghi chú báo giá trung thực; nhịp tươi riêng từng chuỗi (hiện trong `/api/status`); ngũ cốc CBOT tính tuổi theo phút phiên CME mở (`DELAYED` ≤ 40 phút mở, `HISTORICAL` khi đóng cửa).
+- **Vercel** (`ad306a9`, `1526cf8`, `f00e34e`): `/api/fundamental/stream` trả 204, client polling; bản web ẩn tính năng cần lưu trữ bền (contest, thông báo, form nhập tay), `capabilities.persistentStorage`, contest/notify trả 503 `unavailable_on_web`; nạp lịch sử nền khi cold start (`YAHOO_ENABLED=true`, `SERVERLESS_HISTORY_SEED`, `SERVERLESS_SEED_SYMBOLS`, `historySeed` trong `/api/status`). Xem `DEPLOY_VERCEL.md`.
+- **Hiệu năng/giao diện** (`0bba962`, `05ccac0`, `8afcffa`, `da1accc`): ảnh resize 960x536 (3,16 MB → 1,4 MB); InfoTip mobile không tràn viewport 390px; tin tức ở Hôm nay và Giao dịch thử (replay/contest) nạp lười; spec LCP tuỳ chọn (`PERF_LCP=1`).
+- **Test** (`451e4c4`, `27b426e`, `55f3ecd`): thời tiết (vùng cây trồng nằm trên đất liền Natural Earth), route server chưa có test, e2e bản web ẩn tính năng.
+
+**Còn mở:**
+- Giới hạn tốc độ (rate limit) bằng Vercel Firewall: cần chủ dự án duyệt.
+- Ngày CME đóng cửa sớm chưa được mô hình hoá trong giờ phiên CBOT.
+- Ngưỡng 40 phút cho ngũ cốc là ước lượng, chưa hiệu chỉnh bằng dữ liệu thật.
+- Giao diện chưa hiển thị "đang nạp" theo `historySeed`.
+- Chưa dùng `waitUntil` của `@vercel/functions` cho việc nạp nền.

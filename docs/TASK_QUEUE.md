@@ -59,13 +59,13 @@ Trạng thái: `[ ]` chờ · `[~]` đang làm · `[x]` xong.
 
 ## Dự trữ (tự kéo vào khi hàng chờ còn ≤ 3)
 
-- [ ] T96b. Biểu đồ + InstrumentOverview dùng `fetchContractCandles()` khi có `contractMonth`; ẩn ROLL_MISMATCH khi có chuỗi theo hợp đồng (sonnet)
-- [ ] M1. Mobile 390px: thẻ nút `rounded-xl` ở Hôm nay dư 8px bên phải (bị cắt, không gây cuộn ngang) (haiku)
+- [x] T96b. Biểu đồ + InstrumentOverview dùng `fetchContractCandles()` khi có `contractMonth`; ẩn ROLL_MISMATCH khi có chuỗi theo hợp đồng (sonnet) — đã có `src/shared/utils/contractChart.ts`
+- [x] M1. Mobile 390px: thẻ nút `rounded-xl` ở Hôm nay dư 8px bên phải (haiku) — đã sửa InfoTip (popover không tràn viewport); lỗi thẻ 8px không tái hiện được
 - [x] M2. Nút lồng trong nút: `CommodityWorldCard` (button) chứa `CyclePhaseBadge` (button) ở tab Giá (haiku)
 
-- [ ] E. Endpoint `/api/home` + cache client, tải trễ panel dưới màn hình (vercel-react-best-practices)
-- [ ] F. Lazy-load Firestore và i18n theo ngôn ngữ; kiểm tra kích thước `index-*.js`
-- [ ] T100. Bản đồ thời tiết có đường bờ biển (TopoJSON nhẹ)
+- [x] E. Endpoint `/api/home` + cache client, tải trễ panel dưới màn hình — Hôm nay đã gộp dữ liệu qua `/api/today`; bảng tin tức nạp lười
+- [x] F. (đã kiểm: nạp lười) Lazy-load Firestore và i18n theo ngôn ngữ; kiểm tra kích thước `index-*.js`
+- [x] T100. Bản đồ thời tiết có đường bờ biển — Natural Earth land đã có trong `LandLayer`
 - [ ] T99. Nguồn tự động giá trong nước (cần xác nhận nguồn được phép dùng)
-- [ ] Đo LCP các hub bằng `debug-optimize-lcp` → thêm task tối ưu
-- [ ] Rà accessibility bằng `a11y-debugging` → thêm task sửa
+- [x] Đo LCP các hub bằng `debug-optimize-lcp` — xong; spec tuỳ chọn `PERF_LCP=1`
+- [ ] Rà accessibility bằng `a11y-debugging` → thêm task sửa (đang làm)
