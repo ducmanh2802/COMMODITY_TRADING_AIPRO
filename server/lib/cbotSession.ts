@@ -1,10 +1,11 @@
 /**
  * CBOT grain/oilseed trading hours (ZC ZS ZW ZM ZL ZR), pure functions, no I/O.
  * Globex hours in America/Chicago: Sun 19:00 -> Fri 13:20 CT; daily break 07:45-08:30 CT;
- * Mon-Thu closed 13:20-19:00 CT. Days in the CME_US holiday calendar are treated as closed.
+ * Mon-Thu closed 13:20-19:00 CT. Early-close days (cbotEarlyCloses.ts) end earlier. Days in the CME_US holiday calendar are treated as closed.
  * Used to measure quote age in OPEN minutes only, so breaks, nights, weekends and holidays
  * never make a still-valid last price look STALE.
  */
+import { earlyCloseMinute } from './cbotEarlyCloses.ts';
 import { resolveHolidays } from '../../src/shared/contracts/holidays/index.ts';
 
 export type CbotSessionState = 'OPEN' | 'BREAK' | 'CLOSED';
@@ -43,7 +44,8 @@ function stateAtLocal(localMs: number): CbotSessionState {
   if (cmeHolidays(tradeDay.getUTCFullYear()).has(tradeDay.toISOString().slice(0, 10))) return 'CLOSED';
   if (dow === 0) return min >= 19 * 60 ? 'OPEN' : 'CLOSED';
   if (min >= 7 * 60 + 45 && min < 8 * 60 + 30) return 'BREAK';
-  if (min >= 13 * 60 + 20) {
+  const closeMin = earlyCloseMinute(d.toISOString().slice(0, 10)) ?? 13 * 60 + 20;
+  if (min >= closeMin) {
     if (dow === 5) return 'CLOSED';
     return min >= 19 * 60 ? 'OPEN' : 'CLOSED';
   }

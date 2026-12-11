@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CBOT_EARLY_CLOSES } from './cbotEarlyCloses.ts';
 import { cbotOpenMsBetween, cbotSessionState } from './cbotSession.ts';
 import { classifyYahooFreshness, YAHOO_SYMBOL_MAP } from '../providers/yahooAdapter.ts';
 
@@ -75,4 +76,21 @@ test('non-grain symbols keep the legacy delay+15 rule', () => {
   const ts = '2027-01-12T16:00:00Z';
   assert.equal(classifyYahooFreshness(ts, 30, z('2027-01-12T16:44:00Z')), 'DELAYED');
   assert.equal(classifyYahooFreshness(ts, 30, z('2027-01-12T16:46:00Z')), 'STALE');
+});
+
+test('early close mechanism (SYNTHETIC date 2027-01-13 Wed, close 12:05 CT; not a real CME early close)', () => {
+  CBOT_EARLY_CLOSES['2027-01-13'] = '12:05';
+  try {
+    assert.equal(cbotSessionState(z('2027-01-13T17:50:00Z')), 'OPEN'); // 11:50 CT
+    assert.equal(cbotSessionState(z('2027-01-13T18:10:00Z')), 'CLOSED'); // 12:10 CT
+    assert.equal(cbotSessionState(z('2027-01-13T01:30:00Z')), 'OPEN'); // Tue evening before still opens
+    assert.equal(cbotSessionState(z('2027-01-14T01:30:00Z')), 'OPEN'); // Wed evening session unaffected
+    assert.equal(fresh('ZC', '2027-01-13T18:04:00Z', '2027-01-13T18:30:00Z'), 'HISTORICAL'); // tick 12:04, now 12:30
+    assert.equal(fresh('ZC', '2027-01-13T17:50:00Z', '2027-01-13T17:58:00Z'), 'DELAYED');
+    // 11:55 -> 12:20 CT: only 10 open minutes
+    assert.equal(cbotOpenMsBetween(z('2027-01-13T17:55:00Z'), z('2027-01-13T18:20:00Z')), 10 * MIN);
+  } finally {
+    delete CBOT_EARLY_CLOSES['2027-01-13'];
+  }
+  assert.equal(cbotSessionState(z('2027-01-13T18:10:00Z')), 'OPEN'); // normal day again
 });
