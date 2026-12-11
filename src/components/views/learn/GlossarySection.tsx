@@ -22,6 +22,7 @@ function firstLetter(term: string): string {
 }
 
 function SlangList() {
+  const { t: tr } = useI18n();
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState<SlangTag | null>(null);
   const [letter, setLetter] = useState<string | null>(null);
@@ -41,18 +42,18 @@ function SlangList() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-[var(--muted)]">{SLANG.length} từ lóng, giải thích để hiểu. Đây không phải lời khuyên đầu tư.</p>
+      <p className="text-xs text-[var(--muted)]">{tr('ac.gl.slangIntro', { n: SLANG.length })}</p>
       <input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Tìm từ lóng..."
-        aria-label="Tìm từ lóng"
+        placeholder={`${tr('ac.gl.slangSearch')}...`}
+        aria-label={tr('ac.gl.slangSearch')}
         className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-2 text-sm"
       />
-      <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Lọc theo nhóm">
+      <div className="flex gap-1.5 flex-wrap" role="group" aria-label={tr('ac.gl.filterGroup')}>
         <button type="button" aria-pressed={tag === null} onClick={() => setTag(null)} className={filterBtn(tag === null)}>
-          Tất cả
+          {tr('ac.gl.all')}
         </button>
         {SLANG_TAGS.map((t) => (
           <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)} className={filterBtn(tag === t)}>
@@ -60,7 +61,7 @@ function SlangList() {
           </button>
         ))}
       </div>
-      <div className="flex gap-1 flex-wrap" role="group" aria-label="Lọc theo chữ cái A đến Z">
+      <div className="flex gap-1 flex-wrap" role="group" aria-label={tr('ac.gl.filterAZ')}>
         <button type="button" aria-pressed={letter === null} onClick={() => setLetter(null)} className={filterBtn(letter === null)}>
           A–Z
         </button>
@@ -70,7 +71,7 @@ function SlangList() {
           </button>
         ))}
       </div>
-      {items.length === 0 && <p className="text-sm text-[var(--muted)]">Không có từ phù hợp.</p>}
+      {items.length === 0 && <p className="text-sm text-[var(--muted)]">{tr('ac.gl.noSlang')}</p>}
       <ul className="space-y-2">
         {items.map((s) => {
           const isOpen = open.has(s.id);
@@ -89,17 +90,17 @@ function SlangList() {
                 {isOpen && (
                   <div id={`slang-${s.id}`} className="mt-2 space-y-1.5 text-xs pt-2 border-t border-[var(--border)]/60">
                     <p>
-                      <span className="font-semibold text-[var(--text-strong)]">Ví dụ đời thường: </span>
+                      <span className="font-semibold text-[var(--text-strong)]">{tr('ac.gl.example')}</span>
                       {s.example}
                     </p>
                     {s.warning && (
                       <p className="text-[var(--warning)]">
-                        <span className="font-semibold">Lưu ý: </span>
+                        <span className="font-semibold">{tr('ac.gl.caution')}</span>
                         {s.warning}
                       </p>
                     )}
                     <p className="text-[var(--muted)]">
-                      Thuật ngữ chính thức: {s.related} · {s.tags.join(' · ')}
+                      {tr('ac.gl.related')}{s.related} · {s.tags.join(' · ')}
                     </p>
                   </div>
                 )}
@@ -153,10 +154,10 @@ export default function GlossarySection({ focusTerm }: { focusTerm?: { term: str
         title={t('ac.tab.glossary')}
         subtitle={
           sub === 'flashcards'
-            ? `${GLOSSARY.length + SLANG.length} thẻ thuật ngữ & từ lóng để tự kiểm tra trí nhớ.`
+            ? t('ac.gl.subAll', { n: GLOSSARY.length + SLANG.length })
             : sub === 'formal'
-              ? `${GLOSSARY.length} thuật ngữ chuyên ngành hàng hoá.`
-              : `${SLANG.length} từ lóng & thuật ngữ cộng đồng giao dịch hay dùng.`
+              ? t('ac.gl.subFormal', { n: GLOSSARY.length })
+              : t('ac.gl.subSlang', { n: SLANG.length })
         }
       />
 
@@ -170,10 +171,10 @@ export default function GlossarySection({ focusTerm }: { focusTerm?: { term: str
           {t('ac.fc.tab')}
         </button>
         <button type="button" role="tab" aria-selected={sub === 'formal'} onClick={() => setSub('formal')} className={segBtn(sub === 'formal')}>
-          Thuật ngữ chính thức ({GLOSSARY.length})
+          {t('ac.gl.tabFormal', { n: GLOSSARY.length })}
         </button>
         <button type="button" role="tab" aria-selected={sub === 'slang'} onClick={() => setSub('slang')} className={segBtn(sub === 'slang')}>
-          Từ lóng ({SLANG.length})
+          {t('ac.gl.tabSlang', { n: SLANG.length })}
         </button>
       </div>
 
@@ -187,11 +188,11 @@ export default function GlossarySection({ focusTerm }: { focusTerm?: { term: str
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm thuật ngữ..."
-            aria-label="Tìm thuật ngữ"
+            placeholder={`${t('ac.gl.termSearch')}...`}
+            aria-label={t('ac.gl.termSearch')}
             className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-2 text-sm"
           />
-          {items.length === 0 && <p className="text-sm text-[var(--muted)]">Không có thuật ngữ phù hợp.</p>}
+          {items.length === 0 && <p className="text-sm text-[var(--muted)]">{t('ac.gl.noTerm')}</p>}
           <dl className="grid gap-2 sm:grid-cols-2">
             {items.map((g) => (
               <Card

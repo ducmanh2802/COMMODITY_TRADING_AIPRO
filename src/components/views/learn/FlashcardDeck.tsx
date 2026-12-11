@@ -179,7 +179,7 @@ export function FlashcardDeck() {
           >
             <div className="flex items-center justify-between gap-2 text-xs text-[var(--muted)] tabular-nums">
               <span>
-                {card.source === 'FORMAL' ? 'Thuật ngữ' : 'Từ lóng'} · {t('ac.fc.cardOf', { i: safeIdx + 1, total: orderedDeck.length })}
+                {card.source === 'FORMAL' ? t('ac.fc.kindFormal') : t('ac.fc.kindSlang')} · {t('ac.fc.cardOf', { i: safeIdx + 1, total: orderedDeck.length })}
               </span>
               {mastered.has(card.id) && (
                 <span className="inline-flex items-center gap-1 text-[var(--positive)] font-medium">

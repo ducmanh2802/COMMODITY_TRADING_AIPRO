@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../../../i18n';
 import { OrderCalculator } from './OrderCalculator';
 import { MarginCallSim } from './sim/MarginCallSim';
 import type { InstrumentDefinition } from '../../../shared/types/instrument';
@@ -288,10 +289,11 @@ const SHAPE_LABEL: Record<CurveShape, string> = {
 };
 
 function CurveQuiz() {
+  const { t } = useI18n();
   const [answers, setAnswers] = useState<Record<string, CurveShape>>({});
   return (
     <div className="space-y-3">
-      <p className="text-xs text-[var(--warning)] font-medium">Ví dụ minh hoạ, không phải giá thật.</p>
+      <p className="text-xs text-[var(--warning)] font-medium">{t('ac.ex.curveNote')}</p>
       {ILLUSTRATIVE_CURVES.map((c) => {
         const prices = c.points.map((p) => p.price);
         const min = Math.min(...prices);
@@ -346,6 +348,7 @@ function CurveQuiz() {
 }
 
 export function Exercise({ id, instruments, loading }: { id: CalculatorId; instruments: InstrumentDefinition[]; loading: boolean }) {
+  const { t } = useI18n();
   if (id === 'curve-quiz') return <CurveQuiz />;
   if (id === 'margin-sim') return <MarginCallSim />;
   if (id === 'order') return <OrderCalculator instruments={instruments} compact />;
@@ -366,7 +369,7 @@ export function Exercise({ id, instruments, loading }: { id: CalculatorId; instr
   else body = <SizingExercise instruments={instruments} />;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-[var(--warning)] font-medium" data-testid="exercise-example-note">Ví dụ minh hoạ: các số điền sẵn là số giả định để luyện tập, không phải giá hay ký quỹ thực tế.</p>
+      <p className="text-xs text-[var(--warning)] font-medium" data-testid="exercise-example-note">{t('ac.ex.exerciseNote')}</p>
       {body}
     </div>
   );

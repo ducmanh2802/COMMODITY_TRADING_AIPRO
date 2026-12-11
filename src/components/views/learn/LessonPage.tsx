@@ -24,6 +24,7 @@ const fmt = (v: number, digits = 2) => v.toLocaleString('vi-VN', { maximumFracti
 
 /** Computes a worked example with learnMath from the verified instrument spec; refuses when unavailable. */
 function ExampleBlock({ calc, caption, instruments }: { calc: ExampleCalc; caption: string; instruments: InstrumentDefinition[] }) {
+  const { t } = useI18n();
   const spec = instruments.find((i) => i.id === calc.instrumentId)?.specification ?? null;
   let lines: string[] | null = null;
   let reason = '';
@@ -73,7 +74,7 @@ function ExampleBlock({ calc, caption, instruments }: { calc: ExampleCalc; capti
   }
   return (
     <div className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-1.5">
-      <p className="text-xs font-medium text-[var(--text-strong)]">Ví dụ minh hoạ (số giả định, không phải giá thị trường): {caption}</p>
+      <p className="text-xs font-medium text-[var(--text-strong)]">{t('ac.ex.illustrative', { caption })}</p>
       {lines ? (
         <ul className="text-xs font-mono text-[var(--muted)] space-y-1">
           {lines.map((l) => (

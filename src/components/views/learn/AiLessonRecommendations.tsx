@@ -549,7 +549,7 @@ export function AiLessonRecommendations({
                     {isDone && (
                       <CheckCircle2
                         className="w-4 h-4 text-[var(--positive)] shrink-0 mt-0.5"
-                        aria-label="Đã học"
+                        aria-label={t('ac.lesson.doneAria')}
                       />
                     )}
                   </div>
