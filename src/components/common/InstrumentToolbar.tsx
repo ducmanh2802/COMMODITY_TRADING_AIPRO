@@ -48,8 +48,8 @@ export function InstrumentToolbar({ showTimeframe = true, rightSlot }: Instrumen
   return (
     <div className="space-y-2">
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
+        <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
+          <div className="min-w-0 max-w-full">
             <label htmlFor="toolbar-symbol-select" className="sr-only">
               {t('chart.toolbar.selectContract')}
             </label>
@@ -57,7 +57,7 @@ export function InstrumentToolbar({ showTimeframe = true, rightSlot }: Instrumen
               id="toolbar-symbol-select"
               value={selectedSymbol}
               onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="bg-[var(--bg)] border border-[var(--border)] rounded-md px-3 py-1.5 min-h-9 text-xs font-mono text-[var(--text-strong)] focus:outline-none focus:border-[var(--accent)]"
+              className="max-w-full bg-[var(--bg)] border border-[var(--border)] rounded-md px-3 py-1.5 min-h-9 text-xs font-mono text-[var(--text-strong)] focus:outline-none focus:border-[var(--accent)]"
             >
               {instruments.map((inst) => {
                 const ready =

@@ -186,6 +186,16 @@
   main button[class*="px-"] {
     min-width: 40px;
   }
+  /* Selects with long option labels must not push the page wider than the phone. */
+  main select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  main div:has(> select),
+  main label:has(> select) {
+    max-width: 100%;
+    min-width: 0;
+  }
   main button[class~="p-1"],
   main button[class~="p-1.5"],
   main button[class~="p-2"] {
