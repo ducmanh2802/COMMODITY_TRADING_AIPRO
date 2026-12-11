@@ -414,7 +414,10 @@ export function TodayPanel() {
           <SessionCountdownTimer variant="dashboard" onOpenWorldMarkets={() => setActiveModule('world')} />
         </div>
       </details>
-      <FundamentalNewsFeed />
+      {/* Below the fold: its records fetch + SSE stream start only when scrolled near. */}
+      <LazySection minHeight={240}>
+        <FundamentalNewsFeed />
+      </LazySection>
     </div>
   );
 }
