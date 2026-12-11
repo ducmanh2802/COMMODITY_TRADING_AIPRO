@@ -59,6 +59,45 @@ test('persistentStorage=false: data-health CSV import replaced by note', async (
   await expect(page.locator('main').getByTestId('persist-only-note')).toBeVisible();
 });
 
+test('persistentStorage=false: charts CSV import replaced by note', async ({ page }) => {
+  await setup(page, false);
+  await page.goto('/bieu-do');
+  await page.getByRole('tab', { name: /Lớp phủ kỹ thuật/ }).first().click();
+  await page.locator('main').getByRole('button', { name: /Nhập CSV/ }).first().click();
+  await expect(page.locator('main').getByTestId('persist-only-note').first()).toBeVisible();
+});
+
+test('persistentStorage=false: news and macro record forms replaced by note', async ({ page }) => {
+  await setup(page, false);
+  const note = page.locator('main [data-testid="persist-only-note"]:visible');
+  await page.goto('/tin-tuc');
+  await expect(note.first()).toBeVisible();
+  await page.getByRole('tab', { name: /Vĩ mô/ }).first().click();
+  await page.locator('main summary').filter({ hasText: /Nhập bản ghi/ }).first().click();
+  await expect(note.first()).toBeVisible();
+});
+
+async function openWeek9Task(page: Page) {
+  await nav(page, /Học viện/);
+  await page.getByTestId('program-start').click();
+  await page.getByRole('button', { name: 'Xem chi tiết lộ trình' }).click();
+  await page.getByRole('button', { name: /^Tuần 9\b/ }).click();
+  await expect(page.getByTestId('task-w9.contest')).toBeVisible();
+  return page.getByTestId('task-w9.contest');
+}
+
+test('persistentStorage=false: program contest task has no go-to-contest button', async ({ page }) => {
+  await setup(page, false);
+  const task = await openWeek9Task(page);
+  await expect(task.getByRole('button')).toHaveCount(0);
+});
+
+test('control: persistentStorage=true program contest task has go-to-contest button', async ({ page }) => {
+  await setup(page, true);
+  const task = await openWeek9Task(page);
+  await expect(task.getByRole('button', { name: 'Mở cuộc thi' })).toBeVisible();
+});
+
 test('control: persistentStorage=true shows contest tab and no note', async ({ page }) => {
   await setup(page, true);
   await openPaper(page);
