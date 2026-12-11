@@ -9,7 +9,7 @@ const SOFT = [237, 233, 254] as const;
 export interface CertificateData {
   appName: string;
   learnerName: string;
-  /** e.g. "Cấp 3" or "Toàn khoá (10 cấp)". */
+  /** e.g. "Cấp 3" or "Toàn khoá (8 cấp)". */
   levelLabel: string;
   levelTitle: string;
   scorePct: number;

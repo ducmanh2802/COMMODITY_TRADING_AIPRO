@@ -64,3 +64,53 @@ test('review items of merged lessons move to the surviving lesson', () => {
   assert.deepEqual(st, { 'l5-sizing:abc': { id: 'l5-sizing:abc', lessonId: 'l5-sizing', qHash: 'abc', box: 2, due: 5 } });
   assert.equal(resolveLessonId('l1-pnl'), 'l1-pnl');
 });
+
+function lessonTexts(l: (typeof CURRICULUM)[number]['lessons'][number]): string[] {
+  return [
+    l.title,
+    l.objective,
+    ...l.body,
+    ...(l.textExample ? [l.textExample] : []),
+    ...(l.examples ?? []).flatMap((e) => [e.title, e.text]),
+    ...l.remember,
+    ...l.quiz.flatMap((q) => [q.q, ...q.options, q.why]),
+    ...(l.checklist ?? []).map((c) => c.text),
+    ...(l.uncertain ?? []),
+    ...(l.deep ?? []).flatMap((d) => [d.title, ...d.body, ...(d.textExample ? [d.textExample] : [])]),
+  ];
+}
+
+test('visible text never refers to levels that no longer exist', () => {
+  const maxLevel = CURRICULUM.length;
+  for (const lvl of CURRICULUM) {
+    for (const l of lvl.lessons) {
+      for (const t of lessonTexts(l)) {
+        for (const m of t.matchAll(/c[ấa]p\s+(\d+)(?:\s*(?:[–-]|đến)\s*(\d+))?/gi)) {
+          const nums = [m[1], m[2]].filter(Boolean).map(Number);
+          assert.ok(nums.every((n) => n >= 1 && n <= maxLevel), `${l.id}: refers to "${m[0]}" but the course has ${maxLevel} levels`);
+        }
+        assert.ok(!/\bl(?:9|10)-[a-z]/.test(t), `${l.id}: raw old lesson id in visible text`);
+      }
+    }
+  }
+});
+
+test('deep sections never repeat a paragraph of the main body or of another deep section', () => {
+  for (const l of CURRICULUM.flatMap((x) => x.lessons)) {
+    const seen = new Set(l.body.map((p) => p.trim().toLowerCase()));
+    for (const d of l.deep ?? []) {
+      for (const p of d.body) {
+        const k = p.trim().toLowerCase();
+        assert.ok(!seen.has(k), `${l.id}: duplicate paragraph in deep "${d.title}": ${p.slice(0, 60)}`);
+        seen.add(k);
+      }
+    }
+  }
+});
+
+test('quiz questions inside one lesson are unique', () => {
+  for (const l of CURRICULUM.flatMap((x) => x.lessons)) {
+    const qs = l.quiz.map((q) => q.q.trim().toLowerCase());
+    assert.equal(new Set(qs).size, qs.length, `${l.id}: duplicate quiz question`);
+  }
+});

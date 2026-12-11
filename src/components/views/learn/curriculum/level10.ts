@@ -78,7 +78,6 @@ export const LEVEL10: Level = {
       objective: 'Hiểu ký quỹ ban đầu, ký quỹ duy trì, cách tính đòn bẩy và khi nào bị gọi ký quỹ.',
       body: [
         'Ký quỹ ban đầu (Initial Margin): số tiền tối thiểu phải có để mở 1 hợp đồng. Ký quỹ duy trì (Maintenance): mức tối thiểu phải giữ khi đang có vị thế. MXV công bố bảng ký quỹ và có thể thay đổi khi thị trường biến động mạnh.',
-        'Đòn bẩy = Giá trị hợp đồng ÷ Ký quỹ. Ví dụ (giả định): ngô 440 cent → giá trị 1 hợp đồng = 5.000 × 4,40 = 22.000 USD. Nếu ký quỹ 1.700 USD thì đòn bẩy ≈ 13 lần: giá đi 1% (4,4 cent ≈ 220 USD) bằng khoảng 13% ký quỹ.',
         'Lãi/lỗ được tính hằng ngày (mark-to-market). Nếu tài khoản tụt dưới mức duy trì, bạn nhận yêu cầu bổ sung ký quỹ (margin call): phải nộp thêm tiền trong thời hạn quy định, nếu không thành viên có thể đóng bớt vị thế của bạn (thường ở giá bất lợi).',
         'Quy tắc an toàn: không dùng hết tiền làm ký quỹ. Tổng ký quỹ các lệnh đang mở nên dưới 30–40% tài khoản, phần còn lại là "đệm" để chịu biến động. Ký quỹ thấp KHÔNG có nghĩa là rủi ro thấp — rủi ro là khoảng cách tới điểm cắt lỗ.',
       ],
@@ -171,13 +170,13 @@ export const LEVEL10: Level = {
         { title: 'Benefits of Futures: Managing Contract Expiration', url: 'https://www.youtube.com/watch?v=YwqaB1tGY04', source: 'CME Group', lang: 'en', duration: '1:59', note: 'Video tiếng Anh của CME Group: xử lý vị thế khi hợp đồng sắp đáo hạn (đóng hoặc roll).' },
         { title: 'Expiration and Settlement of Futures', url: 'https://www.youtube.com/watch?v=ze-IBwrFOb0', source: 'CME Group', lang: 'en', duration: '1:33', note: 'Video tiếng Anh của CME Group: đáo hạn và thanh toán (giao hàng hoặc tiền mặt) diễn ra thế nào.' },
       ],
-      title: 'Chi phí, tỷ giá, đáo hạn và chuyển kỳ hạn (roll)',
+      title: 'Chi phí giao dịch, tỷ giá và lịch đáo hạn',
       objective: 'Biết các khoản làm giảm lợi nhuận và cách tránh rủi ro giao nhận khi đáo hạn.',
       body: [
         'Các khoản chi phí: phí giao dịch (thành viên + sàn, tính mỗi chiều mỗi hợp đồng); trượt giá (khớp kém hơn giá dự tính, nhất là lệnh thị trường và lúc ra tin); chênh lệch tỷ giá khi nộp/rút và thanh toán lãi lỗ USD; thuế theo quy định hiện hành. Hãy hỏi thành viên bảng phí đầy đủ và tính vào mọi kế hoạch.',
         'Ảnh hưởng của phí (giả định, phí 2 chiều 10 USD): gần như không đáng kể với lệnh ngô rủi ro 350 USD, nhưng rất nặng với lệnh lướt cắt lỗ 2 cent (hình). Đây là lý do lướt quá ngắn rất khó có lãi.',
         'Đáo hạn: mỗi hợp đồng có tháng đáo hạn (ví dụ ngô tháng 3, 5, 7, 9, 12). Nhà đầu tư cá nhân thường phải đóng vị thế trước ngày thông báo/đáo hạn theo quy định của MXV để tránh nghĩa vụ giao nhận. Ghi ngày đó vào lịch ngay khi mở lệnh.',
-        'Chuyển kỳ hạn (roll): muốn giữ vị thế lâu hơn thì đóng hợp đồng tháng gần và mở hợp đồng tháng xa. Khi thị trường contango (tháng xa đắt hơn), roll Long tốn chi phí; backwardation thì ngược lại. Xem mục Cấu trúc kỳ hạn trong app trước khi roll.',
+        'Trước khi roll (đóng tháng gần, mở tháng xa), hãy xem mục Cấu trúc kỳ hạn trong app để biết đường cong đang contango hay backwardation; hình dưới minh hoạ chi phí roll.',
       ],
       example: { caption: 'Ví dụ minh hoạ: roll ngô từ 439 lên 451 (contango), 1 hợp đồng', calc: { kind: 'roll', instrumentId: 'CBOT:ZC', near: 439, far: 451, contracts: 1 } },
       remember: [
@@ -203,7 +202,7 @@ export const LEVEL10: Level = {
       title: '4 cách kiếm lợi nhuận và khi nào dùng',
       objective: 'Phân biệt lướt sóng xu hướng, giao dịch theo cung cầu, theo mùa vụ và giao dịch chênh lệch (spread).',
       body: [
-        '(1) Lướt sóng theo xu hướng: giữ vài ngày đến vài tuần, vào lệnh khi giá điều chỉnh trong xu hướng rõ (Cấp 5, 8 và 9). Ưu: quy tắc rõ, kiểm thử được. Nhược: có những giai đoạn đi ngang liên tục bị cắt lỗ.',
+        '(1) Lướt sóng theo xu hướng: giữ vài ngày đến vài tuần, vào lệnh khi giá điều chỉnh trong xu hướng rõ (Cấp 5 và Cấp 7). Ưu: quy tắc rõ, kiểm thử được. Nhược: có những giai đoạn đi ngang liên tục bị cắt lỗ.',
         '(2) Theo cung cầu và báo cáo: đọc WASDE (tồn kho, tỷ lệ tồn kho/sử dụng), xuất khẩu Mỹ, tồn kho dầu EIA, vị thế quỹ COT, thời tiết vụ mùa. Khi cung cầu và xu hướng giá cùng chiều thì xác suất tốt hơn. Đây là lợi thế của người hiểu nông nghiệp.',
         '(3) Theo mùa vụ: nhiều nông sản có xu hướng giá theo mùa (ví dụ áp lực bán vào mùa thu hoạch). App có biểu đồ mùa vụ cho từng mã. Chỉ là xu hướng thống kê — năm thời tiết bất thường có thể ngược hoàn toàn, nên vẫn phải có cắt lỗ.',
         '(4) Giao dịch chênh lệch (spread): mua một hợp đồng và bán một hợp đồng liên quan cùng lúc — ví dụ mua ngô tháng 7, bán ngô tháng 12 (calendar spread), hoặc mua đậu tương bán khô đậu. Lãi/lỗ đến từ khoảng chênh thay đổi chứ không phải hướng giá chung, nên thường ít biến động hơn. Phù hợp khi đã vững kiến thức cơ bản.',
@@ -234,13 +233,12 @@ export const LEVEL10: Level = {
       title: 'Trước khi dùng tiền thật: checklist cuối',
       objective: 'Tự kiểm tra mình đã sẵn sàng chưa và bắt đầu tiền thật đúng cách.',
       body: [
-        'Tiền thật chỉ nên là bước cuối của một lộ trình: học (Cấp 1–10) → giao dịch thử có nhật ký → đạt tiêu chí → tiền thật nhỏ → tăng dần theo bằng chứng.',
         'Tiêu chí gợi ý trên tài khoản giả lập: ≥50 lệnh; lãi sau phí; kỳ vọng > +0,2R; tài khoản không sụt quá 15% từ đỉnh; ≥90% lệnh đúng kế hoạch; bạn giải thích được vì sao mỗi lệnh thắng hoặc thua.',
         'Khi bắt đầu tiền thật: dùng số vốn mà mất hết cũng không ảnh hưởng cuộc sống; 1 hợp đồng, rủi ro ≤1%; giữ nguyên quy trình như giả lập. Tâm lý với tiền thật khác hẳn — kết quả 1–2 tháng đầu thường kém hơn giả lập, đó là bình thường.',
         'Dấu hiệu phải dừng lại: dời cắt lỗ, vào lệnh ngoài kế hoạch, tăng khối lượng để gỡ, giao dịch vì buồn chán, vay tiền để giao dịch. Gặp một trong số này → quay lại giả lập ít nhất 2 tuần.',
       ],
       checklist: [
-        { text: 'Đã học xong Cấp 1–10 và trả lời đúng các câu đố' },
+        { text: 'Đã học xong Cấp 1–7 và trả lời đúng các câu đố' },
         { text: 'Đã có ≥50 lệnh giả lập có ghi nhật ký', module: 'paper-trade', moduleLabel: 'Tập giao dịch thử' },
         { text: 'Kỳ vọng > +0,2R sau phí, sụt giảm tối đa < 15%', module: 'journal', moduleLabel: 'Sổ ghi chú' },
         { text: 'Đã kiểm tra thành viên môi giới có tên trên mxv.com.vn' },

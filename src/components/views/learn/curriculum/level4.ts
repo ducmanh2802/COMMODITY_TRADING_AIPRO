@@ -246,8 +246,8 @@ export const LEVEL4: Level = {
       objective: 'Hiểu calendar spread (chênh lệch kỳ hạn), liên hệ với contango/backwardation và roll yield, và vì sao spread không phải giao dịch không rủi ro.',
       body: [
         'Calendar spread (spread kỳ hạn) là mua một tháng giao hàng và bán một tháng khác của cùng một hàng hoá, ví dụ mua ngô tháng 5 và bán ngô tháng 3. Giá trị của spread = giá tháng xa trừ giá tháng gần. Lãi/lỗ đến từ việc khoảng chênh đó thay đổi, không chủ yếu từ việc giá chung lên hay xuống.',
-        'Liên hệ với đường cong: spread dương (tháng xa đắt hơn) là contango; spread âm là backwardation. Khi bạn xem Cấu trúc kỳ hạn trong app, mỗi cặp tháng liền kề cho một spread. Thẻ CarryCard trong màn Cấu trúc kỳ hạn tóm tắt độ dốc đường cong ("carry") cho mục đích học.',
-        'Roll yield: người giữ vị thế mua phải roll sang tháng xa chịu chi phí khi contango và có lợi khi backwardation (nếu đường cong giữ nguyên). Calendar spread là cách nhìn trực tiếp vào chính khoảng chênh này: nó cho thấy "giá của việc dời kỳ hạn" thay đổi ra sao.',
+        'Trong app, màn Cấu trúc kỳ hạn cho mỗi cặp tháng liền kề một spread. Thẻ CarryCard tóm tắt độ dốc đường cong ("carry") cho mục đích học.',
+        'Calendar spread là cách nhìn trực tiếp vào chính khoảng chênh quyết định chi phí roll: nó cho thấy "giá của việc dời kỳ hạn" thay đổi ra sao.',
         'Vì sao hai chân thường ít biến động hơn một chân: hai tháng của cùng hàng hoá thường chịu cùng cú sốc chung (thời tiết, tồn kho, USD), nên khi giá chung đổi, hai chân có xu hướng đổi gần cùng chiều và bù trừ phần lớn. Phần còn lại là sự thay đổi của khoảng chênh. "Thường" không có nghĩa là luôn luôn.',
         'Ký quỹ: nhiều sàn giảm ký quỹ cho spread vì rủi ro ròng thấp hơn vị thế một chân (gọi chung là spread credit hay ưu đãi ký quỹ giao dịch chênh lệch). Mức giảm cụ thể phụ thuộc từng hợp đồng, từng cặp tháng và từng thời điểm; hãy hỏi MXV hoặc công ty môi giới thay vì suy từ bài này.',
         'Spread KHÔNG phải không rủi ro: (1) khoảng chênh vẫn có thể đi ngược dự đoán, ví dụ rộng ra khi bạn cần thu hẹp; (2) tháng xa thường thanh khoản thấp, chênh lệch mua–bán rộng, khó vào/ra đúng giá; (3) rủi ro chân lẻ (leg risk): nếu vào từng chân một, giá có thể dịch chuyển giữa hai lệnh và bạn đang tạm giữ vị thế một chân; nhiều sàn có lệnh spread chuyên dụng khớp cả hai chân cùng lúc, hãy kiểm tra qua thành viên; (4) gần ngày thông báo giao hàng, tháng gần có thể biến động mạnh bất thường.',
@@ -340,16 +340,16 @@ export const LEVEL4: Level = {
     {
       id: 'l4-cot-positioning',
       links: [{ module: 'cot', label: 'Báo cáo COT: vị thế so với lịch sử' }],
-      title: 'Đọc vị thế COT và áp lực phòng hộ',
+      title: 'Các nhóm trong báo cáo, chỉ số COT trong app và áp lực phòng hộ',
       objective: 'Phân biệt các nhóm trong báo cáo COT, đọc vị thế ròng theo lịch sử của chính nhóm đó (chỉ số COT) thay vì theo dấu âm/dương, và biết giới hạn của cách đọc này.',
       body: [
-        'Nhắc lại: báo cáo COT của CFTC chốt vị thế vào cuối ngày thứ Ba và thường công bố lúc 15:30 giờ miền Đông Mỹ (ET) ngày thứ Sáu; tuần có ngày lễ liên bang thì lịch dời muộn hơn. Xem lịch chính thức tại trang CFTC.',
+        'Lịch công bố: báo cáo COT của CFTC thường ra lúc 15:30 giờ miền Đông Mỹ (ET) ngày thứ Sáu, với dữ liệu chốt cuối ngày thứ Ba; tuần có ngày lễ liên bang thì lịch dời muộn hơn. Xem lịch chính thức tại trang CFTC.',
         'Hai cách phân nhóm. Bản legacy chỉ chia hai nhóm lớn: thương mại (commercial) và phi thương mại (non-commercial), cộng nhóm nhỏ không báo cáo. Bản disaggregated (cho nông sản, năng lượng, kim loại) chia chi tiết hơn: producer/merchant/processor/user (doanh nghiệp sản xuất, thương nhân, chế biến), swap dealers, managed money (quỹ, CTA), other reportables, và nonreportable. Thuật ngữ phải khớp với thẻ vị thế trong app.',
         'Vị thế ròng (net position) = số hợp đồng mua (long) trừ số hợp đồng bán (short) của một nhóm. Nhóm thương mại phần lớn là người phòng hộ: nhà sản xuất bán trước hàng sẽ làm ra nên hay ở trạng thái ròng bán ở nhiều thị trường. Vì vậy dấu âm của họ là bình thường, không phải tín hiệu giá giảm. Cần đọc mức hiện tại so với lịch sử của chính nhóm đó và đọc sự thay đổi.',
         'Ý tưởng áp lực phòng hộ (hedging pressure): nghiên cứu của de Roon, Nijman và Veld (2000, Journal of Finance) cho rằng khi người phòng hộ có vị thế nghiêng mạnh một phía, nhà đầu tư còn lại có thể được bù đắp rủi ro khi đứng đối ứng, và vị thế phòng hộ có liên quan đến lợi suất kỳ vọng của hợp đồng tương lai. Đây là kết quả thống kê trên dữ liệu quá khứ, không phải quy tắc hay quy luật chắc chắn.',
         'Chỉ số COT trong app: lấy vị thế ròng của một nhóm trong cửa sổ 3 năm (156 tuần), rồi tính chỉ số COT = (ròng − thấp nhất) / (cao nhất − thấp nhất) × 100. Kết quả từ 0 (thấp nhất 3 năm) đến 100 (cao nhất 3 năm). Phân vị = tỷ lệ tuần trong cửa sổ có vị thế thấp hơn tuần mới nhất. Nếu biên độ bằng 0 thì không tính được; nếu ít tuần dữ liệu app hiển thị nhãn "ít dữ liệu" và con số kém tin cậy.',
         'Dải cực đoan trong app: chỉ số dưới 10 hoặc trên 90 được đánh dấu là vùng cực đoan so với lịch sử. Đó chỉ là mô tả vị trí. Vị thế cực đoan của quỹ (managed money) có thể kéo dài nhiều tháng, và giá có thể tiếp tục đi cùng chiều suốt thời gian đó, nên không dùng như tín hiệu canh thời điểm vào/ra.',
-        'Cách đọc an toàn: (1) chọn đúng nhóm; (2) nhìn chỉ số COT và nhãn "ít dữ liệu"; (3) so với vài tuần trước để thấy xu hướng; (4) nhớ dữ liệu cũ khoảng 3 ngày; (5) kết hợp với cơ bản, kỳ hạn, rủi ro. Bài này là kiến thức giáo dục, không phải lời khuyên mua/bán.',
+        'Cách đọc an toàn: ngoài các bước đọc COT ở trên, hãy nhìn chỉ số COT và nhãn "ít dữ liệu", rồi kết hợp với cơ bản, kỳ hạn, rủi ro. Bài này là kiến thức giáo dục, không phải lời khuyên mua/bán.',
       ],
       examples: [
         { title: 'Ví dụ minh họa (số giả định): tính chỉ số COT từ 5 tuần', text: 'Vị thế ròng của một nhóm (nghìn hợp đồng) qua 5 tuần: −20, −35, −50, −42, −28; tuần mới nhất là −28. Thấp nhất −50, cao nhất −20, biên độ 30. Chỉ số COT = (−28 − (−50)) / 30 × 100 = 22 / 30 × 100 ≈ 73. Phân vị: 3 trong 5 tuần (−35, −50, −42) thấp hơn −28; app tính kiểu “mid-rank”, cộng thêm nửa tuần bằng chính nó: (3 + 0,5) / 5 = 70%. Dù ròng vẫn âm, vị thế đã nằm khá cao so với 5 tuần này. Thực tế app dùng cửa sổ 156 tuần; 5 tuần ở đây chỉ để dễ tính tay.' },
@@ -408,7 +408,6 @@ export const LEVEL4: Level = {
       objective: 'Hiểu tương quan và vì sao nhiều vị thế "khác nhau" có thể là một rủi ro.',
       body: [
         'Tương quan đo mức hai mã cùng đi lên/xuống (từ -1 đến +1). Ví dụ vàng và bạc thường có tương quan dương cao.',
-        'Nếu bạn mua cả vàng và bạc, rủi ro thực tế gần như gấp đôi một vị thế, không phải hai rủi ro độc lập.',
         'Tương quan thay đổi theo thời gian và thường tăng lên trong khủng hoảng.',
         'Ví dụ (số minh hoạ): bạn chấp nhận rủi ro 1% vốn cho mỗi vị thế vàng và bạc. Nếu tương quan gần +1 và cả hai cùng đi ngược bạn, mức lỗ có thể gần 2% chứ không phải hai khoản 1% độc lập. Vì vậy hãy tham khảo màn Danh mục trước khi thêm một vị thế mới giống vị thế cũ.',
       ],

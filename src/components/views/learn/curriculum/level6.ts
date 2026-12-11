@@ -182,9 +182,9 @@ export const LEVEL6: Level = {
       example: { caption: 'Bước 6: khoảng cách stop = 1,5 × ATR 8 cent, vốn 30.000 USD, rủi ro 2% (số minh hoạ)', calc: { kind: 'swing', instrumentId: 'CBOT:ZC', entry: 450, atr: 8, atrMult: 1.5, equity: 30000, riskPct: 2, costs: 0, exit: 474 } },
       remember: ['Ghép nhiều chỉ số, nêu rõ điều gì chứng minh mình sai.', 'Quy mọi thứ ra tiền mỗi hợp đồng trước khi quyết định.'],
       quiz: [
-        q('Trong ví dụ, 12 cent stop bằng bao nhiêu tick?', ['48', '12', '24', '120'], 0, '12 / 0,25 = 48.'),
-        q('Vì sao ví dụ chỉ cho tối đa 1 hợp đồng?', ['Rủi ro 1 hợp đồng bằng 600 USD, đúng bằng ngân sách 2%', 'Do phí', 'Do luật', 'Do MA'], 0, '600 / 600 = 1.'),
-        q('Ví dụ này là gì?', ['Minh hoạ giả định, không phải khuyến nghị', 'Dữ liệu hiện tại', 'Lệnh nên làm', 'Dự báo'], 0, 'Số liệu giả định.'),
+        q('Trong ví dụ ngô (ZC) của quy trình 7 bước, stop 12 cent bằng bao nhiêu tick?', ['48', '12', '24', '120'], 0, '12 / 0,25 = 48.'),
+        q('Vì sao ví dụ ngô (ZC) chỉ cho tối đa 1 hợp đồng?', ['Rủi ro 1 hợp đồng bằng 600 USD, đúng bằng ngân sách 2%', 'Do phí', 'Do luật', 'Do MA'], 0, '600 / 600 = 1.'),
+        q('Ví dụ nghiên cứu ngô (ZC) trong bài là gì?', ['Minh hoạ giả định, không phải khuyến nghị', 'Dữ liệu hiện tại', 'Lệnh nên làm', 'Dự báo'], 0, 'Số liệu giả định.'),
       ],
       links: [{ module: 'scorecard', label: 'Đánh giá các mã' }, { module: 'journal', label: 'Sổ ghi chú' }],
       sources: [SRC.wasde, SRC.cftc, SRC.cmeAg],

@@ -209,7 +209,6 @@ export const LEVEL5: Level = {
         'Tỷ lệ 1:1 không phải lúc nào cũng tối ưu. Khi hàng thật và hợp đồng khác nhau, giáo trình phòng hộ có khái niệm tỷ lệ phòng hộ tối thiểu hoá phương sai, phụ thuộc tương quan và độ biến động của hai giá. Doanh nghiệp thường chỉ phòng hộ phần khối lượng chắc chắn (hợp đồng đã ký, sản lượng đã ước tính), vì phòng hộ vượt khối lượng thực biến thành đầu cơ.',
         'Chuẩn bị thực tế: xác định khối lượng và thời điểm cần khoá giá; chọn hợp đồng và tháng giao hàng phù hợp; quy đổi USD/VND; dự trù tiền ký quỹ và kịch bản bị gọi ký quỹ; thống nhất ai trong công ty quyết định và kiểm soát vị thế; ghi chép để đánh giá phòng hộ theo biên lợi nhuận.',
         'Tiếp cận qua MXV (nói chung): doanh nghiệp giao dịch thông qua thành viên môi giới của MXV, không giao dịch trực tiếp với sàn. Cần mở tài khoản, đáp ứng yêu cầu hồ sơ và ký quỹ của thành viên. Danh mục hợp đồng, quy cách, giờ giao dịch và điều kiện cụ thể có thể thay đổi, nên hãy hỏi MXV/thành viên và tham vấn tư vấn pháp lý, kế toán, thuế cho hoạt động phòng hộ.',
-        'Bài này là kiến thức giáo dục, không phải lời khuyên mua/bán hay khuyến nghị cho một doanh nghiệp cụ thể. Mọi con số là Ví dụ minh họa.',
       ],
       examples: [
         { title: 'Ví dụ minh họa (số giả định): nhà nhập khẩu thức ăn chăn nuôi, phòng hộ mua', text: 'Cần mua 100 tấn short bã đậu tương sau vài tháng, giả định 1 hợp đồng bằng 100 tấn short. Mua 1 hợp đồng futures ở 300 USD/tấn; giá tiền mặt dự kiến cao hơn futures 30 USD (basis +30), tức chi phí dự kiến 330. Về sau futures 340, giá tiền mặt 380 (basis +40, mạnh lên 10, bất lợi cho bên mua). Chân futures lãi 40, mua hàng thật 380, chi phí ròng 340 USD/tấn, tức futures ban đầu 300 cộng basis cuối +40. Không phòng hộ: 380. Nếu giá giảm thì chân futures lỗ nhưng nhập hàng rẻ hơn.' },
@@ -263,7 +262,7 @@ export const LEVEL5: Level = {
       ],
       quiz: [
         q('Ngày 20/4/2020, hợp đồng WTI nào thanh toán ở giá âm?', ['Hợp đồng giao tháng 5', 'Hợp đồng giao tháng 6', 'Mọi hợp đồng WTI', 'Hợp đồng vàng'], 0, 'Chỉ hợp đồng tháng gần sắp đáo hạn chịu áp lực; tháng 6 vẫn dương.'),
-        q('Nguyên nhân chính làm giá đi xuống dưới 0?', ['Kho chứa gần đầy trong khi hợp đồng giao dầu vật chất', 'Giá dầu bị cấm giao dịch', 'Nhu cầu dầu tăng mạnh', 'Lỗi hiển thị biểu đồ'], 0, 'Không có chỗ chứa nên người giữ mua phải bán đóng vị thế bằng mọi giá.'),
+        q('Nguyên nhân chính làm giá hợp đồng dầu WTI (tháng 5/2020) xuống dưới 0?', ['Kho chứa gần đầy trong khi hợp đồng giao dầu vật chất', 'Giá dầu bị cấm giao dịch', 'Nhu cầu dầu tăng mạnh', 'Lỗi hiển thị biểu đồ'], 0, 'Không có chỗ chứa nên người giữ mua phải bán đóng vị thế bằng mọi giá.'),
         q('Bài học nào đúng về đáo hạn?', ['Quyết định đóng hoặc roll trước ngày giao dịch cuối', 'Cứ giữ đến phút chót cho chắc', 'Đáo hạn không ảnh hưởng giá', 'Chỉ nhà đầu tư lớn cần quan tâm'], 0, 'Tháng sắp đáo hạn có thể mỏng thanh khoản và biến động cực lớn.'),
         q('Ví dụ minh họa: mua 1 hợp đồng WTI 1.000 thùng ở 20 USD, thanh toán −37,63 USD. Lỗ là bao nhiêu?', ['57.630 USD', '20.000 USD', '37.630 USD', '5.763 USD'], 0, '(20 + 37,63) × 1.000 = 57.630 USD, vượt xa ký quỹ thông thường.'),
         q('Ký quỹ ban đầu có phải mức lỗ tối đa không?', ['Không, lỗ có thể vượt ký quỹ', 'Có, luôn luôn', 'Chỉ với dầu', 'Chỉ khi giá dương'], 0, 'Ký quỹ là tiền đặt cọc; giá âm cho thấy lỗ có thể vượt số đó.'),
@@ -293,8 +292,8 @@ export const LEVEL5: Level = {
       ],
       quiz: [
         q('Ngày 8/3/2022 LME làm gì với niken?', ['Đình chỉ giao dịch và hủy các giao dịch khớp từ 0 giờ ngày đó', 'Chỉ cảnh báo', 'Tăng thời gian giao dịch', 'Chuyển sang giao hàng tự động'], 0, 'Đình chỉ và hủy giao dịch, mở lại ngày 16/3 với giới hạn biên độ.'),
-        q('Mức giá niken đã vượt trong ngày 8/3/2022?', ['100.000 USD/tấn', '1.000 USD/tấn', '20.000 USD/tấn', '5.000 USD/tấn'], 0, 'Giá có lúc vượt 100.000 USD/tấn.'),
-        q('Vì sao lệnh stop không bảo vệ được trong sự kiện này?', ['Thị trường đóng cửa nên không khớp được', 'Stop luôn khớp mọi lúc', 'Stop bị cấm', 'Stop chỉ dùng cho vàng'], 0, 'Khi sàn đình chỉ thì không thể đóng vị thế.'),
+        q('Mức giá niken LME đã vượt trong ngày 8/3/2022?', ['100.000 USD/tấn', '1.000 USD/tấn', '20.000 USD/tấn', '5.000 USD/tấn'], 0, 'Giá có lúc vượt 100.000 USD/tấn.'),
+        q('Vì sao lệnh stop không bảo vệ được khi LME đình chỉ giao dịch niken (3/2022)?', ['Thị trường đóng cửa nên không khớp được', 'Stop luôn khớp mọi lúc', 'Stop bị cấm', 'Stop chỉ dùng cho vàng'], 0, 'Khi sàn đình chỉ thì không thể đóng vị thế.'),
         q('Hậu quả của một vị thế bán khống lớn khi giá tăng vọt?', ['Ký quỹ và lỗ tăng vọt, rủi ro cho các bên bù trừ', 'Lãi chắc chắn', 'Ký quỹ giảm', 'Không đổi'], 0, 'Lỗ bán khống không có trần và đòi ký quỹ cao hơn.'),
         q('Ví dụ minh họa: bán khống 1 hợp đồng 6 tấn ở 25.000, giá lên 50.000. Lỗ giả định?', ['150.000 USD', '25.000 USD', '15.000 USD', '300.000 USD'], 0, '(50.000 − 25.000) × 6 = 150.000 USD.'),
       ],
@@ -322,7 +321,7 @@ export const LEVEL5: Level = {
       ],
       quiz: [
         q('Hợp đồng ca cao ICE vượt mốc nào trong năm 2024?', ['10.000 USD/tấn', '1.000 USD/tấn', '500 USD/tấn', '100.000 USD/tấn'], 0, 'Vượt 10.000 USD/tấn, mức chưa từng thấy.'),
-        q('Nguyên nhân thường được nêu cho đợt tăng giá?', ['Nguồn cung Tây Phi thiếu hụt do thời tiết và bệnh cây', 'Nguồn cung tăng mạnh', 'Nhu cầu biến mất', 'Lệnh cấm giao dịch'], 0, 'Tây Phi chiếm phần lớn sản lượng ca cao toàn cầu.'),
+        q('Nguyên nhân thường được nêu cho đợt tăng giá ca cao 2023–2024?', ['Nguồn cung Tây Phi thiếu hụt do thời tiết và bệnh cây', 'Nguồn cung tăng mạnh', 'Nhu cầu biến mất', 'Lệnh cấm giao dịch'], 0, 'Tây Phi chiếm phần lớn sản lượng ca cao toàn cầu.'),
         q('Khi biến động tăng mạnh, điều gì thường xảy ra với ký quỹ?', ['Sàn hoặc trung tâm bù trừ có thể nâng ký quỹ', 'Ký quỹ luôn cố định', 'Ký quỹ về 0', 'Ký quỹ do nhà đầu tư tự đặt'], 0, 'Ký quỹ điều chỉnh theo rủi ro thị trường.'),
         q('Vì sao phòng hộ vẫn cần vốn dự phòng?', ['Ký quỹ biến đổi hằng ngày cần nộp bằng tiền', 'Phòng hộ không cần tiền', 'Chỉ cần khi giá giảm', 'Sàn không đòi ký quỹ'], 0, 'Lãi lỗ futures thanh toán hằng ngày dù hàng thật chưa bán.'),
         q('Ví dụ minh họa: bán futures 10 tấn ở 4.000, giá lên 8.000. Lỗ giả định?', ['40.000 USD', '4.000 USD', '80.000 USD', '400 USD'], 0, '(8.000 − 4.000) × 10 = 40.000 USD.'),

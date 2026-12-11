@@ -21,7 +21,7 @@ export const LEVEL8: Level = {
         '(2) Thị trường có 3 loại xu hướng: xu hướng chính (vài tháng đến vài năm, như thủy triều), xu hướng phụ/điều chỉnh (vài tuần đến vài tháng, như con sóng), và dao động nhỏ (vài ngày, như gợn sóng). Người mới nên xác định xu hướng chính trên biểu đồ tuần/ngày trước.',
         '(3) Xu hướng chính có 3 giai đoạn: tích lũy (người hiểu biết mua khi tin xấu), tham gia đại chúng (giá tăng rõ, tin tốt dần), và phân phối/hưng phấn (ai cũng nói về nó, người hiểu biết bán ra). Trùng với các "giai đoạn chu kỳ" bạn thấy trong app.',
         '(4) Các chỉ số phải xác nhận nhau: Dow so chỉ số công nghiệp với chỉ số vận tải. Với hàng hóa, có thể so các mã cùng nhóm (ngô với lúa mì, dầu WTI với Brent) hoặc hợp đồng gần với hợp đồng xa.',
-        '(5) Khối lượng xác nhận xu hướng: trong xu hướng tăng, khối lượng nên lớn hơn ở nhịp tăng và nhỏ hơn ở nhịp điều chỉnh. Xem bài Khối lượng bên dưới.',
+        '(5) Khối lượng xác nhận xu hướng: trong xu hướng tăng, khối lượng nên lớn hơn ở nhịp tăng và nhỏ hơn ở nhịp điều chỉnh. Xem bài Khối lượng và Hợp đồng mở ở cùng Cấp 5.',
         '(6) Xu hướng còn hiệu lực cho tới khi có tín hiệu đảo chiều rõ ràng. Xu hướng tăng = chuỗi đỉnh sau cao hơn đỉnh trước (HH) và đáy sau cao hơn đáy trước (HL). Khi giá phá xuống dưới đáy gần nhất (mất HL) thì xu hướng tăng bị nghi ngờ; khi tạo đỉnh thấp hơn rồi đáy thấp hơn thì xu hướng đã đổi.',
       ],
       textExample:

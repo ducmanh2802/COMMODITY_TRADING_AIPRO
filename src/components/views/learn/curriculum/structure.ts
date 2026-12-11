@@ -194,8 +194,32 @@ function interleave<T>(lists: T[][], cap: number): T[] {
   return out;
 }
 
+const normPara = (t: string): string => t.toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Drops merged-in paragraphs that repeat (word for word) a paragraph already shown in the
+ * main body or an earlier deep section. Figure anchors are re-indexed so they stay in place.
+ */
+function dedupeDeep(o: Lesson, seen: Set<string>): { body: string[]; figureAt?: Record<string, number> } {
+  const keep = o.body.map((p) => {
+    const k = normPara(p);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (keep.every(Boolean)) return { body: o.body, figureAt: o.figureAt };
+  const body = o.body.filter((_, i) => keep[i]);
+  const figureAt = o.figureAt
+    ? Object.fromEntries(
+        Object.entries(o.figureAt).map(([id, at]) => [id, Math.max(0, Math.min(body.length - 1, keep.slice(0, at + 1).filter(Boolean).length - 1))]),
+      )
+    : undefined;
+  return { body, figureAt };
+}
+
 export function mergeLessons(primary: Lesson, others: Lesson[], opts: { title?: string; objective?: string } = {}): Lesson {
   const all = [primary, ...others];
+  const seenParas = new Set(primary.body.map(normPara));
   const merged: Lesson = {
     ...primary,
     title: opts.title ?? primary.title,
@@ -205,15 +229,18 @@ export function mergeLessons(primary: Lesson, others: Lesson[], opts: { title?: 
     sources: uniqBy(all.flatMap((l) => l.sources), (s) => s.url + s.label),
     deep: [
       ...(primary.deep ?? []),
-      ...others.map((o) => ({
+      ...others.map((o) => {
+        const d = dedupeDeep(o, seenParas);
+        return {
         title: o.title,
-        body: o.body,
+        body: d.body,
         ...(o.figures ? { figures: o.figures } : {}),
-        ...(o.figureAt ? { figureAt: o.figureAt } : {}),
+        ...(d.figureAt ? { figureAt: d.figureAt } : {}),
         ...(o.textExample ? { textExample: o.textExample } : {}),
         ...(o.example && primary.example ? { example: o.example } : {}),
         ...(o.diagram && primary.diagram ? { diagram: o.diagram } : {}),
-      })),
+        };
+      }),
     ],
   };
   const examples = interleave(all.map((l) => l.examples ?? []), MAX_EXAMPLES);

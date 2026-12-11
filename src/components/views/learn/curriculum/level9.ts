@@ -130,7 +130,7 @@ export const LEVEL9: Level = {
       quiz: [
         q('Setup Breakout–Retest vào lệnh khi nào?', ['Khi giá quay lại kiểm tra vùng phá vỡ và giữ được', 'Ngay khi vượt kháng cự trong phiên', 'Trước khi phá vỡ', 'Khi giá giảm mạnh'], 0, 'Tránh mua đuổi.'),
         q('Thị trường đi ngang biên rộng, MA phẳng thì setup phù hợp?', ['Range', 'Pullback thuận xu hướng', 'Breakout luôn luôn', 'Không giao dịch được gì'], 0, 'Mua sàn, bán trần.'),
-        q('Trong ví dụ cà phê, mục tiêu tính thế nào?', ['Chiều cao vùng tích lũy cộng vào điểm phá vỡ', 'Gấp đôi giá', 'Bằng ký quỹ', 'Đoán'], 0, '245 + 15 = 260.'),
+        q('Trong ví dụ Breakout–Retest cà phê Arabica, mục tiêu tính thế nào?', ['Chiều cao vùng tích lũy cộng vào điểm phá vỡ', 'Gấp đôi giá', 'Bằng ký quỹ', 'Đoán'], 0, '245 + 15 = 260.'),
         q('Điều kiện huỷ của Setup Pullback?', ['Giá đóng cửa dưới đáy HL gần nhất', 'Có một nến đỏ', 'Hết ngày', 'Lãi 1R'], 0, 'Cấu trúc tăng bị phá.'),
       ],
       links: [{ module: 'charts', label: 'Biểu đồ' }, { module: 'backtest', label: 'Kiểm thử chiến lược' }, { module: 'scanner', label: 'Scanner' }],
@@ -210,7 +210,7 @@ export const LEVEL9: Level = {
       title: 'Kế hoạch giao dịch (Trading Plan) và thói quen hằng ngày',
       objective: 'Viết được một kế hoạch giao dịch hoàn chỉnh và một quy trình trước/trong/sau phiên.',
       body: [
-        'Kế hoạch giao dịch là "hợp đồng với chính mình", viết ra giấy trước khi giao dịch. Tối thiểu gồm: (1) Thị trường và mã giao dịch (ví dụ 3–5 mã quen thuộc). (2) Khung thời gian. (3) Setup được phép (1–3 setup ở bài trước). (4) Quy tắc khối lượng (% rủi ro mỗi lệnh). (5) Giới hạn lỗ ngày/tuần/tháng. (6) Quy tắc với báo cáo lớn (WASDE, EIA, COT, Fed). (7) Quy tắc thoát lệnh và chốt lời. (8) Lịch đánh giá lại (hằng tuần, hằng tháng).',
+        'Kế hoạch giao dịch là "hợp đồng với chính mình", viết ra giấy trước khi giao dịch. Tối thiểu gồm: (1) Thị trường và mã giao dịch (ví dụ 3–5 mã quen thuộc). (2) Khung thời gian. (3) Setup được phép (1–3 setup ở bài Lướt sóng). (4) Quy tắc khối lượng (% rủi ro mỗi lệnh). (5) Giới hạn lỗ ngày/tuần/tháng. (6) Quy tắc với báo cáo lớn (WASDE, EIA, COT, Fed). (7) Quy tắc thoát lệnh và chốt lời. (8) Lịch đánh giá lại (hằng tuần, hằng tháng).',
         'Trước phiên (15–30 phút): xem lịch kinh tế/báo cáo hôm nay (WASDE, EIA, dữ liệu Mỹ); kiểm tra "Hôm nay nên chú ý gì" và Tình hình tài chính thế giới trong app; cập nhật vùng hỗ trợ/kháng cự trên các mã theo dõi; viết ra 1–3 kịch bản "nếu… thì…".',
         'Trong phiên: chỉ hành động khi kịch bản xảy ra; đặt stop ngay khi vào lệnh; không đổi kế hoạch giữa chừng vì tin đồn; tuân thủ giới hạn lỗ ngày.',
         'Sau phiên (10–15 phút): ghi nhật ký mọi lệnh (lý do vào, ảnh chụp biểu đồ, kết quả R, cảm xúc, có đúng kế hoạch không); chấm điểm kỷ luật trong ngày (0–10), không phải chấm theo lãi/lỗ.',
