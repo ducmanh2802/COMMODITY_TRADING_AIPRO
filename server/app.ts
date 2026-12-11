@@ -554,6 +554,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     providerSummary: async () => summarizeProviders(await providerRegistry.getAllHealth()),
     dbPaths: options.candles ? [] : undefined,
     freshness: freshnessSnapshot,
+    historySeed: () => (app.locals.historySeedState as (() => { status: string; pending: string[]; seeded: string[]; failed: string[] }) | undefined)?.() ?? null,
   });
 
   app.get('/api/architecture', (_req: Request, res: Response) => {
@@ -621,6 +622,22 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
     return reg.syncYahooHistory(targets, undefined, { timeframes: ['D1', 'H1'] });
   };
   app.locals.runYahooHistory = runYahooHistory;
+  // Hooks for the serverless cold-start seeder (server/vercel/historySeed.ts): daily bars only, one instrument at a time.
+  app.locals.historySeedDeps = {
+    listInstruments: () => instrumentRepository.list({}),
+    dailyBarCount: async (inst: { id: string }) =>
+      (await candleRepository.listDatasets({ instrumentId: inst.id }))
+        .filter((d) => d.timeframe === 'D1')
+        .reduce((n, d) => n + d.insertedCount, 0),
+    seedOne: async (inst: { id: string; exchangeSymbol: string }) => {
+      const reg = providerRegistry as Partial<ProviderRegistry>;
+      if (typeof reg.syncYahooHistory !== 'function') return 'disabled' as const;
+      const target = (await instrumentRepository.list({})).filter((i) => i.id === inst.id);
+      const out = await reg.syncYahooHistory(target, undefined, { timeframes: ['D1'] });
+      if (!out.enabled) return 'disabled' as const;
+      return out.results.some((r) => r.status === 'PERSISTED' || r.status === 'UP_TO_DATE') ? ('seeded' as const) : ('unavailable' as const);
+    },
+  };
   app.post('/api/providers/yahoo/history', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = z.object({ symbol: z.string().min(1).max(24).optional() }).safeParse(req.body ?? {});

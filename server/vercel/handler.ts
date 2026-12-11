@@ -6,6 +6,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import type { Express, Request, Response } from 'express';
+import { createHistorySeeder, type HistorySeeder, type HistorySeederDeps } from './historySeed.ts';
 
 const TMP_ROOT = process.env.VERCEL ? '/tmp' : os.tmpdir();
 process.env.MARKET_DB_PATH ||= path.join(TMP_ROOT, 'commodity-aipro', 'market.db');
@@ -35,6 +36,8 @@ export function createLazyRefresher(deps: {
   waitMs?: number;
   yahooEveryMs?: number;
   macroEveryMs?: number;
+  /** While true the Yahoo refresh is postponed (the cold-start seeder owns the 1 req/s Yahoo queue). */
+  deferYahooWhile?: () => boolean;
   log?: (msg: string) => void;
 }): LazyRefresher {
   let lastYahooAt = 0;
@@ -51,6 +54,7 @@ export function createLazyRefresher(deps: {
         void deps.syncMacro().catch((err: unknown) => log(`macro refresh failed: ${err instanceof Error ? err.message : String(err)}`));
       }
       if (!deps.runYahoo || now - lastYahooAt < yahooEvery) return;
+      if (!yahooInflight && deps.deferYahooWhile?.()) return;
       if (!yahooInflight) {
         const run = deps.runYahoo;
         yahooInflight = (async () => {
@@ -72,9 +76,21 @@ export function createLazyRefresher(deps: {
   };
 }
 
-let appPromise: Promise<{ app: Express; refresher: LazyRefresher }> | null = null;
+interface BuiltApp {
+  app: Express;
+  refresher: LazyRefresher;
+  seeder: HistorySeeder | null;
+}
+let appPromise: Promise<BuiltApp> | null = null;
 
-async function buildApp(): Promise<{ app: Express; refresher: LazyRefresher }> {
+/** Seeding runs only on Vercel, never under node:test (no network), and can be turned off with SERVERLESS_HISTORY_SEED=false. */
+export function historySeedEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (!env.VERCEL || env.NODE_TEST_CONTEXT) return false;
+  if ((env.SERVERLESS_HISTORY_SEED ?? '').trim().toLowerCase() === 'false') return false;
+  return (env.YAHOO_ENABLED ?? '').trim().toLowerCase() === 'true';
+}
+
+async function buildApp(): Promise<BuiltApp> {
   const { logger, errorSummary } = await import('../lib/logger.ts');
   try {
     const { FundamentalRepository } = await import('../storage/fundamentalRepository.ts');
@@ -92,13 +108,27 @@ async function buildApp(): Promise<{ app: Express; refresher: LazyRefresher }> {
   const { providerRegistry } = await import('../providers/registry.ts');
   const syncAll = (providerRegistry as unknown as { syncAll?: SyncAll }).syncAll?.bind(providerRegistry) ?? null;
   const macroIds = ['FRED_MACRO', ...(process.env.EIA_API_KEY?.trim() ? ['EIA_ENERGY'] : []), ...(process.env.USDA_API_KEY?.trim() ? ['USDA_QUICKSTATS'] : [])];
+  let seeder: HistorySeeder | null = null;
+  const seedDeps = app.locals.historySeedDeps as Pick<HistorySeederDeps, 'listInstruments' | 'dailyBarCount' | 'seedOne'> | undefined;
+  if (seedDeps && historySeedEnabled()) {
+    const symbols = process.env.SERVERLESS_SEED_SYMBOLS?.split(',').filter((s) => s.trim());
+    seeder = createHistorySeeder({
+      ...seedDeps,
+      enabled: () => historySeedEnabled(),
+      symbols: symbols?.length ? symbols : undefined,
+      log: (m) => logger.warn(`[serverless] ${m}`),
+    });
+    app.locals.historySeedState = () => seeder!.state();
+  }
   const refresher = createLazyRefresher({
+    deferYahooWhile: seeder ? () => seeder!.isSeeding() : undefined,
     runYahoo: typeof app.locals.runYahooHistory === 'function' ? () => app.locals.runYahooHistory() : null,
     syncMacro: syncAll ? () => syncAll({ only: macroIds, includePublicMacro: true }) : null,
     log: (m) => logger.warn(`[serverless] ${m}`),
   });
   logger.info(`[serverless] API ready (db ${process.env.MARKET_DB_PATH}).`);
-  return { app, refresher };
+  void seeder?.start(); // fire-and-forget; start() never rejects
+  return { app, refresher, seeder };
 }
 
 function needsFreshData(req: Request): boolean {
@@ -113,7 +143,8 @@ export default async function handler(req: Request, res: Response): Promise<void
     appPromise = null;
     throw err;
   });
-  const { app, refresher } = await appPromise;
+  const { app, refresher, seeder } = await appPromise;
+  void seeder?.start(); // cheap no-op while in flight / inside the retry cooldown
   if (needsFreshData(req)) await refresher.ensureFresh();
   app(req, res);
 }

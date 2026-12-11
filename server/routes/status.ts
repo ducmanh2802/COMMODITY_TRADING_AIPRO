@@ -11,6 +11,8 @@ export interface StatusDeps {
   providerSummary?: () => Promise<unknown>;
   /** Freshness rows (server/lib/freshness.ts); omitted = empty list. */
   freshness?: () => Promise<FreshnessRow[]>;
+  /** Serverless cold-start history seeding state (null/omitted = not applicable). Read live, never cached. */
+  historySeed?: () => { status: string; pending: string[]; seeded: string[]; failed: string[] } | null;
   dbPaths?: string[];
   now?: () => number;
   cacheMs?: number;
@@ -100,6 +102,13 @@ export function registerStatusRoutes(app: Express, deps: StatusDeps): void {
             latency: latencyTracker.summary(8),
           },
         };
+      }
+      const seed = deps.historySeed?.() ?? null;
+      if (seed) {
+        // Live (outside the 15 s cache) so the UI sees "đang nạp" flip to done promptly.
+        res.setHeader('Cache-Control', seed.status === 'seeding' ? 'no-store' : 'public, max-age=15');
+        res.json({ ...(cache.body as object), historySeed: { seeding: seed.status === 'seeding', ...seed } });
+        return;
       }
       res.setHeader('Cache-Control', 'public, max-age=15');
       res.json(cache.body);
