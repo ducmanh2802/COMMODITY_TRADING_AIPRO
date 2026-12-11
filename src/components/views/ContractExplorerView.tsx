@@ -259,20 +259,20 @@ export function ContractExplorerView() {
                 <div className="bg-[var(--bg)] border border-[var(--border)] rounded-md p-4 space-y-4 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
                     <h3 className="text-sm font-semibold text-[var(--text-strong)]">
-                      Phân tích hàng hóa & Bối cảnh Thị trường Việt Nam (MXV)
+                      {t('hc.cx.title')}
                     </h3>
                     <span className="font-mono text-[11px] text-[var(--accent)]">
-                      Kỳ hạn: {profile.contractMonths}
+                      {t('hc.cx.months', { v: profile.contractMonths.join(', ') })}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <p className="text-[var(--text)]/55">Tiêu chuẩn giao hàng (Delivery Grade)</p>
+                      <p className="text-[var(--text)]/55">{t('hc.cx.grade')}</p>
                       <p className="text-[var(--text)]/90 leading-relaxed">{profile.deliveryGrade}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[var(--text)]/55">Phiên giao dịch theo giờ Việt Nam (ICT / UTC+7)</p>
+                      <p className="text-[var(--text)]/55">{t('hc.cx.sessions')}</p>
                       <p className="font-mono text-[var(--text)]/90 leading-relaxed">
                         {profile.vietnamTradingSessionsIct}
                       </p>
@@ -280,13 +280,13 @@ export function ContractExplorerView() {
                   </div>
 
                   <div className="space-y-1">
-                    <p className="text-[var(--text)]/55">Liên hệ Việt Nam & Chuỗi cung ứng MXV</p>
+                    <p className="text-[var(--text)]/55">{t('hc.cx.relevance')}</p>
                     <p className="text-[var(--text)]/90 leading-relaxed">{profile.vietnamMarketRelevance}</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[var(--border)]">
                     <div className="space-y-1.5">
-                      <p className="text-[var(--text)]/55 font-medium">Yếu tố Cung / Cầu cốt lõi (Fundamental Drivers)</p>
+                      <p className="text-[var(--text)]/55 font-medium">{t('hc.cx.drivers')}</p>
                       <ul className="list-disc pl-4 space-y-1 text-[var(--text)]/85">
                         {profile.fundamentalDrivers.map((d, i) => (
                           <li key={i}>{d}</li>
@@ -295,15 +295,15 @@ export function ContractExplorerView() {
                     </div>
                     <div className="space-y-2">
                       <div>
-                        <p className="text-[var(--text)]/55 font-medium">Tính mùa vụ (Seasonality)</p>
+                        <p className="text-[var(--text)]/55 font-medium">{t('hc.cx.seasonality')}</p>
                         <p className="text-[var(--text)]/85 mt-0.5 leading-relaxed">{profile.seasonalPattern}</p>
                       </div>
                       <div>
-                        <p className="text-[var(--text)]/55 font-medium">Độ nhạy tỷ giá USD & USD/VND</p>
+                        <p className="text-[var(--text)]/55 font-medium">{t('hc.cx.fx')}</p>
                         <p className="text-[var(--text)]/85 mt-0.5 leading-relaxed">{profile.fxSensitivity}</p>
                       </div>
                       <div>
-                        <p className="text-[var(--warning)] font-medium">Lưu ý rủi ro hợp đồng</p>
+                        <p className="text-[var(--warning)] font-medium">{t('hc.cx.risk')}</p>
                         <p className="text-[var(--text)]/80 mt-0.5 leading-relaxed">{profile.riskNotes}</p>
                       </div>
                     </div>

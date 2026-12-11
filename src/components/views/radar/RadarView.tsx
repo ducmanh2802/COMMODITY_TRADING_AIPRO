@@ -274,7 +274,7 @@ export function RadarView() {
     <div className="space-y-5">
       <SectionHeader
         title={t('rd.title')}
-        subtitle={t('rd.subtitle').replace('{time}', data.asOf ?? 'không rõ').replace('{scored}', String(data.instrumentsScored)).replace('{total}', String(data.instrumentsTotal)) + (data.stale ? ` ${t('rd.stale')}` : '')}
+        subtitle={t('rd.subtitle').replace('{time}', data.asOf ?? t('hc.rd.unknownTime')).replace('{scored}', String(data.instrumentsScored)).replace('{total}', String(data.instrumentsTotal)) + (data.stale ? ` ${t('rd.stale')}` : '')}
       />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => void copy()} className="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 text-xs rounded-md border border-[var(--border)] text-[var(--text-strong)] hover:bg-[var(--surface-2)]">

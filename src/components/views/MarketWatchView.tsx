@@ -263,7 +263,7 @@ export function MarketWatchView() {
                         <div className="text-[11px] text-[var(--text)]/50">
                           {inst.productName}
                           {cycleSummary?.opportunityScore != null
-                            ? ` · Cơ hội ${cycleSummary.opportunityScore}/100`
+                            ? ` · ${t('hc.mw.opp', { v: cycleSummary.opportunityScore })}`
                             : inst.commodityProfile?.contractMonths
                               ? t('dash.mw.months', { months: inst.commodityProfile.contractMonths.join(',') })
                               : ''}

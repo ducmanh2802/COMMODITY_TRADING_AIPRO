@@ -1,6 +1,6 @@
 import React, { Component, Suspense, lazy, type ComponentType } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { tr } from '../../i18n';
+import { hasKey, tr, useT, type TKey } from '../../i18n';
 
 interface ModuleErrorBoundaryProps {
   children: React.ReactNode;
@@ -61,10 +61,10 @@ class ModuleErrorBoundary extends Component<ModuleErrorBoundaryProps, ModuleErro
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 max-w-lg mx-auto my-8 space-y-4">
           <div className="flex items-center gap-2.5 text-[var(--warning)]">
             <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-[var(--text-strong)]">Không thể tải mô-đun giao diện</h2>
+            <h2 className="text-sm font-semibold text-[var(--text-strong)]">{tr('hc.lazy.errTitle')}</h2>
           </div>
           <p className="text-xs text-[var(--text)]/70 leading-relaxed">
-            Máy chủ phát triển vừa khởi động lại hoặc kết nối tạm gián đoạn khi nạp file giao diện. Bạn có thể thử nạp lại mô-đun hoặc tải lại trang.
+            {tr('hc.lazy.errBody')}
           </p>
           <details className="text-[11px] text-[var(--muted)]">
             <summary className="cursor-pointer select-none">{tr('err2.details')}</summary>
@@ -86,14 +86,14 @@ class ModuleErrorBoundary extends Component<ModuleErrorBoundaryProps, ModuleErro
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-white text-xs font-medium rounded-md transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Thử tải lại</span>
+              <span>{tr('hc.lazy.retry')}</span>
             </button>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--surface-2)] hover:bg-[var(--surface-2)]/80 border border-[var(--border)] text-[var(--text-strong)] text-xs font-medium rounded-md transition-colors"
             >
-              <span>Tải lại toàn trang</span>
+              <span>{tr('hc.lazy.reloadAll')}</span>
             </button>
           </div>
         </div>
@@ -125,7 +125,7 @@ async function importWithRetry<T>(loader: () => Promise<T>, retries = 2): Promis
 export function lazyWithRetry<M, P extends object = object>(
   load: () => Promise<M>,
   pick: (mod: M) => ComponentType<P>,
-  fallbackText = 'Đang tải mô-đun…',
+  fallbackText: TKey | string = 'hc.lazy.loading',
   displayName?: string
 ): ComponentType<P> {
   const createLazy = () =>
@@ -137,6 +137,7 @@ export function lazyWithRetry<M, P extends object = object>(
   let CurrentLazy = createLazy();
 
   function ResilientLazyView(props: P) {
+    const t = useT();
     const [retryKey, setRetryKey] = React.useState(0);
 
     const handleRetry = () => {
@@ -148,7 +149,7 @@ export function lazyWithRetry<M, P extends object = object>(
       <ModuleErrorBoundary onRetry={handleRetry}>
         <Suspense
           key={retryKey}
-          fallback={<p className="text-xs text-[var(--text)]/55 py-10 text-center min-h-[60vh]">{fallbackText}</p>}
+          fallback={<p className="text-xs text-[var(--text)]/55 py-10 text-center min-h-[60vh]">{hasKey(fallbackText) ? t(fallbackText) : fallbackText}</p>}
         >
           <CurrentLazy {...props} />
         </Suspense>

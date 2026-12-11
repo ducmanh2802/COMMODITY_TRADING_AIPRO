@@ -1,7 +1,7 @@
 import { toUserError, type UserError } from '../common/friendlyError';
 import { useEffect, useState } from 'react';
 import { Bot, CalendarClock, FileText, ShieldAlert } from 'lucide-react';
-import { useI18n } from '../../i18n';
+import { useI18n, tr } from '../../i18n';
 import { useTerminal } from '../../contexts/TerminalContext';
 import { getCommodityVisual } from '../../shared/data/commodityVisuals';
 import type { DailyResearchReportPayload } from '../../shared/types/cycle';
@@ -32,7 +32,7 @@ export function CycleResearchReportView() {
         if (!cancelled) setReport(json);
       } catch (err) {
         if (!cancelled) {
-          setError(toUserError(err, 'Không thể tải báo cáo nghiên cứu.'));
+          setError(toUserError(err, tr('hc.cr.loadFail')));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -53,7 +53,7 @@ export function CycleResearchReportView() {
       const json = await safeReadJson<DailyResearchReportPayload>(res);
       setReport(json);
     } catch (err) {
-      setError(toUserError(err, 'Lỗi gọi Gemini Research Report.'));
+      setError(toUserError(err, tr('hc.cr.aiFail')));
     } finally {
       setGeneratingAi(false);
     }

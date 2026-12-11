@@ -24,3 +24,11 @@ test('vi and en use identical placeholders per key', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test('no empty translation strings in vi or en', () => {
+  const empty = [
+    ...Object.entries(vi as Record<string, string>).filter(([, v]) => !String(v).trim()).map(([k]) => `vi:${k}`),
+    ...Object.entries(en as Record<string, string>).filter(([, v]) => !String(v).trim()).map(([k]) => `en:${k}`),
+  ];
+  assert.deepEqual(empty, []);
+});

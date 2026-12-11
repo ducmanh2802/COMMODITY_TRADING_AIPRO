@@ -3,27 +3,27 @@ import { lazyWithRetry } from '../../common/lazyWithRetry';
 export const LazyDataImportView = lazyWithRetry(
   () => import('./DataImportView'),
   (m) => m.default,
-  'Đang tải mô-đun Nhập dữ liệu…',
+  'hc.lazy.dataImport',
   'LazyDataImportView'
 );
 
 export const LazyChartsView = lazyWithRetry(
   () => import('../charts/ChartsView'),
   (m) => m.default,
-  'Đang tải mô-đun Biểu đồ…',
+  'hc.lazy.charts',
   'LazyChartsView'
 );
 
 export const LazyAnalysisView = lazyWithRetry(
   () => import('../analysis/AnalysisView'),
   (m) => m.default,
-  'Đang tải mô-đun Phân tích…',
+  'hc.lazy.analysis',
   'LazyAnalysisView'
 );
 
 export const LazyCotView = lazyWithRetry(
   () => import('../cot/CotView'),
   (m) => m.default,
-  'Đang tải mô-đun Báo cáo COT…',
+  'hc.lazy.cot',
   'LazyCotView'
 );

@@ -52,10 +52,8 @@ export const vi = {
   'trend.breadth.flat': '{n} Đi ngang',
   'trend.breadth.down': '{n} Giảm',
   'trend.breadth.unavailable': '{n} thiếu nến',
-  'trend.breadth.sectorTitle': 'Xu hướng theo nhóm ngành',
   'trend.breadth.leadersUp': 'Xu hướng Tăng rõ nét nhất',
   'trend.breadth.leadersDown': 'Xu hướng Giảm rõ nét nhất',
-  'trend.breadth.clarity': 'Độ rõ {score}/100',
   'trend.breadth.bias.BULLISH': 'Nghiêng Tăng',
   'trend.breadth.bias.BEARISH': 'Nghiêng Giảm',
   'trend.breadth.bias.MIXED': 'Phân hoá',
@@ -81,8 +79,6 @@ export const vi = {
   'trend.consensus.disclaimer': 'Phân tích kỹ thuật định lượng dựa trên nến lịch sử & cấu trúc đa khung — chỉ phục vụ nghiên cứu, không phải khuyến nghị giao dịch.',
   'trend.chart.maOverlays': 'Đường xu hướng MA:',
   'trend.chart.presetTitle': 'Bộ xu hướng chuẩn (EMA 20 / 50 / 200)',
-  'trend.ta.readyHint': 'Chưa có nến lịch sử cho mã này. Chọn nhanh các mã đã có dữ liệu nến D1 sẵn sàng:',
-  'trend.ta.mtfTitle': 'Đối chiếu xu hướng khung lớn (Tuần / Tháng)',
 
   // Market-wide MTF Matrix, Chart S/R levels, Today & Scanner alignment
   'sc.tab.summary': 'Bảng tổng hợp',
@@ -172,10 +168,8 @@ export const en: Record<keyof typeof vi, string> = {
   'trend.breadth.flat': '{n} Sideways',
   'trend.breadth.down': '{n} Bearish',
   'trend.breadth.unavailable': '{n} unrated',
-  'trend.breadth.sectorTitle': 'Trend by sector',
   'trend.breadth.leadersUp': 'Clearest uptrends',
   'trend.breadth.leadersDown': 'Clearest downtrends',
-  'trend.breadth.clarity': 'Clarity {score}/100',
   'trend.breadth.bias.BULLISH': 'Bullish bias',
   'trend.breadth.bias.BEARISH': 'Bearish bias',
   'trend.breadth.bias.MIXED': 'Mixed',
@@ -201,8 +195,6 @@ export const en: Record<keyof typeof vi, string> = {
   'trend.consensus.disclaimer': 'Deterministic multi-timeframe technical research based on historical bars — informational only, not trading advice.',
   'trend.chart.maOverlays': 'Trend MAs:',
   'trend.chart.presetTitle': 'Standard Trend Ribbon (EMA 20 / 50 / 200)',
-  'trend.ta.readyHint': 'No stored D1 candles for this contract yet. Quick-switch to ready commodities:',
-  'trend.ta.mtfTitle': 'Higher-timeframe context (Weekly / Monthly)',
 
   // Market-wide MTF Matrix, Chart S/R levels, Today & Scanner alignment
   'sc.tab.summary': 'Overview Scorecard',

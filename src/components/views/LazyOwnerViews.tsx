@@ -12,7 +12,7 @@ function lazyNamed<M, K extends keyof M, P extends object = M[K] extends Compone
   return lazyWithRetry(
     load,
     (mod) => mod[name] as unknown as ComponentType<P>,
-    'Đang tải mô-đun…',
+    'hc.lazy.loading',
     `Lazy(${String(name)})`
   );
 }
