@@ -150,7 +150,8 @@ export function ScorecardView({ onOpenInstrument }: { onOpenInstrument?: (exchan
   return (
     <div className="space-y-4 max-w-7xl">
       <SectionHeader
-        level={1}
+        level={2}
+        size="page"
         title={t('sc.title')}
         subtitle={t('sc2.intro')}
         actions={

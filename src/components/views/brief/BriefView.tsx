@@ -88,7 +88,8 @@ export function BriefView({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <div className="space-y-4 max-w-6xl">
       <SectionHeader
-        level={1}
+        level={2}
+        size="page"
         title={t('brief.title')}
         subtitle={t('brief.subtitle')}
         actions={

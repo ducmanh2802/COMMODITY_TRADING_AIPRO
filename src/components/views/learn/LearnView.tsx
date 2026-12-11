@@ -497,7 +497,7 @@ export default function LearnView() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto w-full" data-testid="academy-root">
-      <SectionHeader level={1} title={t('ac.title')} />
+      <SectionHeader level={2} size="page" title={t('ac.title')} />
       <Explain label={t('acl.explain')} className="-mt-3">
         <p>{t('ac.subtitle')}</p>
         <p>{t('ac.disclaimer')}</p>

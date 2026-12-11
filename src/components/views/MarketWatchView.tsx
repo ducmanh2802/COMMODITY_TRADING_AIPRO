@@ -144,7 +144,8 @@ export function MarketWatchView() {
   return (
     <div className="space-y-5">
       <SectionHeader
-        level={1}
+        level={2}
+        size="page"
         title={t('dash.mw.title')}
         subtitle={t('dash.mw.subtitle')}
         actions={

@@ -6,17 +6,19 @@ interface SectionHeaderProps {
   actions?: ReactNode;
   /** Page-level title (h1) vs. section (h2). */
   level?: 1 | 2;
+  /** Visual size; defaults to 'page' for h1 and 'section' for h2. Use 'page' on a view title rendered as h2 (the app shell owns the h1). */
+  size?: 'page' | 'section';
   className?: string;
 }
 
-export function SectionHeader({ title, subtitle, actions, level = 2, className = '' }: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle, actions, level = 2, size, className = '' }: SectionHeaderProps) {
   const H = level === 1 ? 'h1' : 'h2';
   return (
     <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-3 ${className}`}>
       <div className="min-w-0">
         <H
           className={
-            level === 1
+            (size ?? (level === 1 ? 'page' : 'section')) === 'page'
               ? 'text-2xl font-semibold tracking-tight text-[var(--text-strong)]'
               : 'text-base font-semibold text-[var(--text-strong)]'
           }
