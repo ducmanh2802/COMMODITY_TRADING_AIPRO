@@ -85,6 +85,7 @@ import {
 } from './services/fundamentalService.ts';
 import { classifyEngineError, withEngineErrorCode } from '../src/shared/utils/engineError.ts';
 import { withRollCheck } from './services/rollCheck.ts';
+import { buildSignalProvenance } from './services/signalProvenance.ts';
 import { loadEngineCandles, type EngineCandleResult } from './services/engineCandles.ts';
 import { buildFullDataHealthReport } from './services/dataHealthService.ts';
 
@@ -1360,8 +1361,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): express.Express
 
       res.json({
         instrument,
-        timeframe: tfParsed.data,
         dataStatus: snapshot.status,
+        // D25: provenance of the candles behind these signals (optional for older clients).
+        ...buildSignalProvenance(candleRes.candles, tfParsed.data),
         signals,
       });
     } catch (err) {

@@ -17,6 +17,7 @@ import {
   localizeSignalText,
   localizeStrategyDefinition,
 } from '../../shared/utils/technicalLabels';
+import { formatSignalProvenance } from '../../shared/utils/signalProvenance';
 import { setPendingChartOverlays } from '../../shared/utils/chartOverlayBridge';
 import type { PriceLineSpec } from './charts/CandleChart';
 
@@ -42,6 +43,7 @@ export function SignalsView() {
   const [strategies, setStrategies] = useState<Array<StrategyDefinition & { minCandlesRequired: number }>>([]);
   const [signals, setSignals] = useState<DeterministicSignalPayload[]>([]);
   const [dataStatus, setDataStatus] = useState<DataQualityStatus>('UNAVAILABLE');
+  const [provenance, setProvenance] = useState<ReturnType<typeof formatSignalProvenance>>(null);
   const [profileTfs, setProfileTfs] = useState<CommodityProfileDossier['timeframes'] | null>(null);
   const [technical, setTechnical] = useState<TechnicalTrendInput | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,6 +84,7 @@ export function SignalsView() {
           setStrategies(stratJson.strategies ?? []);
           setSignals(sigJson.signals ?? []);
           setDataStatus(sigJson.dataStatus ?? 'UNAVAILABLE');
+          setProvenance(formatSignalProvenance(sigJson, timeframe));
           setTechnical(nextTech);
           setProfileTfs(nextProf);
         }
@@ -155,6 +158,14 @@ export function SignalsView() {
           <p className="text-sm text-[var(--text)]/65 mt-1">
             {t('sig.subtitle')}
           </p>
+          {provenance && (
+            <p className="text-[11px] font-mono text-[var(--muted)] mt-1" data-testid="sig-provenance">
+              {t('sig.provenance', { tf: provenance.timeframe, asOf: provenance.asOf, source: provenance.source })}
+              {dataStatus === 'STALE' && (
+                <span className="ml-2 text-[var(--warning)]">· {t('sig.provenanceStale')}</span>
+              )}
+            </p>
+          )}
         </div>
         <DataStatusBadge status={dataStatus} />
       </div>
