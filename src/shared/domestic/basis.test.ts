@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeBasis, domesticToVndPerKg, intlToVndPerKg, parseDomesticCsv, validateDomesticEntry } from './basis.ts';
+import { basisKind, computeBasis, domesticToVndPerKg, intlToVndPerKg, parseDomesticCsv, validateDomesticEntry } from './basis.ts';
 
 test('robusta USD/t to VND/kg', () => {
   assert.equal(intlToVndPerKg(4000, 'USD/t', 25000), 100000);
@@ -45,4 +45,12 @@ test('csv parse reports bad lines', () => {
   assert.equal(r.points.length, 1);
   assert.equal(r.points[0].quality, 'UNOFFICIAL');
   assert.equal(r.errors[0].line, 3);
+});
+
+test('basisKind returns null when pct unknown instead of assuming flat', () => {
+  assert.equal(basisKind(null), null);
+  assert.equal(basisKind({ basisVndPerKg: 1000, basisPct: null }), null);
+  assert.equal(basisKind({ basisVndPerKg: 10, basisPct: 0.1 }), 'flat');
+  assert.equal(basisKind({ basisVndPerKg: 5000, basisPct: 5 }), 'above');
+  assert.equal(basisKind({ basisVndPerKg: -5000, basisPct: -5 }), 'below');
 });

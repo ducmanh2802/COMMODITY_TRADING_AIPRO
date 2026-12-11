@@ -73,7 +73,7 @@ function ExampleBlock({ calc, caption, instruments }: { calc: ExampleCalc; capti
   }
   return (
     <div className="rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-3 space-y-1.5">
-      <p className="text-xs font-medium text-[var(--text-strong)]">Ví dụ số: {caption}</p>
+      <p className="text-xs font-medium text-[var(--text-strong)]">Ví dụ minh hoạ (số giả định, không phải giá thị trường): {caption}</p>
       {lines ? (
         <ul className="text-xs font-mono text-[var(--muted)] space-y-1">
           {lines.map((l) => (

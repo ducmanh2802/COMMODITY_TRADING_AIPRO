@@ -2,6 +2,7 @@
 export const vi = {
   'hc.cw.title': 'Giá hàng hóa',
   'hc.cw.explainSummary': 'Xem giải thích',
+  'hc.cw.generatedAt': 'Điểm chu kỳ tính từ dữ liệu của hệ thống lúc {time}',
   'hc.cw.explain': 'Thế giới Hàng hóa Sống (Living Commodity World): danh mục {n} hàng hóa phái sinh MXV & quốc tế · tự động xếp các hàng hóa tiềm năng (điểm cơ hội & chu kỳ cao) lên đầu danh sách.',
   'hc.cw.refresh': 'Làm mới Chu kỳ',
   'hc.cw.filterLabel': 'Bộ lọc Thế giới Hàng hóa',
@@ -117,6 +118,7 @@ export const vi = {
 export const en: Record<keyof typeof vi, string> = {
   'hc.cw.title': 'Commodity prices',
   'hc.cw.explainSummary': 'Show explanation',
+  'hc.cw.generatedAt': 'Cycle scores computed from system data at {time}',
   'hc.cw.explain': 'Living Commodity World: a catalogue of {n} MXV and international derivative commodities, automatically ranking promising ones (high opportunity score and cycle) to the top of the list.',
   'hc.cw.refresh': 'Refresh cycle data',
   'hc.cw.filterLabel': 'Commodity World filters',

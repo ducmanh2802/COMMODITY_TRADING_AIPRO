@@ -5,7 +5,7 @@ import type { TradeScannerOpportunity } from '../../shared/types/analysis';
 import type { ExchangeCode, ProductCategory, Timeframe, TradingStyle } from '../../shared/types/instrument';
 import type { ScorecardListResponse } from '../../shared/types/scorecard';
 import { DataStatusBadge } from '../common/DataStatusBadge';
-import { fmtFixed, useI18n } from '../../i18n';
+import { fmtDateTime, fmtFixed, useI18n } from '../../i18n';
 import { toUserError, type UserError } from '../common/friendlyError';
 import { ErrorNote } from '../common/ErrorNote';
 import { InsightBox, ToolPurposeBanner } from '../common/ToolGuideAndInsight';
@@ -267,6 +267,9 @@ export function ScannerView() {
                 <span className="font-mono text-xs text-[var(--text)]/55">
                   {result.tradingStyle} · {result.timeframe}
                 </span>
+                {result.scannedAt && (
+                  <span className="text-xs text-[var(--muted)]" data-testid="scan-scanned-at">{t('scan.scannedAt', { time: fmtDateTime(result.scannedAt) })}</span>
+                )}
               </div>
 
               <div role="group" aria-label={t('trend.scanner.dirFilter')} data-testid="scanner-direction-filter" className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg)] p-0.5">

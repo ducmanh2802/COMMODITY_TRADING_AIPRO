@@ -199,7 +199,7 @@ export function ContestView() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <Stat label={t('ct.me.equity')} value={fmtVnd(me.equityVnd)} />
             <Stat label={t('ct.me.balance')} value={fmtVnd(me.balanceVnd)} />
-            <Stat label={t('ct.me.return')} value={fmtPct(me.returnPct ?? 0, 2)} tone={pnlColor(me.returnPct ?? 0)} />
+            <Stat label={t('ct.me.return')} value={me.returnPct == null ? '—' : fmtPct(me.returnPct, 2)} tone={me.returnPct == null ? undefined : pnlColor(me.returnPct)} />
             <Stat label={t('ct.me.discipline')} value={me.score ? String(me.score.discipline) : '—'} />
             <Stat label={t('ct.me.rank')} value={me.score ? `#${me.score.rank}` : '—'} />
           </div>

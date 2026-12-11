@@ -3,7 +3,7 @@ import { toUserError, type UserError } from '../common/friendlyError';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, RefreshCw, Search } from 'lucide-react';
 import { useTerminal } from '../../contexts/TerminalContext';
-import { useI18n } from '../../i18n';
+import { fmtDateTime, useI18n } from '../../i18n';
 import {
   COMMODITY_GROUP_LABELS_VI,
   getCommodityVisual,
@@ -151,6 +151,9 @@ export function CommodityWorldView() {
               {t('hc.cw.explain', { n: overview?.commodities.length ?? 21 })}
             </p>
           </details>
+          {overview?.generatedAt && (
+            <p className="mt-1 text-xs text-[var(--muted)]" data-testid="world-generated-at">{t('hc.cw.generatedAt', { time: fmtDateTime(overview.generatedAt) })}</p>
+          )}
         </div>
 
         <button

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useTerminal } from '../../../contexts/TerminalContext';
-import { useI18n } from '../../../i18n';
+import { fmtDateTime, useI18n } from '../../../i18n';
 import type { TrendBoardResponse, TrendBoardRow, TrendLabel } from '../../../shared/types/analysis';
 import { fetchJsonWithRetry } from '../../../shared/utils/http';
 import { explainTrendRow } from '../../../shared/utils/trendExplain';
@@ -18,7 +18,7 @@ const TONE: Record<TrendLabel, string> = {
 };
 const LABEL_KEY = { UP: 'tdt.up', DOWN: 'tdt.down', SIDEWAYS: 'tdt.side' } as const satisfies Record<TrendLabel, string>;
 
-type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; rows: TrendBoardRow[] };
+type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; rows: TrendBoardRow[]; asOf: string | null; stale: boolean };
 
 /** Runs `fn` when the browser is idle (short fallback timer where requestIdleCallback is missing). */
 function whenIdle(fn: () => void): () => void {
@@ -43,7 +43,7 @@ export function TodayTrendCard() {
     const cancelIdle = whenIdle(() => {
       fetchJsonWithRetry<TrendBoardResponse>('/api/analysis/trend-board?timeframe=D1', { signal: ctrl.signal }, { retries: 1, delayMs: 300 })
         .then((r) => {
-          if (!ctrl.signal.aborted) setState({ kind: 'ok', rows: Array.isArray(r?.rows) ? r.rows : [] });
+          if (!ctrl.signal.aborted) setState({ kind: 'ok', rows: Array.isArray(r?.rows) ? r.rows : [], asOf: typeof r?.asOf === 'string' ? r.asOf : null, stale: r?.stale === true });
         })
         .catch(() => {
           if (!ctrl.signal.aborted) setState({ kind: 'error' });
@@ -156,6 +156,10 @@ export function TodayTrendCard() {
           </div>
         )}
 
+        <p className="text-xs text-[var(--muted)]" data-testid="today-trend-asof">
+          {state.kind === 'ok' && state.asOf ? t('tdt.asOf', { time: fmtDateTime(state.asOf) }) : t('tdt.noTime')}
+          {state.kind === 'ok' && state.stale ? ` · ${t('tdt.stale')}` : ''}
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-[var(--muted)] flex-1 basis-60" data-testid="today-trend-honest">{t('tdt.honest')}</p>
           <button

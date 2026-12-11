@@ -64,6 +64,13 @@ export function computeBasis(domesticVndPerKg: number, intlVndPerKg: number): Ba
   return { basisVndPerKg: basis, basisPct: (basis / intlVndPerKg) * 100 };
 }
 
+/** Plain-language class of a basis; null when the percentage is unknown (never assume "flat"). */
+export function basisKind(b: Basis | null): 'flat' | 'above' | 'below' | null {
+  if (!b || b.basisPct == null || !Number.isFinite(b.basisPct)) return null;
+  if (Math.abs(b.basisPct) < 0.5) return 'flat';
+  return b.basisVndPerKg > 0 ? 'above' : 'below';
+}
+
 /** Validates one entry; returns the cleaned point or an error message. */
 export function validateDomesticEntry(
   raw: Record<string, unknown>

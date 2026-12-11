@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fmtDate, fmtFixed, fmtInt, useI18n } from '../../../i18n';
 import type { TKey } from '../../../i18n/vi';
 import { fetchJsonWithRetry, invalidate } from '../../../shared/utils/http';
-import { DOMESTIC_COMMODITIES, type Basis, type DomesticCommodity, type DomesticPricePoint } from '../../../shared/domestic/basis';
+import { DOMESTIC_COMMODITIES, basisKind, type Basis, type DomesticCommodity, type DomesticPricePoint } from '../../../shared/domestic/basis';
 import type { DataQualityStatus } from '../../../shared/types/market';
 import { DataStatusBadge } from '../../common/DataStatusBadge';
 import { Card } from '../../ui/Card';
@@ -100,15 +100,11 @@ function CommodityCard({ item, fxRate }: { item: OverviewItem; fxRate: number | 
   const p = item.latest;
   const b = item.basis;
   let explain: string | null = null;
-  if (b) {
+  const kind = basisKind(b);
+  if (b && kind) {
     const amount = fmtInt(Math.abs(b.basisVndPerKg));
     const pct = fmtFixed(Math.abs(b.basisPct ?? 0), 1);
-    explain =
-      Math.abs(b.basisPct ?? 0) < 0.5
-        ? t('dm.explain.flat')
-        : b.basisVndPerKg > 0
-          ? t('dm.explain.above', { amount, pct })
-          : t('dm.explain.below', { amount, pct });
+    explain = kind === 'flat' ? t('dm.explain.flat') : kind === 'above' ? t('dm.explain.above', { amount, pct }) : t('dm.explain.below', { amount, pct });
   }
   const tone = b ? (b.basisVndPerKg >= 0 ? 'text-[var(--positive)]' : 'text-[var(--negative)]') : 'text-[var(--muted)]';
   return (
@@ -138,7 +134,7 @@ function CommodityCard({ item, fxRate }: { item: OverviewItem; fxRate: number | 
               <div className={`font-semibold tabular-nums ${tone}`}>
                 {b ? `${b.basisVndPerKg > 0 ? '+' : ''}${fmtInt(b.basisVndPerKg)}` : '—'}
               </div>
-              <div className="text-xs text-[var(--muted)]">{b ? `${fmtFixed(b.basisPct, 1)}%` : t('dm.unitVndKg')}</div>
+              <div className="text-xs text-[var(--muted)]">{b && b.basisPct != null ? `${fmtFixed(b.basisPct, 1)}%` : t('dm.unitVndKg')}</div>
             </div>
           </div>
           {explain ? (

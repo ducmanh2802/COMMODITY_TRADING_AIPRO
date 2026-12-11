@@ -357,11 +357,18 @@ export function Exercise({ id, instruments, loading }: { id: CalculatorId; instr
       />
     );
   }
-  if (id === 'fx-convert') return <FxExercise instruments={instruments} />;
-  if (id === 'roll-cost') return <RollExercise instruments={instruments} />;
-  if (id === 'margin-call') return <MarginCallExercise instruments={instruments} />;
-  if (id === 'tick-pnl') return <TickPnlExercise instruments={instruments} />;
-  if (id === 'margin-leverage') return <MarginExercise instruments={instruments} />;
-  return <SizingExercise instruments={instruments} />;
+  let body;
+  if (id === 'fx-convert') body = <FxExercise instruments={instruments} />;
+  else if (id === 'roll-cost') body = <RollExercise instruments={instruments} />;
+  else if (id === 'margin-call') body = <MarginCallExercise instruments={instruments} />;
+  else if (id === 'tick-pnl') body = <TickPnlExercise instruments={instruments} />;
+  else if (id === 'margin-leverage') body = <MarginExercise instruments={instruments} />;
+  else body = <SizingExercise instruments={instruments} />;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-[var(--warning)] font-medium" data-testid="exercise-example-note">Ví dụ minh hoạ: các số điền sẵn là số giả định để luyện tập, không phải giá hay ký quỹ thực tế.</p>
+      {body}
+    </div>
+  );
 }
 
